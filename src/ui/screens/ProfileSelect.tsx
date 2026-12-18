@@ -3,6 +3,8 @@ import { Avatar } from '../components/Avatar'
 import { Icon, HeroImg } from '../components/Icon'
 import { SoundToggle } from '../components/SoundToggle'
 import { useStore } from '../store'
+import { isTestChild, testFamily } from '../testlage/testFamily'
+import { useAppUpdate } from '../useAppUpdate'
 
 /* Startskärmen: den målade valvbakgrunden (public/art/startbg.webp) med
    titel, Pi och spelarval på en mjuk mörkscrim så texten är läsbar mot
@@ -13,6 +15,7 @@ const logo = `${import.meta.env.BASE_URL}art/logo.webp`
 
 export function ProfileSelect() {
   const store = useStore()
+  const appUpdate = useAppUpdate()
   const { children } = store.household
   // Musiken styrs centralt i App (musikregissören) utifrån skärmen.
 
@@ -75,11 +78,34 @@ export function ProfileSelect() {
         </>
       )}
 
+      {/* Testläget: bara på testadresserna (förhandsbyggen), aldrig hos barnen. */}
+      {__TESTLAGE__ && (
+        <div className="card" style={{ position: 'relative', zIndex: 1, marginTop: 18, padding: '12px 16px', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <strong>🧪 Testläge</strong>
+          <button className="btn btn-quiet" onClick={() => store.testlageAddChildren(testFamily(new Date()))}>Skapa testfamilj</button>
+          {children.some(isTestChild) && (
+            <button className="btn btn-quiet" onClick={() => store.testlageRemoveChildren(isTestChild)}>Ta bort testbarnen</button>
+          )}
+        </div>
+      )}
+
       <span style={{ position: 'fixed', left: 18, bottom: 'calc(16px + env(safe-area-inset-bottom))', zIndex: 2 }}><SoundToggle openUp /></span>
+      {/* Ny version nedladdad: ett tryck aktiverar den (useAppUpdate). Bara
+          här och i föräldraläget — aldrig mitt i ett pass. */}
+      {appUpdate.phase === 'ready' && (
+        <button className="btn btn-primary" onClick={() => void appUpdate.update()} style={{
+          position: 'fixed', bottom: 'calc(40px + env(safe-area-inset-bottom))', left: '50%', transform: 'translateX(-50%)', zIndex: 3,
+          whiteSpace: 'nowrap',
+        }}>✨ Ny version finns — uppdatera</button>
+      )}
+      {/* Version + synkstatus på en egen mörk platta (kontrast mot den målade
+          bakgrunden). Föräldern ska på VARJE platta kunna se om den synkar —
+          annars syns inte varför en borttagen profil ligger kvar på en iPad. */}
       <span style={{
         position: 'fixed', bottom: 'calc(8px + env(safe-area-inset-bottom))', left: '50%', transform: 'translateX(-50%)', zIndex: 2,
-        fontSize: 11, fontWeight: 700, color: '#EAd9BE', opacity: 0.85, textShadow: '0 1px 2px rgba(0,0,0,.6)',
-      }}>v{__APP_VERSION__}</span>
+        fontSize: 11, fontWeight: 700, color: '#F3E6CC', background: 'rgba(28,22,26,.72)', borderRadius: 999, padding: '3px 10px',
+        whiteSpace: 'nowrap', maxWidth: 'calc(100vw - 220px)', overflow: 'hidden', textOverflow: 'ellipsis',
+      }}>v{__APP_VERSION__} · {store.household.sync ? `☁ ${store.syncStatus ?? 'synkar …'}` : 'synk av på den här plattan'}</span>
       <button
         className="chip"
         onClick={() => store.go('parent')}

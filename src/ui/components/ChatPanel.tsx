@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChatContext, ChatMessage } from '../../chat/adapter'
 import { getChatProvider } from '../../chat/adapter'
+import { plainMath } from '../../chat/prompts'
 import { messagesLeftToday } from '../../chat'
 import { sfx } from '../../sound'
 import { Pi } from './Pi'
@@ -18,6 +19,9 @@ import { nowISO, todayISO, useStore } from '../store'
 const QUICK_CHIPS = [
   { label: 'Ge mig en ledtråd', text: 'Kan jag få en ledtråd?' },
   { label: 'Jag förstår inte', text: 'Jag förstår inte uppgiften. Kan du förklara vad den betyder?' },
+  // Förklaring med ETT EGET exempel (andra tal) — Pi visar vägen utan att
+  // lösa barnets uppgift (systemprompten, "När barnet inte förstår").
+  { label: 'Visa med ett exempel', text: 'Kan du visa hur man gör med ett eget exempel, steg för steg?' },
   { label: 'Visa min uträkning', text: 'Här är min uträkning — kan du titta på den?', withScratch: true },
 ] as const
 
@@ -116,7 +120,7 @@ export function ChatPanel({ context, messages, onMessagesChange, getScratch, onC
         ))}
         {waiting && (
           <div style={streamText ? bubbleAi : { ...bubbleAi, color: 'var(--muted)' }}>
-            {streamText || 'Pi funderar …'}
+            {streamText ? plainMath(streamText) : 'Pi funderar …'}
           </div>
         )}
       </div>

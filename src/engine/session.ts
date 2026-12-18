@@ -5,6 +5,7 @@ import { freshSeed, createRng } from '../generators/rng'
 import { variedLevel, practiceLevel } from './rating'
 import { dueForReview, REVIEW_TASK_COUNT } from './spaced-repetition'
 import { currentMomentId, isDistantYear } from './progress'
+import { easierMomentFor, restingToday } from './struggle'
 
 /* ============================================================
    Passkomponering — "Dagens pass".
@@ -18,13 +19,24 @@ import { currentMomentId, isDistantYear } from './progress'
    den gula knappen är alltid nästa steg.
    ============================================================ */
 
-const NEW_TASK_COUNT = 8
-const MIXED_TASK_COUNT = 4
-const MAX_REVIEW_MOMENTS = 2
-// Fokuserad nodträning: bara det valda momentet. 12 = når "boss-redo"
-// (BOSS_READY_MIN_ATTEMPTS) på ett fokuserat pass om det går bra → bossen
-// vaknar direkt, så vägen till "klar" blir tydlig och snabb.
-const FOCUSED_TASK_COUNT = 12
+/* Passets längd efter årskurs (förälderns beslut, okt 2026). Ett pass om
+   upp till 18 uppgifter var för långt för en sexåring: orken tar slut innan
+   passet gör det, och då lär sig barnet att matte är tjatigt. Kortare pass
+   för de yngsta — fler korta pass ryms ändå inom dagens tid. Strukturen
+   (repetition → nytt → blandat) är densamma; bara mängden krymper. */
+interface SessionSize { reviewMoments: number; reviewTasks: number; newTasks: number; mixedTasks: number; focusedTasks: number }
+const SIZE_BY_YEAR: Record<'F' | 'lag' | 'mellan', SessionSize> = {
+  // ≈ 10 uppgifter
+  F: { reviewMoments: 1, reviewTasks: 2, newTasks: 6, mixedTasks: 2, focusedTasks: 8 },
+  // åk 1–2: ≈ 14 uppgifter
+  lag: { reviewMoments: 1, reviewTasks: 3, newTasks: 8, mixedTasks: 3, focusedTasks: 10 },
+  // åk 3+: upp till 20 (som tidigare)
+  mellan: { reviewMoments: 2, reviewTasks: REVIEW_TASK_COUNT, newTasks: 8, mixedTasks: 4, focusedTasks: 12 },
+}
+
+export function sessionSize(year: SchoolYear): SessionSize {
+  return year === 'F' ? SIZE_BY_YEAR.F : year === '1' || year === '2' ? SIZE_BY_YEAR.lag : SIZE_BY_YEAR.mellan
+}
 
 /** Kan momentet tränas som "nytt" just nu? (upplåst + byggd generator) */
 export function isTrainable(profile: ChildProfile, momentId: string): boolean {
@@ -36,12 +48,13 @@ export function isTrainable(profile: ChildProfile, momentId: string): boolean {
 
 export function composeSession(profile: ChildProfile, today: string, preferredMomentId?: string, focused = false): SessionPlan {
   const parts: SessionPlan['parts'] = []
+  const size = sessionSize(profile.schoolYear)
 
   // Fokuserad nodträning: barnet tryckte på EN specifik nod och vill träna
   // just det momentet — då hoppar vi över uppvärmning/blandat (som hör till
   // "Dagens pass") och kör bara det valda momentet.
   if (focused && preferredMomentId && isTrainable(profile, preferredMomentId)) {
-    return { parts: [{ kind: 'nytt', momentId: preferredMomentId, taskCount: FOCUSED_TASK_COUNT }] }
+    return { parts: [{ kind: 'nytt', momentId: preferredMomentId, taskCount: size.focusedTasks }] }
   }
 
   // Fjärranår hålls utanför uppvärmningen: en åk 5-elev ska inte värma upp
@@ -50,18 +63,23 @@ export function composeSession(profile: ChildProfile, today: string, preferredMo
   const due = dueForReview(profile.skills, today)
     .filter((s) => hasGenerator(momentById(s.momentId).generatorId))
     .filter((s) => !isDistantYear(momentById(s.momentId).year, profile.schoolYear))
-    .slice(0, MAX_REVIEW_MOMENTS)
+    .slice(0, size.reviewMoments)
   for (const skill of due) {
-    parts.push({ kind: 'uppvarmning', momentId: skill.momentId, taskCount: REVIEW_TASK_COUNT })
+    parts.push({ kind: 'uppvarmning', momentId: skill.momentId, taskCount: size.reviewTasks })
   }
 
   // Barnet kan välja ett upplåst moment på kartan; annars väljer motorn.
-  const current =
+  const front =
     preferredMomentId && isTrainable(profile, preferredMomentId)
       ? preferredMomentId
       : currentMomentId(profile)
+  // Valde barnet "lättare uppgifter" i dag vilar momentet: passet tränar
+  // en förkunskap i stället (spärren, engine/struggle.ts).
+  const current = front && restingToday(profile.skills[front], today)
+    ? easierMomentFor(front, profile.skills) ?? front
+    : front
   if (current) {
-    parts.push({ kind: 'nytt', momentId: current, taskCount: NEW_TASK_COUNT })
+    parts.push({ kind: 'nytt', momentId: current, taskCount: size.newTasks })
   }
 
   // Blandad avslutning: slumpa bland behärskade moment (interleaving) —
@@ -75,7 +93,7 @@ export function composeSession(profile: ChildProfile, today: string, preferredMo
   )
   if (mastered.length > 0) {
     const rng = createRng(freshSeed())
-    const picked = rng.shuffle(mastered).slice(0, MIXED_TASK_COUNT)
+    const picked = rng.shuffle(mastered).slice(0, size.mixedTasks)
     for (const skill of picked) {
       parts.push({ kind: 'blandat', momentId: skill.momentId, taskCount: 1 })
     }
@@ -122,6 +140,8 @@ export function taskForPart(profile: ChildProfile, momentId: string, kind: 'uppv
    Kort och vänlig — ingen boss, ingen klocka, fel straffas aldrig. */
 export const CHECK_TASK_COUNT = 8
 export const CHECK_CORRECT_TO_WIN = 6 // 75 % — solid, inte perfektion
+/** Kollens lägsta mittnivå: årskursens mitt (nivå 1–7 = årskursnivå). */
+export const CHECK_MIN_LEVEL = 5
 
 /* Världsbossen är klimaxstriden i SLUTET av en värld (sällsynt, dramatisk).
    Blandar frågor från hela världens moment. */
@@ -132,17 +152,18 @@ export const STAR_TASK_COUNT = 8
 export const STAR_CORRECT_TO_WIN = 6
 
 /**
- * Nodens kunskapskoll: några frågor från momentet. Kollen är en BEKRÄFTELSE på
- * det barnet nyss tränade, så nivån läggs kring barnets egen övningsnivå (en
- * aning snäll) — inte en fast hög nivå som kunde bli orättvist svår direkt
- * efter ett lätt moment. Utan känd rating (kartans manuella koll) faller vi
- * tillbaka på nivå 4–6. Nya frön varje gång.
+ * Nodens kunskapskoll: några frågor från momentet, kring barnets övningsnivå
+ * men aldrig under årskursens mitt (nivå 4–6). Nya frön varje gång.
  */
 export function composeCheckTasks(momentId: string, rating?: number): Task[] {
   const moment = momentById(momentId)
   if (!moment.generatorId) throw new Error(`Momentet ${momentId} saknar generator`)
   const rng = createRng(freshSeed())
-  const base = rating !== undefined ? practiceLevel(rating) : (5 as DifficultyLevel)
+  // Golvet är årskursens mitt (nivå 5, alltså 4–6). Förr låg kollen kring
+  // barnets EGEN övningsnivå — ett moment kunde bli klart på nivå 2–3, och
+  // "klart" sa då inte att barnet kunde momentet på årskursnivå (förälderns
+  // beslut okt 2026, efter analysen av barnens pass).
+  const base = Math.max(CHECK_MIN_LEVEL, rating !== undefined ? practiceLevel(rating) : CHECK_MIN_LEVEL) as DifficultyLevel
   const lo = Math.max(1, base - 1) as DifficultyLevel
   const hi = Math.min(10, base + 1) as DifficultyLevel
   const levels: DifficultyLevel[] = [lo, base, base, hi, base]

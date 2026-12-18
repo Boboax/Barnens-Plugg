@@ -1,4 +1,4 @@
-import type { Choice, DifficultyLevel, MisconceptionTag, Task, TaskVisual } from '../domain/types'
+import type { BarModelRow, Choice, DifficultyLevel, MisconceptionTag, Task, TaskVisual } from '../domain/types'
 import type { Rng } from './rng'
 
 /* Gemensamma byggstenar för alla uppgiftsgeneratorer. */
@@ -13,6 +13,8 @@ export interface NumericSpec {
   unit?: string
   explanation: string
   visual?: TaskVisual
+  /** Lösningsbild till förklaringen (se Task.solution). */
+  solution?: TaskVisual
   /** felvärde → missuppfattning, för klassning av fria numeriska svar */
   misconceptions?: Record<number, MisconceptionTag>
 }
@@ -34,6 +36,24 @@ export function numericTask(spec: NumericSpec): Task {
     answer: { kind: 'numeric', value: spec.value, unit: spec.unit },
     explanation: spec.explanation,
     misconceptionMap,
+    ...(spec.solution ? { solution: spec.solution } : {}),
+  }
+}
+
+/**
+ * Tallinjehopp för + och − inom 20 (CRA: bilden mellan konkret och
+ * abstrakt). Över tiotalsgränsen går hoppet VIA TIAN — samma strategi som
+ * tiokamraterna och förklaringen lär ut ("8 + 5: först 2 till 10, sedan 3").
+ * Utanför 0–20 blir tallinjen för tät att läsa; då ingen lösningsbild.
+ */
+export function hopSolution(a: number, b: number, isAdd: boolean): TaskVisual | undefined {
+  const value = isAdd ? a + b : a - b
+  if (Math.max(a, value) > 20 || Math.min(a, value) < 0 || b === 0) return undefined
+  const ten = isAdd ? Math.ceil((a + 1) / 10) * 10 : Math.floor((a - 1) / 10) * 10
+  const crosses = isAdd ? a < ten && value > ten : a > ten && value < ten
+  return {
+    kind: 'tallinje', min: 0, max: Math.max(a, value) <= 10 ? 10 : 20,
+    hops: crosses ? [a, ten, value] : [a, value],
   }
 }
 
@@ -175,3 +195,18 @@ export const tiobasOp = (op: '+' | '−', ...numbers: number[]): TaskVisual => (
 /** Skala ett intervall efter nivå: nivå 1 → [lo], nivå 10 → [hi]. */
 export const lerpInt = (level: DifficultyLevel, lo: number, hi: number): number =>
   Math.round(lo + ((hi - lo) * (level - 1)) / 9)
+
+/** n lika stora delar i en stapelmodell (gånger, delat, "gånger så många").
+    Vid många delar skrivs texten bara i den första — tio "4" i rad blir
+    plotter, och barnet ser ändå att delarna är lika långa. */
+export function equalParts(
+  n: number, size: number, text: string,
+  opts: { unknownFirst?: boolean; tone?: 0 | 1 | 2 } = {},
+): BarModelRow['parts'] {
+  return Array.from({ length: n }, (_, i) => ({
+    size,
+    text: i === 0 || n <= 6 ? (opts.unknownFirst && i === 0 ? '?' : text) : '',
+    unknown: opts.unknownFirst && i === 0 ? true : undefined,
+    tone: opts.tone,
+  }))
+}

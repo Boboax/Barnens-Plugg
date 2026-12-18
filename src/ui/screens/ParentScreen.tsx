@@ -1,24 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, SchoolYear } from '../../domain/types'
 import { areaName, weeklyReport } from '../../engine/report'
+import { DailyReport } from './DailyReport'
+import { petSpecies } from '../../domain/pet-home'
+import { LESSONS, sceneSpoken } from '../../domain/lessons'
 import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
-import { CLOUD_VOICE, cloudTtsAvailable, kickVoiceList, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
-import { daysSinceBackup, exportHousehold, importHousehold } from '../../storage/backup'
+import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
+import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
 import {
   currentResetState, hashRecoveryAnswer, isLocked, loadResetState, registerWrong, resetResponseFor, saveResetState,
   type ResetState,
 } from '../../storage/pinReset'
 import { BELONING_ICONS, BelongIcon, isBelongIcon, HERO_KINDS, HERO_LABEL, HeroImg } from '../components/Icon'
 import { KID_COLORS, nowISO, useStore } from '../store'
+import { weakMoments, type WeakReason } from '../../engine/retrain'
+import { useAppUpdate } from '../useAppUpdate'
+import { YEAR_ORDER } from '../../domain/curriculum'
+import { yearLabel } from '../../domain/guardians'
 
 /* ============================================================
    Föräldraläget — sakligt och vuxet, inga spelelement.
    Flikar: Översikt · Barn & tid · Belöningar · Säkerhet
    ============================================================ */
 
-type Tab = 'oversikt' | 'barn' | 'beloningar' | 'sakerhet'
+type Tab = 'oversikt' | 'dagar' | 'barn' | 'beloningar' | 'sakerhet'
 
 export function ParentScreen() {
   const store = useStore()
@@ -241,7 +248,7 @@ function ParentInner() {
   const [tab, setTab] = useState<Tab>(store.household.children.length === 0 ? 'barn' : 'oversikt')
 
   const TABS: [Tab, string][] = [
-    ['oversikt', 'Översikt'], ['barn', 'Barn & tid'], ['beloningar', 'Belöningar'], ['sakerhet', 'Säkerhet'],
+    ['oversikt', 'Översikt'], ['dagar', 'Dag för dag'], ['barn', 'Barn & tid'], ['beloningar', 'Belöningar'], ['sakerhet', 'Säkerhet'],
   ]
 
   return (
@@ -267,6 +274,7 @@ function ParentInner() {
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '14px 18px calc(24px + env(safe-area-inset-bottom))', color: '#2A2F3A' }}>
         <PinResetNotice />
         {tab === 'oversikt' && <OverviewTab />}
+        {tab === 'dagar' && <DailyTab />}
         {tab === 'barn' && <ChildrenTab />}
         {tab === 'beloningar' && <RewardsTab />}
         {tab === 'sakerhet' && <SafetyTab />}
@@ -384,6 +392,33 @@ function ChildReport({ child }: { child: ChildProfile }) {
   )
 }
 
+/* ---------- Dag för dag ---------- */
+
+function DailyTab() {
+  const { children } = useStore().household
+  if (children.length === 0) return <p style={{ fontWeight: 700 }}>Lägg till ett barn under "Barn & tid" så kommer dagboken hit.</p>
+  return (
+    <div style={{ maxWidth: 760 }}>
+      <p style={{ margin: '0 0 12px', fontSize: 13, color: '#5B6070', lineHeight: 1.5 }}>
+        Två veckor, dag för dag. Aktiv tid räknas bara när barnet rör skärmen; pauser (appen framme men
+        orörd i mer än 90 sekunder) visas separat och dras inte av från dagens tid. Snabba gissningar är fel
+        svar på under 2,5 sekunder. Signalerna är skäl att prata med barnet — inga domar.
+      </p>
+      {children.map((child) => (
+        <div key={child.id} style={pcard}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <span style={{ width: 34, height: 34, borderRadius: '50%', background: child.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>
+              {child.name.charAt(0).toUpperCase()}
+            </span>
+            <strong style={{ fontSize: 15 }}>{child.name}</strong>
+          </div>
+          <DailyReport child={child} now={nowISO()} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /* ---------- Barn & tid ---------- */
 
 const YEARS: SchoolYear[] = ['F', '1', '2', '3', '4', '5', '6']
@@ -394,6 +429,7 @@ function ChildrenTab() {
 
   return (
     <div style={{ maxWidth: 640 }}>
+      <DuplicateProfiles children={store.household.children} />
       {store.household.children.map((child) => <ChildSettings key={child.id} child={child} />)}
 
       {showForm ? <NewChildForm onDone={() => setShowForm(false)} /> : (
@@ -403,6 +439,57 @@ function ChildrenTab() {
       {store.household.children.length > 0 && <BlixtTargets />}
       {store.household.children.length > 0 && <VoicePicker />}
       {store.household.children.length > 0 && <ChatConfig />}
+    </div>
+  )
+}
+
+/* Två profiler med samma namn uppstår när två plattor skapat barnet var för
+   sig innan synken kopplades på — de har olika id, så synken behåller båda.
+   Visa dem sida vid sida så föräldern ser vilken som bär framstegen, och
+   ta bort den andra med "Ta bort profilen" (den kommer då aldrig tillbaka
+   via synken). Appen väljer aldrig själv — fel val vore oåterkalleligt. */
+function DuplicateProfiles({ children }: { children: ChildProfile[] }) {
+  const groups = new Map<string, ChildProfile[]>()
+  for (const c of children) {
+    const key = c.name.trim().toLowerCase()
+    groups.set(key, [...(groups.get(key) ?? []), c])
+  }
+  const dupes = [...groups.values()].filter((g) => g.length > 1)
+  if (dupes.length === 0) return null
+  const mastered = (c: ChildProfile): number =>
+    Object.values(c.skills).filter((s) => s.mastery === 'mastered' || s.mastery === 'star' || s.mastery === 'needs-review').length
+  const lastActive = (c: ChildProfile): string => c.answers[c.answers.length - 1]?.at ?? c.createdAt
+  const fmt = (iso: string): string => new Date(iso).toLocaleDateString('sv-SE')
+  return (
+    <div style={{ ...pcard, border: '2px solid #E8A13C', background: '#FFF8EA' }}>
+      <h4 style={{ ...h4, color: '#8A5A00' }}>⚠️ Samma barn finns två gånger</h4>
+      <p style={{ margin: '0 0 10px', fontSize: 13, lineHeight: 1.5 }}>
+        Det händer när två plattor skapat barnet var för sig innan synken kopplades på. Behåll den profil som
+        har mest framsteg och ta bort den andra längre ner med <strong>"Ta bort profilen …"</strong> — då kommer
+        den aldrig tillbaka via synken.
+      </p>
+      {dupes.map((g) => {
+        const ranked = [...g].sort((a, b) => mastered(b) - mastered(a) || b.answers.length - a.answers.length || lastActive(b).localeCompare(lastActive(a)))
+        // Bara en rekommendation när en profil faktiskt har mer — vid lika är valet fritt.
+        const tie = ranked.length > 1 && mastered(ranked[0]) === mastered(ranked[1]) && ranked[0].answers.length === ranked[1].answers.length
+        const best = tie ? null : ranked[0]
+        return (
+          <div key={g[0].id} style={{ display: 'grid', gap: 6, marginBottom: 8 }}>
+            {g.map((c) => (
+              <div key={c.id} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, background: '#fff', borderRadius: 10, padding: '8px 10px' }}>
+                <span style={{ width: 22, height: 22, borderRadius: '50%', background: c.color, display: 'inline-block' }} />
+                <strong>{c.name}</strong>
+                <span style={{ color: '#5B6070' }}>
+                  skapad {fmt(c.createdAt)} · senast aktiv {fmt(lastActive(c))} · {mastered(c)} behärskade moment ·
+                  {' '}{c.answers.length} svar · {c.petProgress.pets.length} vänner
+                </span>
+                {best && c.id === best.id && <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#1F7A50' }}>✓ mest framsteg — behåll</span>}
+              </div>
+            ))}
+            {tie && <span style={{ fontSize: 12.5, fontWeight: 700, color: '#5B6070' }}>Lika mycket framsteg — behåll vilken som helst.</span>}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -439,8 +526,9 @@ function VoicePicker() {
     <div style={{ ...pcard, marginTop: 12 }}>
       <h4 style={h4}>🔊 Uppläsningsröst</h4>
       <p style={{ margin: '0 0 8px', fontSize: 13, color: '#8B8FA0', fontWeight: 600, lineHeight: 1.5 }}>
-        <strong>Bäst kvalitet:</strong> lägg in en Gemini-nyckel (under AI-chatten nedan) och välj
-        "Pi:s molnröst" — mänsklig röst, kräver internet (lokal röst tar över offline).
+        <strong>Bäst kvalitet:</strong> lägg in en Gemini-nyckel (under AI-chatten nedan) — då läser Pi
+        med en mjuk AI-röst automatiskt. Tryck sedan "Förbered filmerna" så sparas rösten på iPaden
+        och filmerna fungerar även utan internet.
         <br /><strong>Bra offline-röst:</strong> hämta "Alva (förbättrad)" på iPaden gratis via
         Inställningar → Tillgänglighet → Talat innehåll → Röster → Svenska, och starta om appen.
         Röstvalet sparas per enhet.
@@ -459,7 +547,7 @@ function VoicePicker() {
             }}
             style={{ flex: 1, minWidth: 220, fontSize: 14, fontWeight: 700, padding: '8px 12px', borderRadius: 10, border: '2px solid #EDEAE2' }}
           >
-            <option value="">Automatiskt (bästa tillgängliga)</option>
+            <option value="">Automatiskt (bästa tillgängliga{cloudTtsAvailable() ? ' = Pi:s molnröst' : ''})</option>
             {cloudTtsAvailable() && (
               <option value={CLOUD_VOICE}>🌟 Pi:s molnröst — bäst kvalitet (Gemini, kräver internet)</option>
             )}
@@ -474,6 +562,7 @@ function VoicePicker() {
           </button>
         </div>
       )}
+      <PrepareLessonVoices usesCloud={cloudTtsAvailable() && (selected === '' || selected === CLOUD_VOICE)} />
       {ttsAvailable() && voices.length === 0 && (
         <p style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: '#B4552E' }}>
           Inga lokala svenska röster hittade ännu.{' '}
@@ -482,6 +571,58 @@ function VoicePicker() {
           </button>
           {cloudTtsAvailable() ? ' — Pi:s molnröst ovan fungerar ändå!' : ''}
         </p>
+      )}
+    </div>
+  )
+}
+
+/** "Förbered filmerna": hämtar molnrösten för alla filmscener en gång och
+    sparar ljudet på iPaden — sedan spelas filmerna med AI-rösten direkt,
+    även utan internet, utan nya anrop. */
+function PrepareLessonVoices({ usesCloud }: { usesCloud: boolean }) {
+  const texts = useMemo(() => Object.values(LESSONS).flatMap((l) => l.scenes.map(sceneSpoken)), [])
+  const [stored, setStored] = useState<number | null>(null)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [quota, setQuota] = useState(false)
+  useEffect(() => {
+    if (!usesCloud) return
+    let alive = true
+    void Promise.all(texts.map(cloudAudioStored)).then((r) => { if (alive) setStored(r.filter(Boolean).length) })
+    return () => { alive = false }
+  }, [usesCloud, texts])
+  if (!usesCloud) {
+    return (
+      <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#8B8FA0', fontWeight: 600 }}>
+        🎬 Filmerna läses med vald lokal röst. Med en Gemini-nyckel och "Automatiskt" eller "Pi:s molnröst" får de AI-rösten.
+      </p>
+    )
+  }
+  const allDone = stored !== null && stored >= texts.length
+  return (
+    <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+      <button
+        className="btn btn-ghost"
+        disabled={progress !== null}
+        onClick={() => {
+          setProgress({ done: 0, total: texts.length })
+          setQuota(false)
+          void prepareCloudAudio(texts, (done, total) => setProgress({ done, total })).then((r) => {
+            setStored(r.done)
+            setQuota(r.quota)
+            setProgress(null)
+          })
+        }}
+      >🎬 {allDone ? 'Filmerna är förberedda ✓ (uppdatera)' : 'Förbered filmerna med AI-rösten'}</button>
+      <span style={{ fontSize: 12.5, fontWeight: 700, color: '#5B6070' }}>
+        {progress
+          ? `Hämtar … ${progress.done} av ${progress.total} (låt fliken vara öppen)`
+          : stored !== null ? `${stored} av ${texts.length} scener sparade på iPaden` : ''}
+      </span>
+      {quota && (
+        <span style={{ fontSize: 12.5, fontWeight: 700, color: '#B4552E', width: '100%' }}>
+          Googles gratiskvot för AI-röst tog slut för stunden. Det som hunnit sparas finns kvar — tryck igen
+          senare (eller i morgon) så fortsätter det där det slutade. Under tiden läser iPadens röst.
+        </span>
       )}
     </div>
   )
@@ -589,6 +730,9 @@ function BlixtTargets() {
 function ChildSettings({ child }: { child: ChildProfile }) {
   const store = useStore()
   const [confirmRedo, setConfirmRedo] = useState(false)
+  // Borttagning bekräftas i två steg — den går inte att ångra (bara via en
+  // exportfil som läses in före nästa synk).
+  const [removeStep, setRemoveStep] = useState<0 | 1 | 2>(0)
   return (
     <div style={pcard}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -597,6 +741,10 @@ function ChildSettings({ child }: { child: ChildProfile }) {
         </span>
         <strong>{child.name}</strong>
         <span style={{ color: '#8B8FA0', fontSize: 13, fontWeight: 700 }}>f. {child.birthYear} · åk {child.schoolYear}</span>
+        {/* Skiljer två profiler med samma namn åt (se DuplicateProfiles). */}
+        <span style={{ marginLeft: 'auto', color: '#8B8FA0', fontSize: 12, fontWeight: 600 }}>
+          skapad {new Date(child.createdAt).toLocaleDateString('sv-SE')} · {child.answers.length} svar
+        </span>
       </div>
 
       {/* Startdiagnos / nivåplacering — högst upp så den är lätt att hitta.
@@ -627,6 +775,9 @@ function ChildSettings({ child }: { child: ChildProfile }) {
           </div>
         )}
       </div>
+
+      <CampFriends child={child} />
+      <RetrainTool child={child} />
 
       <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 14, fontWeight: 700, padding: '6px 0' }}>
         <span>⏱ Tid per dag: <strong>{child.dailyLimitMinutes} min</strong></span>
@@ -681,6 +832,191 @@ function ChildSettings({ child }: { child: ChildProfile }) {
           ))}
         </div>
       </div>
+
+      {/* Ta bort profilen — t.ex. en gammal kopia av ett syskon som numera
+          spelar på egen platta. Synkas: profilen försvinner på alla plattor. */}
+      <div style={{ borderTop: '1px solid #E4DDCF', marginTop: 12, paddingTop: 10 }}>
+        {removeStep === 0 && (
+          <button onClick={() => setRemoveStep(1)}
+            style={{ fontSize: 13, fontWeight: 700, padding: '7px 12px', borderRadius: 10, background: '#EDEAE2', color: '#8B3A2E', fontFamily: 'inherit' }}>
+            Ta bort profilen …
+          </button>
+        )}
+        {removeStep === 1 && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 800, color: '#B4552E', width: '100%' }}>
+              {child.name}s profil, framsteg, belöningar och chattlogg tas bort från den här plattan
+              {store.household.sync ? ' och, via familjesynken, från alla plattor' : ''}. Exportera en säkerhetskopia först om du vill kunna ångra.
+            </span>
+            <button onClick={() => setRemoveStep(2)}
+              style={{ fontSize: 13.5, fontWeight: 800, padding: '8px 16px', borderRadius: 10, background: '#E2574C', color: '#fff', fontFamily: 'inherit' }}>Ja, ta bort {child.name}</button>
+            <button onClick={() => setRemoveStep(0)}
+              style={{ fontSize: 13.5, fontWeight: 700, padding: '8px 14px', borderRadius: 10, background: '#EDEAE2', color: '#2A2F3A', fontFamily: 'inherit' }}>Avbryt</button>
+          </div>
+        )}
+        {removeStep === 2 && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 800, color: '#B4552E', width: '100%' }}>
+              Helt säker? Det här går inte att ångra i appen.
+            </span>
+            <button onClick={() => { store.removeChild(child.id); setRemoveStep(0) }}
+              style={{ fontSize: 13.5, fontWeight: 800, padding: '8px 16px', borderRadius: 10, background: '#B4302A', color: '#fff', fontFamily: 'inherit' }}>Ta bort för gott</button>
+            <button onClick={() => setRemoveStep(0)}
+              style={{ fontSize: 13.5, fontWeight: 700, padding: '8px 14px', borderRadius: 10, background: '#EDEAE2', color: '#2A2F3A', fontFamily: 'inherit' }}>Avbryt</button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Kvällslägrets vänner — föräldern kan ta bort en vän (t.ex. en som kom
+    för tidigt). Kräver en extra bekräftelse; barnet ser aldrig knappen. */
+function CampFriends({ child }: { child: ChildProfile }) {
+  const store = useStore()
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const pets = child.petProgress.pets
+  if (pets.length === 0) return null
+  return (
+    <div style={{ background: '#F7F6F2', borderRadius: 10, padding: '10px 12px', margin: '6px 0' }}>
+      <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6 }}>🏕️ Vänner i Kvällslägret</div>
+      <div style={{ display: 'grid', gap: 6 }}>
+        {pets.map((pet) => (
+          <div key={pet.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13.5 }}>
+            <strong>{pet.name}</strong>
+            <span style={{ color: '#8B8FA0', fontWeight: 600 }}>
+              {petSpecies(pet.species).name} · hittad {new Date(pet.foundAt).toLocaleDateString('sv-SE')}
+            </span>
+            {confirm === pet.id ? (
+              <span style={{ display: 'flex', gap: 6, marginLeft: 'auto', alignItems: 'center' }}>
+                <span style={{ fontSize: 12.5, fontWeight: 800, color: '#B4552E' }}>Ta bort {pet.name} för gott?</span>
+                <button onClick={() => { store.releasePet(child.id, pet.id); setConfirm(null) }}
+                  style={{ fontSize: 12.5, fontWeight: 800, padding: '5px 12px', borderRadius: 8, background: '#E2574C', color: '#fff', fontFamily: 'inherit' }}>Ja, ta bort</button>
+                <button onClick={() => setConfirm(null)}
+                  style={{ fontSize: 12.5, fontWeight: 700, padding: '5px 10px', borderRadius: 8, background: '#EDEAE2', color: '#2A2F3A', fontFamily: 'inherit' }}>Avbryt</button>
+              </span>
+            ) : (
+              <button onClick={() => setConfirm(pet.id)}
+                style={{ marginLeft: 'auto', fontSize: 12.5, fontWeight: 700, padding: '5px 10px', borderRadius: 8, background: '#EDEAE2', color: '#2A2F3A', fontFamily: 'inherit' }}>Ta bort …</button>
+            )}
+          </div>
+        ))}
+      </div>
+      <p style={{ margin: '6px 0 0', fontSize: 12, color: '#8B8FA0' }}>
+        Nästa vän kommer vid nästa nya milstolpe: en besegrad årsväktare, en erövrad värld eller var tionde träningsdag.
+      </p>
+    </div>
+  )
+}
+
+const WEAK_REASON: Record<WeakReason, string> = {
+  'aldrig-ovat': 'knappt övat',
+  osaker: 'osäker',
+  'latt-niva': 'mest lätta nivåer',
+}
+
+/* Träna om och backa (engine/retrain.ts). Föräldern ser exakt vilka moment
+   det gäller innan något ändras, och varje ändring kräver en bekräftelse.
+   Väktare, troféer, vänner och mynt rörs aldrig vid "träna om". */
+function RetrainTool({ child }: { child: ChildProfile }) {
+  const store = useStore()
+  const weak = useMemo(() => weakMoments(child), [child])
+  const [open, setOpen] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(weak.filter((w) => w.reason !== 'latt-niva').map((w) => w.momentId)))
+  const [year, setYear] = useState<SchoolYear>(child.schoolYear)
+  const [confirm, setConfirm] = useState<'retrain' | 'back' | null>(null)
+  const [done, setDone] = useState('')
+  const btn = { fontSize: 12.5, fontWeight: 800, padding: '6px 12px', borderRadius: 8, fontFamily: 'inherit' } as const
+  const years = YEAR_ORDER.slice(0, YEAR_ORDER.indexOf(child.schoolYear) + 1)
+  return (
+    <div style={{ background: '#F7F6F2', borderRadius: 10, padding: '10px 12px', margin: '6px 0' }}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open}
+        style={{ all: 'unset', cursor: 'pointer', fontSize: 14, fontWeight: 800 }}>
+        🔁 Träna om och backa {weak.length > 0 ? `· ${weak.length} moment att se över` : ''} {open ? '▴' : '▾'}
+      </button>
+      {open && (
+        <div style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.45 }}>
+          <p style={{ margin: '0 0 8px' }}>
+            Moment som räknas som klara men där {child.name} inte visat att momentet sitter: knappt övade
+            (klarade via diagnos eller boss), låg träffsäkerhet, eller övade mest på lätta nivåer.
+            Valda moment öppnas igen och tränas om med filmerna, i läroplanens ordning. Väktare,
+            troféer, vänner och mynt behålls.
+          </p>
+          {weak.length === 0 ? <p style={{ margin: 0, fontWeight: 700 }}>Inga moment att se över just nu.</p> : (
+            <div style={{ display: 'grid', gap: 3, maxHeight: 240, overflowY: 'auto', marginBottom: 8 }}>
+              {weak.map((w) => (
+                <label key={w.momentId} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <input type="checkbox" checked={picked.has(w.momentId)} onChange={() => {
+                    const next = new Set(picked)
+                    if (next.has(w.momentId)) next.delete(w.momentId)
+                    else next.add(w.momentId)
+                    setPicked(next)
+                  }} />
+                  <span><strong>{yearLabel(w.year)}</strong> · {w.title}</span>
+                  <span style={{ marginLeft: 'auto', color: '#8B8FA0', fontSize: 12.5, fontWeight: 700 }}>
+                    {WEAK_REASON[w.reason]} · {w.practiced} svar{w.accuracy !== null ? `, ${Math.round(w.accuracy * 100)} % rätt` : ''}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          {weak.length > 0 && (confirm === 'retrain' ? (
+            <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: 800, color: '#B4552E' }}>Öppna {picked.size} moment igen för {child.name}?</span>
+              <button style={{ ...btn, background: '#4A56C6', color: '#fff' }} onClick={() => {
+                store.retrainMoments(child.id, [...picked]); setConfirm(null); setDone(`${picked.size} moment öppnade för omträning.`)
+              }}>Ja, träna om</button>
+              <button style={{ ...btn, background: '#EDEAE2', color: '#2A2F3A' }} onClick={() => setConfirm(null)}>Avbryt</button>
+            </span>
+          ) : (
+            <button disabled={picked.size === 0} style={{ ...btn, background: '#4A56C6', color: '#fff' }} onClick={() => setConfirm('retrain')}>
+              Träna om valda ({picked.size})
+            </button>
+          ))}
+          <div style={{ borderTop: '1px solid #E4E0D6', marginTop: 10, paddingTop: 8 }}>
+            <strong>Backa till en årskurs.</strong> Senare årskurser stängs igen och osäkra moment där låses;
+            osäkra moment i den valda årskursen tränas om och årets väktare möts på nytt. Säkra moment behålls.
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
+              <select value={year} onChange={(e) => setYear(e.target.value as SchoolYear)} style={{ fontFamily: 'inherit', fontSize: 13, padding: 4 }}>
+                {years.map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}
+              </select>
+              {confirm === 'back' ? (
+                <>
+                  <span style={{ fontWeight: 800, color: '#B4552E' }}>Backa {child.name} till {yearLabel(year)}?</span>
+                  <button style={{ ...btn, background: '#E2574C', color: '#fff' }} onClick={() => {
+                    store.backToYear(child.id, year); setConfirm(null); setDone(`${child.name} är tillbaka i ${yearLabel(year)}.`)
+                  }}>Ja, backa</button>
+                  <button style={{ ...btn, background: '#EDEAE2', color: '#2A2F3A' }} onClick={() => setConfirm(null)}>Avbryt</button>
+                </>
+              ) : (
+                <button style={{ ...btn, background: '#EDEAE2', color: '#2A2F3A' }} onClick={() => setConfirm('back')}>Backa …</button>
+              )}
+            </div>
+          </div>
+          {done && <p style={{ margin: '8px 0 0', fontWeight: 800, color: '#3FA87A' }}>{done}</p>}
+          <p style={{ margin: '6px 0 0', fontSize: 12, color: '#8B8FA0' }}>Tips: exportera en säkerhetskopia först (Säkerhet), så kan ändringen ångras.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* Uppdateringen (useAppUpdate): ett tryck i stället för att stänga appen
+   två gånger. Appen letar också själv var 30:e minut. */
+function AppUpdateRow() {
+  const u = useAppUpdate()
+  const btn = { fontSize: 12.5, fontWeight: 800, padding: '6px 12px', borderRadius: 8, fontFamily: 'inherit' } as const
+  return (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8, fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>
+      {u.phase === 'ready' ? (
+        <button style={{ ...btn, background: '#4A56C6', color: '#fff' }} onClick={() => void u.update()}>✨ Ny version finns — uppdatera</button>
+      ) : (
+        <button style={{ ...btn, background: '#EDEAE2', color: '#2A2F3A' }} disabled={u.phase === 'checking'} onClick={() => void u.check()}>
+          {u.phase === 'checking' ? 'Letar …' : 'Sök efter uppdatering'}
+        </button>
+      )}
+      {u.phase === 'latest' && <span>Du har senaste versionen.</span>}
+      {u.phase === 'error' && <span>Kunde inte leta just nu (offline?).</span>}
     </div>
   )
 }
@@ -944,6 +1280,23 @@ function SafetyTab() {
 
       <PinCard />
 
+      <div style={pcard}>
+        <h4 style={h4}>🔍 Analysunderlag</h4>
+        <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
+          En mindre fil för att låta någon granska barnens nivåer — de senaste två veckornas svar och nivån per
+          moment{store.household.sync ? ', för alla barn från alla plattor (via familjesynken)' : ''}. Barnen heter
+          Barn A, B och C; inga namn, kladdbilder, chattloggar eller koder följer med. Filen lämnar enheten bara
+          om du själv skickar den.
+        </p>
+        {/* Nyckeln står bara här på enheten, aldrig i filen. */}
+        <p style={{ margin: '0 0 10px', fontSize: 12.5, color: '#8B8FA0' }}>
+          {store.household.children.map((c, i) => `Barn ${'ABCDEFGH'[i] ?? i + 1} = ${c.name}`).join(' · ')}
+        </p>
+        <button className="btn btn-quiet" onClick={() => exportAnalysis(store.household, __APP_VERSION__)}>
+          Spara analysunderlag ↓
+        </button>
+      </div>
+
       <SyncCard />
 
       <ChatLogCard />
@@ -1094,9 +1447,8 @@ function AboutCard() {
         </p>
         <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>
           Version {__APP_VERSION__} · byggd {__BUILD_TIME__} UTC
-          <br />
-          Ny version på plattan? Stäng appen helt och öppna igen — två gånger (PWA:er aktiverar uppdateringen vid andra starten).
         </p>
+        <AppUpdateRow />
       </div>
     </>
   )

@@ -4,10 +4,13 @@
    Detta är projektets ryggrad — alla moduler (motor, generatorer,
    lagring, UI, chatt) talar genom de här typerna. Ändringar här
    påverkar sparade profiler: bumpa PROFILE_SCHEMA_VERSION och
-   skriv en migrering i storage/migrations.ts vid brytande ändring.
+   skriv en migrering i storage/db.ts:migrate() vid brytande ändring.
    ============================================================ */
 
-export const PROFILE_SCHEMA_VERSION = 1
+import type { PetProgress } from './pet-home'
+
+/** v2 (okt 2026): Kvällslägret — varje barn bär obligatoriskt petProgress. */
+export const PROFILE_SCHEMA_VERSION = 2
 
 // ---------- Läroplan ----------
 
@@ -96,6 +99,7 @@ export type MisconceptionTag =
   | 'nolla-multiplikation' // fel kring nollor: 30 × 4 = 12
   | 'rest-ignorerad' // division: struntar i resten
   | 'enhet-fel' // blandar enheter (cm/m, min/h)
+  | 'ramsa-tiotal' // räkneramsan tappar tråden vid tiotalet: 29 → 20 eller 29 → 210
   | 'okand' // fritextsvar som inte matchar känd feltyp
 
 /** Visuellt stöd enligt CRA-principen (konkret → representation → abstrakt). */
@@ -103,7 +107,12 @@ export type TaskVisual =
   // op: räknesättet grupperna visar (default '+'). '−' ritar den andra gruppen
   // överstruken (tas bort) så bilden matchar en subtraktion, inte en addition.
   | { kind: 'tiobas'; groups: { tens: number; ones: number; hundreds?: number }[]; op?: '+' | '−' }
-  | { kind: 'tallinje'; min: number; max: number; marks?: number[]; highlight?: number }
+  | {
+      kind: 'tallinje'; min: number; max: number; marks?: number[]; highlight?: number
+      /** Hopp längs tallinjen: punkterna i den ordning man passerar dem,
+          t.ex. [8, 10, 13] för 8 + 5 via tian. Ritas som animerade bågar. */
+      hops?: number[]
+    }
   | { kind: 'grupper'; groupCount: number; itemsPerGroup: number; emoji: string }
   | { kind: 'foljd'; items: string[] } // mönsterföljd (objekt-nycklar) + '?' på slutet
   | { kind: 'brak'; parts: number; filled: number; secondary?: { parts: number; filled: number } }
@@ -132,7 +141,24 @@ export type TaskVisual =
   // av generatorns facittabell — bilden visar bara linjen barnet ska bedöma.
   | { kind: 'spegel'; shape: 'cirkel' | 'kvadrat' | 'rektangel' | 'triangel' | 'hjarta';
       axis: 'lodrat' | 'vagrat' | 'diagonal' }
+  // Stapelmodellen (Singapore "bar model"): textuppgiften som staplar.
+  // Varje rad är en person/sak; delarna ritas i proportion till size och
+  // bär sin text ('?' för det sökta). total = klammer under en hel rad
+  // (row = -1: lodrät klammer till höger om ALLA rader, "tillsammans"),
+  // diff = det streckade glappet där en kortare rad slutar (jämförelse).
+  | { kind: 'stapelmodell'; rows: BarModelRow[];
+      total?: { row: number; text: string; unknown?: boolean };
+      diff?: { text: string; unknown?: boolean } }
+  // Hundrarutan 1–100 (10 × 10): highlight = tal som lyser, hidden = tal
+  // som visas som "?" (det barnet ska komma fram till). rows begränsar till
+  // de rader som behövs (t.ex. [2, 3] = 21–40) så rutan inte blir plottrig.
+  | { kind: 'hundraruta'; highlight: number[]; hidden?: number[]; rows?: [number, number] }
   | { kind: 'ingen' }
+
+export interface BarModelRow {
+  label: string
+  parts: { size: number; text: string; unknown?: boolean; tone?: 0 | 1 | 2; removed?: boolean }[]
+}
 
 /** Ett svarsalternativ i flervalsuppgift. */
 export interface Choice {
@@ -158,6 +184,10 @@ export interface Task {
     | { kind: 'choice'; choices: Choice[] }
   /** Förklaring som visas efter fel svar (pedagogisk, inte bara facit). */
   explanation: string
+  /** Lösningsbild som visas MED förklaringen (efter fel svar och i Pis
+      exempel) — aldrig medan barnet räknar, eftersom den visar vägen till
+      svaret. T.ex. tallinjehopp via tian. */
+  solution?: TaskVisual
   /** Vilka missuppfattningar ett numeriskt felsvar ska matchas mot: värde → tagg. */
   misconceptionMap?: Record<number, MisconceptionTag>
 }
@@ -204,6 +234,13 @@ export interface SkillState {
   }
   bossAttempts: number
   starWon: boolean
+  /** Första dagen (ÅÅÅÅ-MM-DD, UTC som svarens tidsstämplar) barnet
+      tränade momentet. Kunskapskollen vaknar först en SENARE dag — se
+      engine/rating.ts isBossReady. Optionellt: saknas = sätts vid nästa svar. */
+  firstPracticedOn?: string
+  /** Dagen (ÅÅÅÅ-MM-DD) barnet valde lättare uppgifter — momentet vilar då
+      resten av dagen och passet tränar en förkunskap (engine/struggle.ts). */
+  restDay?: string
 }
 
 /** Ett registrerat svar — grunden för all analys och rapporter. */
@@ -296,6 +333,12 @@ export interface ChildProfile {
   /** Extratid som förälder beviljat (PIN-skyddat): ISO-datum → sekunder.
       Optionellt fält = bakåtkompatibelt med äldre profiler/exportfiler. */
   extraSeconds?: Record<string, number>
+  /** Pausad tid per dag: appen låg framme på en träningsskärm men ingen
+      pekning på 90 s (klockan stod still). Föräldrarapportens fokusmått —
+      skiljer "satt av tiden" från "tränade". Optionellt = bakåtkompatibelt. */
+  idleSeconds?: Record<string, number>
+  /** Tid i Kvällslägret per dag (räknas inte som mattetid). Optionellt. */
+  campSeconds?: Record<string, number>
 
   /** AI-chatt på/av för detta barn (fas 5). */
   chatEnabled: boolean
@@ -314,6 +357,10 @@ export interface ChildProfile {
       förbrukad och räddade kedjan, 'earned' = ny frysdag tjänad). Nollställs av
       Home efter att skylten visats. Optionellt = bakåtkompatibelt. */
   pendingStreakToast?: 'used' | 'earned'
+
+  /** Spärrens händelser: Pi stannade upp en gissning, barnet kämpade eller
+      tryckte "För svårt?" (engine/struggle.ts). För föräldrarapporten. */
+  struggles?: { at: string; momentId: string; kind: 'gissar' | 'kampar' | 'for-svart' }[]
 
   /** Blixtpass-rekord (flyt): bästa antal rätt på en minut per testtyp. */
   blixt?: Partial<Record<BlixtKind, BlixtRecord>>
@@ -348,6 +395,16 @@ export interface ChildProfile {
       där barnet redan har framsteg, så befintliga barn slipper gamla ankomster.
       Styr även dimman på rikeskartan (öppen-men-osedd värld avslöjas). */
   seenWorlds?: string[]
+
+  /** Kvällslägret: mynt, husdjur och ägda föremål (domain/pet-home.ts).
+      Obligatoriskt sedan schema v2 — migreringen ger gamla barn ett tomt
+      läger. Allt är kosmetiskt och läses aldrig av motorn. */
+  petProgress: PetProgress
+
+  /** Beständiga, kosmetiska världsgåvor från skattkistor (domain/world-
+      gifts.ts). Påverkar aldrig matte, rating eller upplåsning.
+      Optionellt = bakåtkompatibelt. */
+  worldGifts?: string[]
 }
 
 /** Målade hjältefigurer (public/art/hero/*). Nyckeln bor lokalt per barn. */
@@ -404,5 +461,10 @@ export interface Household {
   sync?: { endpoint: string; secret: string }
   /** Skolans minutmål per blixttest (sätts i föräldraläget, standard 20). */
   blixtTargets?: Partial<Record<BlixtKind, number>>
+  /** Id:n på barnprofiler som föräldern tagit bort. Synkas med hushållet
+      så att en borttagen profil inte kommer tillbaka från molnet eller en
+      annan platta (sammanslagningen är annars en union av barnen).
+      Optionellt = bakåtkompatibelt. */
+  removedChildIds?: string[]
   lastBackupAt?: string
 }

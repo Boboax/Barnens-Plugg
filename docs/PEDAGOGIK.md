@@ -16,11 +16,12 @@ Här är kopplingen mellan forskning och implementation.
 | **Growth mindset-feedback** | Dweck; Mueller & Dweck (1998): beröm processen, inte personen | "Bra kämpat — varje försök gör dig starkare", aldrig "vad smart du är" |
 | **Ingen tidspress på bossar/koll** | Boaler (2014): tidspress är starkt kopplad till matteångest | Bossen och nodens kunskapskoll har inga klockor; sköldarna är bossens, fel svar bestraffas inte |
 | **Belöna träning, inte fart** | Deci m.fl.; yttre belöningar för hastighet urholkar noggrannhet | Belöningar kopplas till moment/pass/terminsmål — aldrig poäng eller tid |
+| **Mynt för vanan, aldrig för prestation** | Deci, Koestner & Ryan (1999): förväntade, prestationskopplade belöningar tränger undan inre motivation; belöning för att *delta* gör det i liten grad | Kvällslägrets mynt: 20 för dagens första avslutade pass, oavsett antal rätt. Inget i boden kostar mer än en veckas träning (140). Allt är kosmetiskt (`engine/pet-home.ts`, `domain/camp.ts`) |
 | **Rimlighet & självkontroll** | Ingår i Lgr22:s centrala innehåll | Egna moment: "Är det rimligt?", "Kontrollera svaret", "Överslagsräkning"; slarvfelsdetektorn särskiljer slarv från kunskapslucka |
 | **Korta pass** | Uppmärksamhetsspann; distributed practice | Dagens pass ≈ 15 min: uppvärmning → nytt → blandat; tidsgräns per dag |
 | **Inga syskonjämförelser** | Social jämförelse demotiverar den som halkar efter | Varje barn ser bara sina egna mål och streaks; jämförelsen finns bara i föräldravyn |
 | **Adaptiv startdiagnos** | Computerized adaptive testing (CAT), förenklad | Binärsökning längs läroplansryggraden; inga rätt/fel visas; delas i korta pass för yngre barn |
-| **Lösta exempel först** | Worked examples / cognitive load theory (Sweller); nybörjare lär bäst av exempel före övning | "Pi visar först": två lösta exempel med förklaring första gången ett nytt moment öppnas (`PiVisar.tsx`) |
+| **Lösta exempel först** | Worked examples / cognitive load theory (Sweller); nybörjare lär bäst av exempel före övning; "jag gör – vi gör – du gör" | "Pi visar först" i tre steg (okt 2026): ett handskrivet begreppskort med bild som säger VAD idén är (`domain/intros.ts`, uppläst automatiskt för F–åk 1), två lösta exempel med lösningsbild (tallinjehopp), och en uppgift barnet löser med Pis ledtrådar som aldrig bokförs. Åk 4+ kan hoppa över; "Visa igen" finns i passet (`PiVisar.tsx`). För 15 abstrakta begrepp (bråk, decimaltal, procent, vinklar, ekvationer, negativa tal, koordinater, area, omkrets, gånger, delat) är idésteget en animerad minilektion — "film" i scener med berättarröst och undertext (`domain/lessons.ts`, `ui/components/lessons/`). Multimediaprincipen (Mayer): bild + tal slår bild + text; segmentering (scen för scen, pausbar) minskar kognitiv belastning. SVG + TTS i stället för videofiler: noll bildbudget, offline, barnets egen röst |
 | **Flyt som krav — men aldrig skadligt** | Automaticitet avlastar arbetsminnet (Sweller, cognitive load theory); **mastery learning** (Bloom): gå vidare först när steget sitter, med obegränsade omförsök; retrieval practice (Roediger & Karpicke). Tidspressens ångestrisk (Boaler 2014; Ashcraft & Kirk 2001; Beilock) doseras efter ålder i stället för att slopas | Blixtpassen är **KRAV-grindar**: momentet efter öppnas först när blixten klarats (`BLIXT_GATE`), men med *obegränsade omförsök* och aldrig "underkänt" ("nästan — försök igen"). **FK: ingen synlig klocka** ("gör så snabbt du kan", tiden mäts tyst för föräldern); **åk1+: skolans minutklocka.** Svårigheten trappar från lätt och stiger när målet nås (`blixt.ts`). Beslut med föräldern juli 2026. |
 
 ## Svårighetsskalan (nivå 1–10 per moment)
@@ -105,8 +106,9 @@ innan nästa tema ens börjar. En grind PER ÅRSKURS följer spiralen.
   behärskade OCH när barnet bevisligen kommit längre (behärskat stoff i
   senare år) — diagnosens orörda moment OVANFÖR fronten har exakt samma
   form och är riktiga luckor som ska tränas. Av samma skäl hämtar
-  uppvärmning, blandat-delen och skattkistan aldrig från fjärranår: en
-  åk 5-elev ska inte repetera förskoleklassens taluppdelning.
+  uppvärmning och blandat-delen aldrig från fjärranår: en åk 5-elev ska
+  inte repetera förskoleklassens taluppdelning. (Skattkistan gav förr en
+  bonusuppgift med samma regel; sedan okt 2026 ger den en världsgåva.)
 
 **Varför inte årskurstak utan väktare?** Ett osynligt tak känns som ett
 stopp; en väktare är ett MÅL. Att erövra sitt läsår ger samma "jag klarade
@@ -161,3 +163,153 @@ AI-nyckel och familjekoden själv lämnar aldrig enheten
 varje barn vinner (`mergeHouseholds`), så syskon kan spela på olika enheter
 samtidigt. Samma barn på två enheter exakt samtidigt stöds inte (sist
 uppladdad vinner) — det är en medveten förenkling, inte en bugg.
+
+## Kvällslägret och myntekonomin (okt 2026)
+
+Efter dagens pass kan barnet besöka Kvällslägret: hitta en vän (första
+vännen hittas i världen barnet just tränade i), klappa den, klä sin hjälte
+och köpa saker till lägret. Lägret syns inte alls förrän första vännen
+väntar bakom stenen efter första avslutade övningspasset (beslut med
+föräldern okt 2026): en upptäckt väcker nyfikenhet, en låst knapp blir
+något att vänta vid. Det är en klassisk yttre belöningsloop, och
+forskningen varnar för att sådana kan tränga undan lusten att räkna om de
+blir målet (Deci, Koestner & Ryan 1999). Därför gäller fasta gränser, beslutade
+med föräldern som en avgränsning av princip 3 i CLAUDE.md:
+
+- **Mynt ges för vanan:** 20 mynt för dagens första *avslutade* pass, per
+  lokal kalenderdag. Aldrig för rätt svar, aldrig för fart, aldrig fler
+  pass = fler mynt. Ett avbrutet pass ger inget; ett svagt men avslutat
+  pass ger lika mycket som ett felfritt. Pass betyder här ALL träning som
+  spelas till slut: övningspass, blixtrunda, kunskapskoll, bosstrid eller
+  årsväktare — vinst som förlust. (Förr räknades bara övningspass, men gula
+  knappen leder ibland till en grind i stället, och ett barn bakom
+  blixtgrinden kunde följa appens råd en hel kväll utan att vännen kom.)
+- **Inget kostar mer än en veckas träning** (140 mynt). Priset står
+  neutralt ("Kostar 60 mynt"), aldrig som en nedräkning att jaga.
+- **Allt är kosmetiskt och kan inte förloras.** Djuren svälter inte och
+  blir aldrig ledsna om barnet är borta; grundgodbiten är gratis. Vännernas
+  favoritgodis (två per art, syns i boden när vännen bor i lägret) köps EN
+  gång och tar sedan aldrig slut — förbrukningsvaror hade blivit ett behov
+  att fylla på, en mätare i förklädnad (okt 2026). Inget i lägret
+  påverkar rating, upplåsning eller rättning, och inget går att köpa som
+  hjälper i matten.
+- **Vännerna växer med barnets lärande (etapp 2, okt 2026):** fyra
+  stadier (unge, ung, vuxen, följeslagare) räknade ur antalet behärskade
+  moment sedan vännen hittades — aldrig ur poäng, fart eller mynt: ung vid
+  5, vuxen vid 12 och följeslagare vid 25 (höjt från 3/7/13 efter förälderns
+  invändning: följeslagaren ska vara ett halvårsmål, inte något en tioåring
+  når efter några pass). Alla vänner växer upp med barnet: även vänner
+  från innan tillväxten startades om som ungar (förälderns beslut okt 2026)
+  med en vänlig ruta, "växer upp med dig", så att det aldrig känns som att
+  vännen krympt. Moment som diagnosen placerade barnet på räknas aldrig. Ett moment som går till repetition räknas
+  fortfarande, och efter omstarten kan stadiet aldrig sjunka under det
+  barnet redan sett — inte ens om gränserna ändras igen. Nya vänner kommer vid
+  barnets egna NYA milstolpar — nästa riktigt besegrade årsväktare, nästa
+  världsboss, var tionde träningsdag (`HABIT_DAYS`; ersatte blixtpasset som
+  milstolpe, förälderns beslut okt 2026: blixten handlar om fart, och
+  belöningar ska hänga på vana och kunskap, aldrig hastighet) — i fast ordning: groda, räv, axolotl,
+  drake, en i taget. Milstolpar som redan var nådda när första vännen kom
+  räknas inte (förälderns beslut okt 2026: ett barn med gamla framsteg fick
+  annars två vänner samma dag, och en ny vän ska belöna något barnet just
+  klarat). Barn som redan hade fler vänner behåller dem. Inget slumpas, så syskon får aldrig
+  "bättre tur" (princip 3).
+- **Lägret är en kvällsstund efter träningen:** 15 minuter per dag (höjt
+  från 3 när lyan blev en lekscen, förälderns beslut okt 2026), och först
+  när HELA dagens mattetid är gjord (`practiceTimeDone`, förälderns beslut
+  okt 2026 — förr räckte ett avslutat pass, och ett blixtpass på två
+  minuter öppnade då en kvart i lägret medan resten av mattetiden blev
+  ogjord). Mynten är oförändrade: dagens första avslutade pass. Innan
+  mattetiden är gjord finns en snabbtitt på en minut (hälsa på, inte
+  leka); sedan är lägret stängt och vännen vinkar på kartan i stället.
+  När lägertiden är slut stänger lägret för dagen — förr gick det att
+  sitta och titta runt utan gräns (förälderns beslut okt 2026). Tiden är lägrets egen klocka och drar inte av
+  mattetiden — och mattetiden står still i lägret, så passets arbetstid kan
+  aldrig väntas ut där. Lägertiden kan inte fyllas på med fler pass. Efter att dagens
+  mattetid tagit slut kan barnet säga godnatt i lägret om lägertid finns
+  kvar — ett mjukt avslut, inte mer skärmtid.
+- **Skattkistan** efter ett starkt pass (≥80 %, ≥6 uppgifter, inte i det
+  fokuserade flödet) ger en beständig, kosmetisk världsgåva i stället för
+  den tidigare bonusuppgiften — kistan ska vara en överraskning, inte mer
+  arbete.
+
+Barnens beteende under testperioden avgör nästa steg (planen:
+`docs/PLAN-LAGER.md`, etapp 2): fler vänner vid barnets egna milstolpar och
+djur som växer med det barnet behärskar.
+
+
+## Stapelmodellen och dag-för-dag-rapporten (okt 2026)
+
+**Stapelmodellen** (Singapore "bar model", den best belagda delen av
+Singapore-matten för textuppgifter): personerna i uppgiften ritas som
+staplar i rätt proportioner, med "?" där det sökta sitter. Textuppgifterna
+i addition/subtraktion har tre berättelsetyper — förändring, jämförelse,
+saknad del — och modellen visas som stöd före svaret t.o.m. nivå 7 och som
+lösningsbild efter fel svar. Från nivå 8 ska barnet själv tänka modellen;
+bilden kommer bara i förklaringen. Åk 5 får de klassiska
+modellproblemen ("gånger så mycket", "summa och skillnad"). Varje del ritas
+minst ~30 px bred så att små delar syns, men radernas längd är proportionell
+så att jämförelser stämmer.
+
+**Dag för dag** i föräldraläget svarar på "gör barnen sitt bästa?" med flera
+spår som är svåra att fuska med samtidigt: aktiv tid (bara vid pekning),
+pausad tid (appen framme men orörd > 90 s — bokförs separat och dras inte
+av), snabba gissningar (fel svar < 2,5 s, utom blixt), tempo (uppgifter per
+aktiv minut) och ork (träffsäkerhet första vs andra halvan av dagen).
+Signalerna formuleras som en lärare: skäl att prata, aldrig domar. Barnen
+ser ingenting av detta (princip 3: ingen jämförelse, inget poängjagande).
+
+**Räkna till 100** (förskoleklass VT, okt 2026, förälderns önskan): barn som
+inte når 100 fastnar nästan alltid vid tiotalsövergångarna (29 → 30) och på
+ramsan "tjugotio". Över hälften av uppgifterna handlar därför om övergångarna
+— efter, före, vilket tal saknas, tiotal, baklänges och "rakt under i
+hundrarutan" — och felet 29 → 20 / 210 taggas som `ramsa-tiotal`. Hundrarutan
+är stödet t.o.m. nivå 4 (det sökta talet som "?"). Muntligt prov med mikrofon
+valdes bort: taligenkänning skickar ljud från enheten (princip 6) och tolkar
+sexåringars snabba räknande opålitligt. Äldre barn som redan behärskar tal
+till 100 får momentet skänkt (`backfillCountTo100`) så "Du är här" inte dras
+tillbaka till förskoleklassen.
+
+
+## Passlängd och kunskapskollens tempo (okt 2026)
+
+Två beslut med föräldern efter granskningen av passen:
+
+- **Passets längd följer årskursen** (`sessionSize` i `engine/session.ts`):
+  förskoleklass ≈ 10 uppgifter, åk 1–2 ≈ 14, åk 3+ upp till 20 som förut.
+  En sexårings uthållighet tar slut långt före tjugo uppgifter; ett pass som
+  slutar medan det fortfarande går bra lär barnet att matte går att klara.
+  Strukturen (repetition → nytt → blandat) är densamma, bara mängden krymper.
+- **Kunskapskollen kräver två dagar** (`practicedOnEarlierDay` i
+  `engine/rating.ts`): ett moment blir "redo" först när barnet tränat det en
+  tidigare dag. Förr kunde ett enda fokuserat pass göra ett moment redo, och
+  barnet nådde årets väktare innan grunderna satt. Spacing-effekten
+  (Cepeda m.fl. 2006) är en av de mest robusta i inlärningsforskningen —
+  det som sitter efter en natts sömn är det som faktiskt är inlärt. Barnet
+  får ett varmt "kom tillbaka i morgon, då vill Pi se vad du kan" i stället
+  för kollen samma dag.
+
+
+## Spärren, kollens golv och "träna om" (okt 2026)
+
+Analysen av barnens säkerhetskopia (23 okt) visade tre problem, och
+föräldern beslutade om varje:
+
+- **Gissning och kamp (spärren, `engine/struggle.ts`).** Förskoleklass-
+  barnet gjorde 50–70 svar om dagen på åk 1-momentet "Över tian" med
+  7–13 % rätt och en sekund per svar. Nu stannar Pi upp barnet efter tre
+  snabba fel (läs eller lyssna, knappen väntar fyra sekunder), och vid
+  högst ett rätt av sex får barnet välja: se förklaringen igen, lättare
+  uppgifter (momentet vilar i dag och passet tränar närmaste förkunskap)
+  eller ett försök till. "För svårt?" finns alltid i passet — att säga till
+  är aldrig fel. Allt syns i "Dag för dag". För förskoleklass läses kortet
+  upp automatiskt.
+- **Kollens golv.** Kunskapskollen låg kring barnets egen övningsnivå, så
+  ett moment kunde bli klart på nivå 2–3. Nu testar den alltid minst på
+  årskursens mitt (nivå 4–6, `CHECK_MIN_LEVEL`). Klart ska betyda kan.
+- **Träna om och backa (`engine/retrain.ts`, föräldraläget).** Moment som
+  blev klara utan övning (gamla diagnosen, bossar) eller med låg
+  träffsäkerhet listas, och föräldern väljer vilka som öppnas igen —
+  väktare, troféer, vänner och mynt behålls. "Backa till en årskurs"
+  stänger senare årskurser (årets väktare möts på nytt) och låser osäkert
+  stoff där; säkra moment behålls. Föräldern ser listan och bekräftar
+  innan något ändras.

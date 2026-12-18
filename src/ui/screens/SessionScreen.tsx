@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { AnswerRecord, ChildProfile, SessionPlan, Task } from '../../domain/types'
+import type { AnswerRecord, SessionPlan, Task } from '../../domain/types'
 import type { ChatMessage } from '../../chat/adapter'
 import { momentById } from '../../domain/curriculum'
-import { hasGenerator } from '../../generators'
+import { eligibleChestGifts, giftById, type WorldGift } from '../../domain/world-gifts'
 import { worldTheme } from '../worldThemes'
 import { composeSession, taskForPart } from '../../engine/session'
-import { isDistantYear } from '../../engine/progress'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { chatReadyFor } from '../../chat'
+import { describeVisual, momentMethod } from '../../chat/context'
 import type { ScratchPadHandle } from '../components/ScratchPad'
 import { sfx } from '../../sound'
 import { fireConfetti } from '../fx/confetti'
@@ -16,8 +16,15 @@ import { SoundToggle } from '../components/SoundToggle'
 import { Icon, HeroImg } from '../components/Icon'
 import { Pi } from '../components/Pi'
 import { PiVisar } from '../components/PiVisar'
+import { momentIntro } from '../../domain/intros'
 import { TaskRunner, type TaskResult } from '../components/TaskRunner'
+import { WorldGiftChest } from '../components/WorldGiftChest'
 import { todayISO, useStore } from '../store'
+import { practicedOnEarlierDay } from '../../engine/rating'
+import { campAccess } from '../../engine/pet-home'
+import { detectStruggle, easierMomentFor, type RecentAnswer, type StruggleKind } from '../../engine/struggle'
+import { hasLesson } from '../components/lessons/LessonPlayer'
+import { speak } from '../../tts'
 
 /* ============================================================
    Dagens pass: uppvärmning (repetition) → nytt → blandat.
@@ -49,24 +56,11 @@ const CONTEXT: Record<Slot['kind'], AnswerRecord['context']> = {
    generatorinnehåll → Math.random ok här). Exponerad som konstant för test. */
 export const CHEST_CHANCE = 0.35
 
-/** Slumpa ett behärskat moment till kistans bonusuppgift (som blandat-delen).
-    Fjärranår undantas — kistan ska kännas som en belöning, inte som att räkna
-    päron på förskoleklassnivå för en åk 5-elev. */
-function pickChestMoment(child: ChildProfile): string | undefined {
-  const mastered = Object.values(child.skills).filter(
-    (s) => (s.mastery === 'mastered' || s.mastery === 'star') &&
-      hasGenerator(momentById(s.momentId).generatorId) &&
-      !isDistantYear(momentById(s.momentId).year, child.schoolYear),
-  )
-  if (mastered.length === 0) return undefined
-  return mastered[Math.floor(Math.random() * mastered.length)].momentId
-}
-
 export function SessionScreen() {
   const store = useStore()
   const child = store.activeChild
   // Passet planeras EN gång vid start (medvetet: profilen uppdateras under passet).
-  const slots = useMemo<Slot[]>(() => {
+  const initialSlots = useMemo<Slot[]>(() => {
     if (!child) return []
     const plan = composeSession(child, todayISO(), store.sessionMomentId, store.sessionFocused)
     const out: Slot[] = []
@@ -78,6 +72,9 @@ export function SessionScreen() {
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Slots kan bytas under passet: väljer barnet "lättare uppgifter" ersätts
+  // resten av momentets uppgifter med en förkunskap (spärren).
+  const [slots, setSlots] = useState<Slot[]>(initialSlots)
 
   const [index, setIndex] = useState(0)
   const [task, setTask] = useState<Task | null>(() =>
@@ -99,6 +96,8 @@ export function SessionScreen() {
   const scratchHandle = useRef<ScratchPadHandle>()
   // "Pi visar först": lösta exempel innan ett helt nytt moment övas.
   const [introDone, setIntroDone] = useState(false)
+  // "Visa igen": barnet kan när som helst be Pi förklara momentet en gång till.
+  const [replayFor, setReplayFor] = useState<string>()
   const introMomentId = useMemo(() => {
     if (!child) return undefined
     const firstNew = slots.find((s) => s.kind === 'nytt')
@@ -107,26 +106,55 @@ export function SessionScreen() {
     return (skill?.attempts ?? 0) === 0 ? firstNew.momentId : undefined
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Spärren (engine/struggle.ts): svaren i följd per moment, ett väntande
+  // stopp som visas när barnet går vidare, och kortet som visas nu.
+  const recentByMoment = useRef(new Map<string, RecentAnswer[]>())
+  const pendingStop = useRef<'gissar' | 'kampar'>()
+  const [stop, setStop] = useState<{ kind: StruggleKind; answered: boolean } | null>(null)
+  // Moment utan lättare förkunskap: nivån hålls nere resten av passet.
+  const keepLow = useRef(new Set<string>())
   // Repetitionsresultat per moment: [rätt, totalt]
   const reviewTally = useRef(new Map<string, [number, number]>())
   const reviewsFinished = useRef(new Set<string>())
   // Nytt-delens facit: [rätt, totalt] — styr om koll-erbjudandet tjänas.
   const nyttTally = useRef<[number, number]>([0, 0])
 
-  // Skattkista: en bonusöverraskning efter ett starkt pass (se effekten nedan).
-  const [chestPhase, setChestPhase] = useState<'none' | 'offer' | 'task' | 'closed'>('none')
-  const [chestTask, setChestTask] = useState<Task | null>(null)
-  const [chestCorrect, setChestCorrect] = useState(false)
+  // Skattkista: en beständig, kosmetisk världsgåva efter ett starkt pass.
+  // (Förr en bonusuppgift som räknades som träning — gåvan påverkar i
+  // stället ingenting i motorn, princip 3.)
+  const [chestPhase, setChestPhase] = useState<'none' | 'reveal' | 'closed'>('none')
+  const [chestGiftId, setChestGiftId] = useState<string>()
   const chestRolled = useRef(false)
   const doneNow = index >= slots.length
+  // Världen barnet tränade i: nytt-delens moment, annars passets första.
+  // Där hittas vännen och därifrån kommer kistans gåva.
+  const trainedWorldId = slots.length > 0
+    ? momentById((slots.find((s) => s.kind === 'nytt') ?? slots[0]).momentId).worldId
+    : undefined
+
+  // Kvällslägret: ett AVSLUTAT pass ger dagens mynt (vana, inte rättprocent).
+  // Motorn sparar dagen, så StrictMode och återbesök aldrig ger dubbelt.
   useEffect(() => {
-    if (!doneNow || chestRolled.current || !child) return
+    if (doneNow && trainedWorldId) store.completePetPractice(index, slots.length, trainedWorldId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doneNow])
+
+  useEffect(() => {
+    if (!doneNow || chestRolled.current || !child || !trainedWorldId) return
     chestRolled.current = true
     const ratio = slots.length > 0 ? correctCount / slots.length : 0
     // Kista bara efter STARKT pass (≥6 uppgifter), och ALDRIG i det fokuserade
     // flödet som leder till Pi-kollen. UI-slump → Math.random ok här.
     const eligible = !store.sessionFocused && ratio >= 0.8 && slots.length >= 6
-    if (eligible && Math.random() < CHEST_CHANCE) setChestPhase('offer')
+    const petWorlds = child.petProgress.pets.map((pet) => pet.foundInWorldId)
+    const available = eligibleChestGifts(trainedWorldId, child.worldGifts, petWorlds)
+    if (eligible && available.length > 0 && Math.random() < CHEST_CHANCE) {
+      const gift = available[Math.floor(Math.random() * available.length)]
+      // Spara FÖRE avslöjandet, så gåvan inte försvinner om appen stängs.
+      store.claimWorldGift(gift.id)
+      setChestGiftId(gift.id)
+      setChestPhase('reveal')
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doneNow])
 
@@ -185,6 +213,16 @@ export function SessionScreen() {
       setCombo(0)
       coldStreak.current += 1
     }
+    // Spärren: gissar eller kämpar barnet på det här momentet?
+    const recent = [...(recentByMoment.current.get(slot.momentId) ?? []), { correct: result.correct, elapsedMs: result.elapsedMs }]
+    const struggle = detectStruggle(recent)
+    if (struggle) {
+      pendingStop.current = struggle
+      store.logStruggle(slot.momentId, struggle)
+      recentByMoment.current.set(slot.momentId, [])
+    } else {
+      recentByMoment.current.set(slot.momentId, recent)
+    }
     if (slot.kind === 'uppvarmning') {
       const tally = reviewTally.current.get(slot.momentId) ?? [0, 0]
       reviewTally.current.set(slot.momentId, [tally[0] + (result.correct ? 1 : 0), tally[1] + 1])
@@ -202,6 +240,54 @@ export function SessionScreen() {
   }
 
   const advance = (): void => {
+    // Ett väntande stopp från spärren visas innan nästa uppgift.
+    if (pendingStop.current) {
+      openStop(pendingStop.current, true)
+      pendingStop.current = undefined
+      return
+    }
+    doAdvance(slots)
+  }
+
+  /** Visa spärrens kort. Förskoleklassbarn läser inte själva — kortet läses
+      upp direkt, i själva trycket (iPad släpper bara fram ljud i en gest). */
+  const openStop = (kind: StruggleKind, answered: boolean): void => {
+    setStop({ kind, answered })
+    if (child.schoolYear === 'F') speak(stopSpeech(kind, true))
+  }
+
+  /** Spärrens "lättare uppgifter": momentet vilar i dag, och resten av dess
+      uppgifter i passet byts mot en förkunskap (eller hålls på lägsta nivå
+      när ingen förkunskap finns). */
+  const easier = (from: number): Slot[] => {
+    const m = slot.momentId
+    store.restMoment(m)
+    const alt = easierMomentFor(m, child.skills)
+    if (!alt) { keepLow.current.add(m); return slots }
+    const next = slots.map((s, i) => (i >= from && s.momentId === m ? { ...s, momentId: alt, partKey: `${s.kind}:${alt}` } : s))
+    setSlots(next)
+    return next
+  }
+
+  const closeStop = (choice: 'vidare' | 'film' | 'lattare'): void => {
+    const current = stop
+    setStop(null)
+    if (!current) return
+    if (current.answered) {
+      const list = choice === 'lattare' ? easier(index + 1) : slots
+      doAdvance(list)
+      if (choice === 'film') setReplayFor(slot.momentId)
+      return
+    }
+    // "För svårt?" mitt i en uppgift: uppgiften är inte besvarad än.
+    if (choice === 'film') setReplayFor(slot.momentId)
+    if (choice === 'lattare') {
+      const list = easier(index)
+      setTask(taskForPart(child, list[index].momentId, list[index].kind, 'sank'))
+    }
+  }
+
+  const doAdvance = (slots: Slot[]): void => {
     // Pi-panelen stängs vid uppgiftsbyte — samtalet gällde FÖRRA uppgiften
     // (trådarna är redan per uppgift) och panelen ska inte skymma den nya.
     setChatOpen(false)
@@ -231,22 +317,12 @@ export function SessionScreen() {
     }
     if (calm !== 'sank') calmActive.current = false
     setIndex(next)
-    setTask(taskForPart(child, slots[next].momentId, slots[next].kind, calm))
+    const low = keepLow.current.has(slots[next].momentId) ? 'sank' as const : calm
+    setTask(taskForPart(child, slots[next].momentId, slots[next].kind, low))
   }
 
-  // Skattkistan: öppna → generera EN bonusuppgift från ett behärskat moment.
-  const openChest = (): void => {
-    const momentId = pickChestMoment(child)
-    if (!momentId) { setChestPhase('closed'); return } // inga behärskade moment → hoppa
-    setChestTask(taskForPart(child, momentId, 'blandat'))
-    setChestPhase('task')
-  }
-  const handleChestComplete = (result: TaskResult): void => {
-    if (!chestTask) return
-    // Svaret räknas som vanlig träning (påverkar rating). KROK för framtida
-    // "Blandning"-valuta när husdjuren byggs (roadmap) — kistan ger inget ännu.
-    store.recordAnswer(chestTask, result.correct, result.elapsedMs, 'ovning', result.given, result.scratchPng)
-    setChestCorrect(result.correct)
+  const closeChest = (): void => {
+    setChestPhase('closed')
     sfx.skatt()
     fireConfetti({ count: 45, power: 0.85 })
   }
@@ -269,7 +345,10 @@ export function SessionScreen() {
     // bor bara i slutet av varje värld). Gick den fokuserade nod-träningen bra
     // leder vi DIREKT in i kollen, så noden kan bli klar på plats utan att leta
     // på kartan. (Val med föräldern: "kort Pi-koll direkt efter".)
-    if (store.sessionFocused && trainedId && trainedMoment && strong && !alreadyDone) {
+    // Kollen vaknar först en senare dag än första träningen (förälderns
+    // beslut okt 2026): första dagen blir det ett varmt "i morgon" i stället.
+    const checkWaitsForTomorrow = !!trained && !alreadyDone && !practicedOnEarlierDay(trained, todayISO())
+    if (store.sessionFocused && trainedId && trainedMoment && strong && !alreadyDone && !checkWaitsForTomorrow) {
       return (
         <EndCard
           title="Superjobbat!"
@@ -283,33 +362,20 @@ export function SessionScreen() {
       )
     }
 
-    // Skattkiste-faser (bonus efter ett starkt pass) — visas FÖRE den vanliga
-    // slutsammanfattningen. "Kistan öppnad!" bakas sedan in i slutkortet.
-    if (chestPhase === 'offer') {
+    // Världsgåvan avslöjas FÖRE den vanliga slutsammanfattningen och
+    // nämns sedan överst i slutkortet.
+    const chestGift: WorldGift | undefined = chestGiftId ? giftById(chestGiftId) : undefined
+    if (chestPhase === 'reveal' && chestGift) {
       return (
-        <ChestFrame title="Pi hittade en skattkista! 🎁" subtitle="Vad gömmer sig inuti?">
-          <button className="btn btn-primary" onClick={openChest} style={{ marginTop: 8 }}>Öppna kistan! ▶</button>
-        </ChestFrame>
+        <WorldGiftChest
+          gift={chestGift}
+          title="Pi hittade en skattkista!"
+          subtitle="Gåvan är redan sparad i ditt äventyr."
+          onClose={closeChest}
+        />
       )
     }
-    if (chestPhase === 'task' && chestTask) {
-      return (
-        <ChestFrame title="Skattkistan 🎁" subtitle="En bonusuppgift — bara på skoj, ingen press!">
-          <TaskRunner
-            key="chest"
-            task={chestTask}
-            mode="ovning"
-            withScratch={false}
-            onComplete={handleChestComplete}
-            onNext={() => setChestPhase('closed')}
-          />
-        </ChestFrame>
-      )
-    }
-    // Kistan avklarad → visa "Kistan öppnad!" överst i det vanliga slutkortet.
-    const chestPrefix = chestPhase === 'closed'
-      ? (chestCorrect ? 'Kistan öppnad! 🎁 ' : 'Kistan öppnad ändå — bra försök! 🎁 ')
-      : ''
+    const chestPrefix = chestPhase === 'closed' && chestGift ? `Världsgåvan ${chestGift.name} är din! 🎁 ` : ''
 
     let nextStep = ''
     if (trainedMoment && trained) {
@@ -317,6 +383,12 @@ export function SessionScreen() {
         nextStep = isFK
           ? 'Klart! ✓ Bra jobbat!'
           : `${trainedMoment.title} är klart! Vill du testa diamantnivån trycker du på noden på kartan.`
+      } else if (strong && checkWaitsForTomorrow) {
+        // Starkt första pass: kollen väntar till i morgon — det som sitter
+        // efter en natts sömn är det som verkligen är inlärt.
+        nextStep = isFK
+          ? 'I morgon vill Pi se vad du kan! 🌙'
+          : `Kom tillbaka i morgon, då vill Pi se vad du kan i ${trainedMoment.title}. Det man sovit på sitter bäst!`
       } else if (store.sessionFocused) {
         // Fokuserad träning men inte stark nog än → mer träning, sedan Pis koll.
         nextStep = isFK
@@ -344,6 +416,11 @@ export function SessionScreen() {
           ? `${chestPrefix}${correctCount} av ${slots.length} rätt! ${nextStep}${timeNote}`
           : `${chestPrefix}${correctCount} av ${slots.length} rätt${flawless ? ' — varenda en!' : '.'} ${nextStep}${streakHook}${timeNote}`}
         onDone={() => store.go(timeOut ? 'time-up' : 'home')}
+        // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
+        // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
+        secondaryText={child.petProgress.encounter ? 'Det prasslar bakom en sten …'
+          : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' ? 'Till Kvällslägret' : undefined}
+        onSecondary={() => store.go('pet-home')}
         celebrate={strong}
       />
     )
@@ -352,7 +429,7 @@ export function SessionScreen() {
   const moment = momentById(slot.momentId)
   // Uppgiftens identitet (samma nyckel som TaskRunner) — Pi-samtalet knyts hit.
   const taskKey = `${index}-${task.ref.seed}`
-  const showIntro = slot.kind === 'nytt' && slot.momentId === introMomentId && !introDone
+  const showIntro = (slot.kind === 'nytt' && slot.momentId === introMomentId && !introDone) || replayFor !== undefined
   const chatAvailable = chatReadyFor(child)
   // Världstema bakom uppgiften: den målade världsbilden syns runt kanterna,
   // men en varm pergamentslöja är tät i mitten så uppgiftstexten är knivskarp.
@@ -394,9 +471,17 @@ export function SessionScreen() {
         <span className="chip" style={{ color: 'var(--muted)' }}>
           {showIntro ? 'Pi visar först' : `${PART_LABEL[slot.kind]} · ${moment.title}`}
         </span>
+        {/* Introduktionen går att se igen — förr visades den en gång och sedan aldrig mer. */}
+        {!showIntro && slot.kind === 'nytt' && momentIntro(slot.momentId) && (
+          <button className="chip" onClick={() => setReplayFor(slot.momentId)}>💡 Visa igen</button>
+        )}
+        {/* Barnet ska enkelt kunna säga till — det är aldrig fel att trycka här. */}
+        {!showIntro && !stop && (
+          <button className="chip" onClick={() => { store.logStruggle(slot.momentId, 'for-svart'); openStop('for-svart', false) }}>😟 För svårt?</button>
+        )}
       </div>
       {showIntro ? (
-        <PiVisar momentId={slot.momentId} onDone={() => setIntroDone(true)} />
+        <PiVisar key={`${slot.momentId}-${replayFor ?? ''}`} momentId={replayFor ?? slot.momentId} onDone={() => { setIntroDone(true); setReplayFor(undefined) }} />
       ) : (
       <TaskRunner
         key={`${index}-${task.ref.seed}`}
@@ -412,6 +497,16 @@ export function SessionScreen() {
       />
       )}
       </div>
+
+      {stop && (
+        <StopCard
+          kind={stop.kind}
+          hasFilm={!!momentIntro(slot.momentId) || hasLesson(slot.momentId)}
+          canEasier={!!easierMomentFor(slot.momentId, child.skills) || !keepLow.current.has(slot.momentId)}
+          isFK={child.schoolYear === 'F'}
+          onChoose={closeStop}
+        />
+      )}
 
       {/* Kalla handen-skylten: nästa uppgift lades ett steg ner. Varm och kort —
           barnet ska känna omsorg, aldrig "du misslyckades". */}
@@ -450,6 +545,8 @@ export function SessionScreen() {
             childAge: new Date().getFullYear() - child.birthYear,
             momentTitle: moment.title,
             currentTaskPrompt: task.prompt,
+            method: momentMethod(moment.id),
+            visualDescription: describeVisual(task.visual),
           }}
           messages={chatThreads[taskKey] ?? []}
           onMessagesChange={(msgs) => setChatThreads((t) => ({ ...t, [taskKey]: msgs }))}
@@ -457,36 +554,6 @@ export function SessionScreen() {
           onClose={() => setChatOpen(false)}
         />
       )}
-    </div>
-  )
-}
-
-/* Skattkistans inramning: ett varmt pergamentkort med 🎁-rubrik. Rymmer både
-   erbjudandet ("Öppna kistan!") och själva bonusuppgiftens TaskRunner. */
-function ChestFrame({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
-  useDocumentBackground('#241809') // iPad-remsan följer kistscenens kant
-  return (
-    <div className="screen-fade" style={{
-      // height (inte minHeight): höjdbegränsad rot så bonusuppgiftens
-      // TaskRunner-scroll greppar även för höga diagramuppgifter.
-      height: '100%', display: 'flex', flexDirection: 'column',
-      padding: 'calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))',
-      position: 'relative', overflow: 'hidden',
-      // Skattig, varm scen: djup guldbrun botten så kistan känns som en fyndstund.
-      background: 'radial-gradient(ellipse 90% 80% at 50% 40%, #5A431E 0%, #3A2A12 55%, #241809 100%)',
-      ...({ '--ink': '#FBF3DE', '--muted': '#E7D3AC' } as React.CSSProperties),
-    }}>
-      <div style={{ textAlign: 'center', marginBottom: 10 }}>
-        <div className="pop-big display" style={{ fontSize: 24, fontWeight: 900, color: '#FFE7A8', textShadow: '0 2px 6px rgba(0,0,0,.5)' }}>{title}</div>
-        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#E7D3AC', marginTop: 2 }}>{subtitle}</div>
-      </div>
-      {/* Innehållet (knapp eller uppgift) på ett ljust pergamentkort med mörk text. */}
-      <div className="card" style={{
-        flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        gap: 12, padding: 18, maxWidth: 760, width: '100%', margin: '0 auto',
-      }}>
-        {children}
-      </div>
     </div>
   )
 }
@@ -595,6 +662,78 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
         {exitText && onExit && (
           <button className="chip" onClick={onExit} style={{ marginTop: 2 }}>{exitText}</button>
         )}
+      </div>
+    </div>
+  )
+}
+
+/* Spärrens kort (engine/struggle.ts). Varmt och kort — aldrig "du gjorde
+   fel". Vid gissning väntar knappen några sekunder: poängen är att barnet
+   faktiskt stannar upp och läser. */
+const STOP_TEXT: Record<StruggleKind, { title: string; text: string; fk: string }> = {
+  gissar: {
+    title: 'Stopp en liten stund! 🦉',
+    text: 'Du svarar jättesnabbt. Läs uppgiften — eller tryck på högtalaren och lyssna — och tänk efter innan du svarar. Det är helt okej att det tar tid!',
+    fk: 'Lyssna på uppgiften och tänk efter. Det får ta tid!',
+  },
+  kampar: {
+    title: 'Det här verkar klurigt just nu',
+    text: 'Det är helt okej — det betyder att du lär dig något nytt. Vad vill du göra?',
+    fk: 'Det är okej. Vad vill du göra?',
+  },
+  'for-svart': {
+    title: 'Bra att du säger till! 💛',
+    text: 'Vi gör det lättare. Vad vill du göra?',
+    fk: 'Vad vill du göra?',
+  },
+}
+
+const STOP_WAIT_S = 4
+
+const stopSpeech = (kind: StruggleKind, fk: boolean): string => {
+  const t = STOP_TEXT[kind]
+  return `${t.title.replace(/[🦉💛]/gu, '').trim()}. ${fk ? t.fk : t.text}`
+}
+
+function StopCard({ kind, hasFilm, canEasier, isFK, onChoose }: {
+  kind: StruggleKind; hasFilm: boolean; canEasier: boolean; isFK: boolean
+  onChoose(choice: 'vidare' | 'film' | 'lattare'): void
+}) {
+  const t = STOP_TEXT[kind]
+  const text = isFK ? t.fk : t.text
+  const [wait, setWait] = useState(kind === 'gissar' ? STOP_WAIT_S : 0)
+  useEffect(() => {
+    if (wait <= 0) return
+    const id = window.setTimeout(() => setWait((w) => w - 1), 1000)
+    return () => window.clearTimeout(id)
+  }, [wait])
+  return (
+    <div role="dialog" aria-label={t.title} style={{
+      position: 'absolute', inset: 0, zIndex: 40, display: 'grid', placeItems: 'center', padding: 16,
+      background: 'rgba(30,24,20,.45)',
+    }}>
+      <div className="pop-big" style={{
+        width: 'min(420px, 100%)', padding: '18px 20px', borderRadius: 18, textAlign: 'center',
+        background: 'linear-gradient(180deg, #FBF4E2, #F0E6CD)', color: '#35302E',
+        border: '2px solid #C9B489', boxShadow: '0 8px 24px rgba(0,0,0,.35)',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'center' }}><Pi mood="glad" size={64} /></div>
+        <h2 style={{ margin: '6px 0', fontSize: 22, fontWeight: 900 }}>{t.title}</h2>
+        <p style={{ margin: '0 0 12px', fontWeight: 700, lineHeight: 1.45 }}>{text}</p>
+        <button className="chip" style={{ marginBottom: 10 }} onClick={() => speak(stopSpeech(kind, isFK))}>🔊 Lyssna</button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {kind === 'gissar' ? (
+            <button className="btn btn-primary" disabled={wait > 0} onClick={() => onChoose('vidare')}>
+              {wait > 0 ? `Jag tänker efter … ${wait}` : 'Jag tänker efter'}
+            </button>
+          ) : (
+            <>
+              {hasFilm && <button className="btn btn-primary" onClick={() => onChoose('film')}>🎬 Se förklaringen igen</button>}
+              {canEasier && <button className="btn btn-primary" onClick={() => onChoose('lattare')}>🪜 Lättare uppgifter</button>}
+              <button className="btn btn-quiet" onClick={() => onChoose('vidare')}>💪 Jag försöker igen</button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   )

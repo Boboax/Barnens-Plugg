@@ -12,10 +12,16 @@ import { applyDiagnosisResult, diagnosisPassesForAge } from '../engine/diagnosis
 import { blixtMaxTier, blixtBlockedMoments } from '../engine/blixt'
 import { activeDayCount, masteredCount, updateStreak } from '../engine/rewards'
 import { resetNamePool, setNamePool } from '../generators/helpers'
+import { emptyPetProgress } from '../domain/pet-home'
 import { emptyHousehold, loadHousehold, requestPersistentStorage, saveHousehold } from '../storage/db'
-import { mergeHouseholds, pullRemote, pushRemote, type SyncConfig } from '../storage/sync'
+import { mergeHouseholds, pullRemote, pushRemote, syncRound, type SyncConfig } from '../storage/sync'
 import { hashPin, verifyPin } from '../storage/pin'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
+import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
+import { changeCamp, type CampAction } from '../engine/camp'
+import { practicedOnEarlierDay } from '../engine/rating'
+import { logStruggle, restMoment, type StruggleKind } from '../engine/struggle'
+import { backToYear, retrainMoments } from '../engine/retrain'
 
 /* ============================================================
    Appens tillstånd: hushållet + navigering + tidsbokföring.
@@ -26,7 +32,7 @@ import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
 
 export type Screen =
   | 'profiles' | 'home' | 'session' | 'check' | 'boss' | 'star' | 'guardian'
-  | 'blixt' | 'diagnosis' | 'parent' | 'time-up'
+  | 'blixt' | 'diagnosis' | 'parent' | 'time-up' | 'pet-home'
 
 export const KID_COLORS = ['#FF7A6E', '#3FBF87', '#4A56C6', '#E8A13C', '#8C6BC8', '#2FA8C7'] as const
 
@@ -75,6 +81,9 @@ interface StoreValue {
 
   // Barnhantering
   addChild(input: { name: string; color: string; birthYear: number; schoolYear: SchoolYear; dailyLimitMinutes: number }): void
+  /** Ta bort en barnprofil för gott (föräldraläget, dubbelbekräftat).
+      Id:t sparas i removedChildIds så att synken inte väcker liv i den. */
+  removeChild(id: string): void
   updateChild(id: string, patch: Partial<Pick<ChildProfile, 'name' | 'color' | 'dailyLimitMinutes' | 'chatEnabled' | 'schoolYear' | 'hero'>>): void
 
   // Träning
@@ -84,6 +93,10 @@ interface StoreValue {
   /** Spara ett förtjänat koll-erbjudande: momentet markeras "redo för Pis
       koll" (boss-ready) så inbjudan överlever ett avbrutet försök. */
   markCheckReady(momentId: string): void
+  /** Spärren: logga att Pi stannade upp barnet / barnet kämpade / "För svårt?". */
+  logStruggle(momentId: string, kind: StruggleKind): void
+  /** Barnet valde lättare uppgifter: momentet vilar resten av dagen. */
+  restMoment(momentId: string): void
   /** Resultat av världsbossen (vinst → världen erövrad). */
   finishWorldBoss(worldId: string, won: boolean): void
   finishStar(momentId: string, won: boolean): void
@@ -97,15 +110,44 @@ interface StoreValue {
   markWorldSeen(worldId: string): void
   /** Nollställ den transienta frysdags-skylten efter att Home visat den. */
   clearStreakToast(): void
+
+  // Kvällslägret (kosmetiskt — rör aldrig skills, se engine/camp.ts)
+  /** Avslutat pass: dagens mynt + ev. upptäckt i världen barnet tränade i. */
+  completePetPractice(completed: number, planned: number, worldId: string): void
+  /** Barnet har sett att vännen växt ("har växt!"-rutan visas inte igen). */
+  markPetGrowthSeen(petId: string): void
+  /** Barnet har läst rutan "växer upp med dig". */
+  dismissPetFreshStart(petId: string): void
+  adoptPet(name: string): void
+  /** Bokför lägertid i klumpar (PetHomeScreen samlar sekunderna). */
+  spendHomeTime(seconds: number): void
+  /** Bokför dagens snabbtitt i lägret före passet. */
+  spendPeekTime(seconds: number): void
+  changeCamp(action: CampAction): void
+  /** Lägg en världsgåva i barnets samling. Idempotent. */
+  claimWorldGift(giftId: string): void
+
+  // Testläget (bara i förhandsbyggen, __TESTLAGE__ — se ui/testlage/)
+  testlageAddChildren(children: ChildProfile[]): void
+  testlageRemoveChildren(isTest: (c: ChildProfile) => boolean): void
+  testlagePatchActiveChild(fn: (c: ChildProfile) => ChildProfile): void
   finishReview(momentId: string, passed: boolean): void
   recordDiagnosisProbe(momentId: string, level: number, correct: boolean): void
   finishDiagnosisPass(converged: boolean): void
   /** Nollställ placering + framsteg och kör om startdiagnosen (föräldervalt). */
   redoDiagnosis(childId: string): void
+  /** Föräldern tar bort en vän i Kvällslägret (föräldraläget). */
+  releasePet(childId: string, petId: string): void
+  /** Föräldraverktyg: öppna valda moment igen för omträning (engine/retrain). */
+  retrainMoments(childId: string, momentIds: string[]): void
+  /** Föräldraverktyg: backa barnet till en årskurs (engine/retrain). */
+  backToYear(childId: string, year: SchoolYear): void
 
   // Tid
   secondsLeftToday(child: ChildProfile): number
   addUsage(seconds: number): void
+  /** Pausad tid (appen framme, ingen pekning) — bara för föräldrarapporten. */
+  addIdle(seconds: number): void
   /** Förälder beviljar extra minuter idag (PIN-kollad i UI:t, se TimeUp). */
   grantExtraTime(childId: string, minutes: number): void
   /** Kollar PIN utan att låsa upp föräldraläget (extratid från barnets skärm). */
@@ -181,6 +223,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setSyncStatus(e instanceof Error ? e.message : 'Kunde inte nå synktjänsten (offline?)')
         }
       }
+      // Vänner från innan tillväxtreglerna startas om som ungar, och barn med
+      // vänner får ett utgångsläge för nya milstolpar (båda en gång).
+      const settle = (c: ChildProfile): ChildProfile => settleMilestoneBase(restartPetGrowth(c))
+      if (h.children.some((c) => settle(c) !== c)) {
+        h = { ...h, children: h.children.map((c) => {
+          const settled = settle(c)
+          return settled === c ? c : { ...settled, updatedAt: new Date().toISOString() }
+        }) }
+      }
       setHousehold(h)
       setLoaded(true)
       void requestPersistentStorage()
@@ -195,8 +246,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [household.chat?.provider, household.chat?.apiKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Autospar: varje förändring efter inladdning skrivs ner. Med synk på
-  // laddas hushållet dessutom upp — samlat (debounce) så ett helt pass blir
-  // en enda uppladdning i stället för en per svar.
+  // körs dessutom en synkrunda — samlat (debounce) så ett helt pass blir
+  // en enda runda i stället för en per svar. Rundan HÄMTAR och slår ihop
+  // före uppladdningen (storage/sync.ts:syncRound), så en platta aldrig
+  // skriver över molnet med enbart sina egna profiler — inte heller precis
+  // efter att synken slagits på, eller om appen startade offline.
   useEffect(() => {
     if (!loaded) return
     void saveHousehold(household)
@@ -204,9 +258,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const cfg = household.sync
     window.clearTimeout(syncPushTimer.current)
     syncPushTimer.current = window.setTimeout(() => {
-      pushRemote(cfg, household)
-        .then(() => setSyncStatus(`Uppladdad ${new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}`))
-        .catch(() => setSyncStatus('Uppladdning misslyckades — försöker igen vid nästa ändring.'))
+      syncRound(cfg, household)
+        .then(({ remote }) => {
+          // Slå in molnets nyare barn i det AKTUELLA tillståndet (det kan ha
+          // ändrats under nätverksanropet). Inget nytt → samma objekt → ingen
+          // ny sparning och ingen ny runda.
+          setHousehold((cur) => mergeHouseholds(cur, remote))
+          setSyncStatus(`Synkad ${new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}`)
+        })
+        .catch(() => setSyncStatus('Synken misslyckades — försöker igen vid nästa ändring.'))
     }, 5000)
   }, [household, loaded])
 
@@ -224,11 +284,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }))
   }
 
+  // Barn som redan mött sin väntande första vän i den här app-sessionen.
+  const firstFriendShown = useRef(new Set<string>())
+
   const value: StoreValue = useMemo(() => ({
     household, loaded, screen, activeChild, parentUnlocked,
     hasPin: Boolean(household.parentPinHash),
 
-    go: setScreen,
+    go: (next) => {
+      // En ny vän möter barnet direkt efter passet: på väg tillbaka till
+      // kartan (eller kvällsskärmen) går vi till stenen i stället. En knapp
+      // på kartan märkte barnen inte. Gäller första vännen och milstolpe-
+      // vännerna (etapp 2). En gång per app-session — väljer barnet
+      // "Vi ses snart igen" studsar det inte tillbaka; knappen finns kvar.
+      const p = activeChild?.petProgress
+      if (activeChild && (next === 'home' || next === 'time-up') && p?.encounter
+        && homeSecondsLeft(activeChild, new Date()) > 0 && !firstFriendShown.current.has(activeChild.id)) {
+        next = 'pet-home'
+      }
+      if (next === 'pet-home' && activeChild) firstFriendShown.current.add(activeChild.id)
+      setScreen(next)
+    },
 
     selectChild: (id) => {
       const child = household.children.find((c) => c.id === id)
@@ -335,8 +411,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         usageSeconds: {},
         chatEnabled: false,
         streak: { days: 0, lastActiveDate: '' },
+        petProgress: emptyPetProgress(),
       }
       setHousehold((h) => ({ ...h, children: [...h.children, child] }))
+    },
+
+    removeChild: (id) => {
+      setHousehold((h) => ({
+        ...h,
+        children: h.children.filter((c) => c.id !== id),
+        rewards: h.rewards.filter((r) => r.childId !== id),
+        chatLog: h.chatLog.filter((e) => e.childId !== id),
+        removedChildIds: [...new Set([...(h.removedChildIds ?? []), id])],
+      }))
+      if (activeChildId === id) {
+        resetNamePool()
+        setActiveChildId(undefined)
+      }
     },
 
     updateChild: (id, patch) => patchChild(id, (c) => {
@@ -398,6 +489,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       patchChild(activeChildId, (c) => (c.pendingStreakToast ? { ...c, pendingStreakToast: undefined } : c))
     },
 
+    logStruggle: (momentId, kind) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => logStruggle(c, momentId, kind, nowISO()))
+    },
+
+    restMoment: (momentId) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => restMoment(c, momentId, todayISO()))
+    },
+
     markCheckReady: (momentId) => {
       if (!activeChildId) return
       patchChild(activeChildId, (c) => {
@@ -405,6 +506,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         // Bara pågående träningstillstånd befordras — klara moment och
         // otränade rörs aldrig. Idempotent (boss-ready förblir boss-ready).
         if (!s || (s.mastery !== 'in-progress' && s.mastery !== 'needs-review')) return c
+        // Kollen vaknar först en senare dag än första träningen (två dagar,
+        // förälderns beslut okt 2026) — ett starkt första pass räcker inte.
+        if (!practicedOnEarlierDay(s, todayISO())) return c
         return { ...c, skills: { ...c.skills, [momentId]: { ...s, mastery: 'boss-ready' } } }
       })
     },
@@ -468,6 +572,65 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         c.seenWorlds?.includes(worldId) ? c : { ...c, seenWorlds: [...(c.seenWorlds ?? []), worldId] })
     },
 
+    completePetPractice: (completed, planned, worldId) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => completePetPractice(c, completed, planned, worldId, new Date()))
+    },
+
+    dismissPetFreshStart: (petId) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => dismissFreshStart(c, petId))
+    },
+
+    markPetGrowthSeen: (petId) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => markPetGrowthSeen(c, petId))
+    },
+
+    adoptPet: (name) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => adoptPet(c, name, new Date()))
+    },
+
+    spendHomeTime: (seconds) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => spendHomeTime(c, seconds, new Date()))
+    },
+    spendPeekTime: (seconds) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => spendPeekTime(c, seconds, new Date()))
+    },
+
+    changeCamp: (action) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => changeCamp(c, action, new Date()))
+    },
+
+    claimWorldGift: (giftId) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) =>
+        c.worldGifts?.includes(giftId) ? c : { ...c, worldGifts: [...(c.worldGifts ?? []), giftId] })
+    },
+
+    // Vakten sitter här, inte bara i UI:t: i barnens bygge (__TESTLAGE__
+    // false) gör testfunktionerna ingenting även om något skulle anropa dem.
+    testlageAddChildren: (children) => {
+      if (!__TESTLAGE__) return
+      setHousehold((h) => ({ ...h, children: [...h.children, ...children] }))
+    },
+    testlageRemoveChildren: (isTest) => {
+      if (!__TESTLAGE__) return
+      setHousehold((h) => ({ ...h, children: h.children.filter((c) => !isTest(c)) }))
+    },
+    testlagePatchActiveChild: (fn) => {
+      if (!__TESTLAGE__ || !activeChildId) return
+      patchChild(activeChildId, fn)
+    },
+
+    releasePet: (id, petId) => patchChild(id, (c) => releasePet(c, petId)),
+    retrainMoments: (id, momentIds) => patchChild(id, (c) => retrainMoments(c, momentIds, todayISO())),
+    backToYear: (id, year) => patchChild(id, (c) => backToYear(c, year, todayISO())),
+
     redoDiagnosis: (id) => patchChild(id, (c) => {
       // Färska färdigheter så gammal placering rensas helt; profil/namn/
       // belöningar/historik behålls. Diagnosen körs som ett enda pass.
@@ -530,6 +693,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       patchChild(activeChildId, (c) => ({
         ...c,
         usageSeconds: { ...c.usageSeconds, [todayISO()]: (c.usageSeconds[todayISO()] ?? 0) + seconds },
+      }))
+    },
+
+    addIdle: (seconds) => {
+      if (!activeChildId || seconds <= 0) return
+      patchChild(activeChildId, (c) => ({
+        ...c,
+        idleSeconds: { ...c.idleSeconds, [todayISO()]: (c.idleSeconds?.[todayISO()] ?? 0) + seconds },
       }))
     },
 
@@ -639,10 +810,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     syncNow: async () => {
       if (!household.sync) return 'Ingen synk inställd.'
       try {
-        const remote = await pullRemote(household.sync)
-        const merged = mergeHouseholds(household, remote)
-        setHousehold(merged)
-        await pushRemote(household.sync, merged)
+        const { remote, merged } = await syncRound(household.sync, household)
+        setHousehold((cur) => mergeHouseholds(cur, remote))
         const msg = `Synkat! ${merged.children.length} barn${merged.children.length === 1 ? '' : ''} i molnet.`
         setSyncStatus(msg)
         return msg

@@ -38,8 +38,13 @@ ska undvikas (den som laddas upp sist vinner för det barnet).
 Föräldraläget → **Säkerhet** → *Familjesynk*:
 skriv in Workerns adress + familjekoden → **Spara** → **Synka nu**.
 
-Därefter sköter appen sig själv: den hämtar vid varje start och laddar
-upp efter varje ändring. "Synka nu" finns kvar för manuell kontroll.
+Därefter sköter appen sig själv: den hämtar vid varje start, och efter
+varje ändring kör den en synkrunda — hämta, slå ihop, ladda upp. Den laddar
+aldrig upp utan att först ha hämtat, så en nyss påkopplad platta kan inte
+skriva över de andras profiler. "Synka nu" finns kvar för manuell kontroll.
+
+Steg för steg för hela familjen (och vad som gäller vid dubbla profiler):
+se `docs/LATHUND-CLOUDFLARE.md`, del B.
 
 ## Bra att veta
 
@@ -49,3 +54,15 @@ upp efter varje ändring. "Synka nu" finns kvar för manuell kontroll.
   en per avslutad aktivitet).
 - Byter du familjekod: uppdatera hemligheten i Cloudflare OCH i appens
   föräldraläge på varje enhet.
+
+## Analysunderlag (okt 2026)
+
+Föräldraläge → Säkerhet → "Spara analysunderlag" ger en liten fil för att
+låta någon (t.ex. en AI-assistent) granska barnens nivåer på distans. Med
+familjesynken innehåller den alla barn från alla plattor. Filen är
+avskalad (`engine/analysis.ts`): barnen heter Barn A/B/C, och bara årskurs,
+ålder, nivå per moment, dag-för-dag-siffror och de senaste 14 dagarnas svar
+(generator/nivå/frö — uppgiften kan återskapas exakt) följer med. Inga namn,
+kladdbilder, chattloggar eller koder. Nyckeln "Barn A = …" visas bara på
+enheten. Medvetet ingen stående fjärråtkomst till synkdatan: data lämnar
+familjen bara när föräldern själv skickar en fil (princip 6).
