@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { setMusicScene, pauseMusic, unlockAudio, installAudioLifecycle } from '../sound'
 import { Pi } from './components/Pi'
 import { Splash } from './components/Splash'
+import { CampArtGate } from './components/camp/CampArtGate'
 import { BattleScreen } from './screens/BattleScreen'
 import { BlixtScreen } from './screens/BlixtScreen'
 import { DiagnosisScreen } from './screens/DiagnosisScreen'
@@ -142,7 +143,10 @@ export function App() {
       case 'parent': return <ParentScreen />
       case 'time-up': return <TimeUp />
       case 'pet-home': return (
-        <Suspense fallback={null}><PetHomeScreen key={activeChild?.id} /></Suspense>
+        // Porten hämtar lägrets bilder första gången — före lägrets klocka.
+        <CampArtGate onBack={() => store.go('home')}>
+          <Suspense fallback={null}><PetHomeScreen key={activeChild?.id} /></Suspense>
+        </CampArtGate>
       )
     }
   })()

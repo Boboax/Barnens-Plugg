@@ -3,21 +3,29 @@ import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { CAMP_ART_PRECACHED, campArtManifest } from './camp-art-build'
 
 /* Vaktregel för bildbudgeten.
 
-   PWA:n precachar ALLA bilder i public/ (globPatterns i vite.config.ts) —
-   varje iPad laddar alltså ned hela public/art vid första start och vid
-   varje ny version, ofta över mobilnät, och allt räknas mot Safaris
-   lagringskvot (som iOS kan rensa när den fylls). Preview-grenen med
-   lägret och bossanimationerna växte tyst från 3 till 31 MB. Taket gör
-   att nästa tunga leverans syns här i stället för som en trasig
-   installation på en platta. Höj det inte utan att först banta (webp,
-   färre bildrutor) — se docs/PLAN-LAGER.md, etapp 0. Höjt från 12 till
-   20 MB på förälderns begäran (okt 2026) inför vännernas tillväxtbilder
-   (etapp 2); allt är redan webp, och 20 MB ryms gott i iPadens kvot. */
+   Bilderna ligger i två högar (dec 2026, se src/camp-art-build.ts):
 
-const ART_LIMIT_MB = 20
+   1. INSTALLATIONEN — allt i public/art utom Kvällslägret. Precachas, så
+      varje iPad laddar ned det vid första start och vid varje ny version,
+      ofta över mobilnät.
+   2. LÄGRET — public/art/camp, hämtas första gången lägret öppnas.
+
+   Båda räknas mot Safaris lagringskvot (som iOS kan rensa när den fylls).
+   Preview-grenen med lägret och bossanimationerna växte en gång tyst från
+   3 till 31 MB; taken gör att nästa tunga leverans syns här i stället för
+   som en trasig installation på en platta.
+
+   Historik: ett gemensamt tak på 12 MB, höjt till 20 (okt 2026) inför
+   vännernas tillväxtbilder. När lägret lyftes ur installationen delades
+   taket: installationen var då 6 MB och lägret 13. Höj inget av dem utan
+   att först banta (webp, färre bildrutor). */
+
+const INSTALL_LIMIT_MB = 10
+const CAMP_LIMIT_MB = 16
 
 function folderBytes(dir: string): number {
   return readdirSync(dir).reduce((sum, name) => {
@@ -27,10 +35,28 @@ function folderBytes(dir: string): number {
   }, 0)
 }
 
+const MB = 1024 * 1024
+const publicDir = fileURLToPath(new URL('../public', import.meta.url))
+
 describe('bildbudget', () => {
-  it(`public/art ryms under ${ART_LIMIT_MB} MB`, () => {
-    const art = fileURLToPath(new URL('../public/art', import.meta.url))
-    const mb = folderBytes(art) / 1024 / 1024
-    expect(mb).toBeLessThan(ART_LIMIT_MB)
+  const camp = campArtManifest(publicDir)
+
+  it(`installationens bilder (public/art utom lägret) ryms under ${INSTALL_LIMIT_MB} MB`, () => {
+    const install = folderBytes(join(publicDir, 'art')) - camp.bytes
+    expect(install / MB).toBeLessThan(INSTALL_LIMIT_MB)
+  })
+
+  it(`lägrets bilder (hämtas vid första besöket) ryms under ${CAMP_LIMIT_MB} MB`, () => {
+    expect(camp.bytes / MB).toBeLessThan(CAMP_LIMIT_MB)
+  })
+
+  it('lägerbilder som visas på kartan följer med installationen och finns på disk', () => {
+    for (const f of CAMP_ART_PRECACHED) {
+      expect(camp.files).not.toContain(f)
+      expect(statSync(join(publicDir, 'art', 'camp', f)).isFile()).toBe(true)
+    }
+    // Cachenamnet bär en kontrollsumma, så en utbytt bild ger ny hämtning.
+    expect(camp.cache).toMatch(/^lager-bilder-[0-9a-f]{10}$/)
+    expect(camp.files.length).toBeGreaterThan(100)
   })
 })

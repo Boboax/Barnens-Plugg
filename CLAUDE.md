@@ -159,8 +159,15 @@ publikt för Pages på gratisplanen.
   föräldern godkänt det, och den ska stå i `PENDING_ART` i
   `src/art-consistency.test.ts` (testet faller annars). Bakgrund:
   tidsmaskinen gick ut som platt vektorteckning bland målade saker (okt 2026).
-- **Bildbudgeten:** PWA:n precachar ALLT i `public/`. `src/art-budget.test.ts`
-  faller om `public/art` passerar 20 MB (höjt från 12, okt 2026). Nya bilder som webp, aldrig
+- **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
+  INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
+  högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 16 MB) hämtas först när
+  barnet öppnar lägret — `CampArtGate` fyller cachen `lager-bilder-<hash>`
+  (namn och fillista räknas i `src/camp-art-build.ts` vid bygget) och visar
+  en vänlig väntan; lägret behöver alltså internet FÖRSTA gången per enhet
+  och efter varje ändring av lägrets bilder. En lägerbild som visas UTANFÖR
+  lägret (i dag bara tältet på kartan) måste stå i `CAMP_ART_PRECACHED`,
+  annars blir den trasig offline. Nya bilder som webp, aldrig
   PNG-sekvenser; studier och demobilder hör inte hemma i `public/`.
 - **Testläget** (`__TESTLAGE__`, `src/testlage-flag.ts`) finns bara i
   Cloudflares förhandsbyggen av andra grenar än main (eller `TESTLAGE=1`

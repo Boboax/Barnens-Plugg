@@ -65,12 +65,12 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
 
       <Step n={1} title="Lägg appen på hemskärmen" done={standalone}>
         {standalone ? (
-          <>Appen körs från hemskärmen. Den fungerar då i helskärm och utan internet.</>
+          <>Appen körs från hemskärmen. Den fungerar då i helskärm och utan internet (Kvällslägrets bilder hämtas första gången lägret öppnas).</>
         ) : (
           <>
             Gör det här först. iPad/iPhone: öppna sidan i Safari, tryck på Dela-knappen och välj
             ”Lägg till på hemskärmen”. Android: webbläsarens meny → ”Installera app”. Appen fungerar då i
-            helskärm och utan internet.
+            helskärm och utan internet (Kvällslägrets bilder hämtas första gången lägret öppnas).
             <br /><br />
             <strong>Viktigt på iPad/iPhone:</strong> hemskärmsappen har egen lagring. PIN-kod och barn som lagts
             in här i webbläsaren följer inte med, så öppna appen från hemskärmen och gör resten av stegen där.
