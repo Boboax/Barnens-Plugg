@@ -23,11 +23,15 @@ export interface SyncConfig {
 }
 
 /** Enhetshemligheter som ALDRIG lämnar enheten — varken i exportfilen
-    eller i synkdatat: AI-nyckeln, PIN-hashen och synkhemligheten själv. */
+    eller i synkdatat: AI-nyckeln, PIN-hashen (med kontrollfråga och
+    återställningsspår, som hör till just den enhetens PIN) och
+    synkhemligheten själv. */
 export function stripDeviceSecrets(household: Household): Household {
-  const { chat, parentPinHash, sync, ...rest } = household
+  const { chat, parentPinHash, pinRecovery, pinResetAt, sync, ...rest } = household
   void chat
   void parentPinHash
+  void pinRecovery
+  void pinResetAt
   void sync
   return rest as Household
 }

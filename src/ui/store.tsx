@@ -16,6 +16,7 @@ import { emptyPetProgress } from '../domain/pet-home'
 import { emptyHousehold, loadHousehold, requestPersistentStorage, saveHousehold } from '../storage/db'
 import { mergeHouseholds, pullRemote, pushRemote, syncRound, type SyncConfig } from '../storage/sync'
 import { hashPin, verifyPin } from '../storage/pin'
+import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
 import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
 import { changeCamp, type CampAction } from '../engine/camp'
 import { practicedOnEarlierDay } from '../engine/rating'
@@ -156,6 +157,11 @@ interface StoreValue {
   tryUnlockParent(pin: string): Promise<boolean>
   setPin(pin: string): Promise<void>
   hasPin: boolean
+  /** Spara/ta bort förälderns kontrollfråga för glömd PIN (svaret hashas). */
+  setPinRecovery(question: string, answer: string): Promise<void>
+  /** Glömd PIN, verifierad i UI:t (kontrollfråga eller svarskod): koden tas
+      bort så en ny kan väljas, och återställningen lämnar ett synligt spår. */
+  completePinReset(): void
   lockParent(): void
   addReward(childId: string, title: string, emoji: string, target: RewardTarget): void
   markRewardEarned(id: string): void
@@ -721,6 +727,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const hash = await hashPin(pin)
       setHousehold((h) => ({ ...h, parentPinHash: hash }))
       setParentUnlocked(true)
+    },
+
+    setPinRecovery: async (question, answer) => {
+      const q = question.trim()
+      // Tom fråga eller tomt svar = ingen kontrollfråga (då återstår svarskoden).
+      if (!q || !answer.trim()) {
+        setHousehold((h) => ({ ...h, pinRecovery: undefined }))
+        return
+      }
+      const answerHash = await hashRecoveryAnswer(answer)
+      setHousehold((h) => ({ ...h, pinRecovery: { question: q, answerHash } }))
+    },
+
+    completePinReset: () => {
+      clearResetState()
+      setParentUnlocked(false)
+      // Kontrollfrågan behålls (föräldern kan byta den i Säkerhet) — bara
+      // själva koden nollas. pinResetAt är spåret som gör smygåterställning synlig.
+      setHousehold((h) => ({ ...h, parentPinHash: undefined, pinResetAt: nowISO() }))
     },
 
     lockParent: () => setParentUnlocked(false),

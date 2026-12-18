@@ -445,6 +445,12 @@ export interface Household {
   schemaVersion: number
   /** SHA-256-hash av föräldra-PIN (aldrig klartext). */
   parentPinHash?: string
+  /** Förälderns egen kontrollfråga för glömd PIN (svaret hashat). Hör ihop
+      med PIN-koden: enhetshemlighet som aldrig följer med i export/synk. */
+  pinRecovery?: { question: string; answerHash: string }
+  /** När PIN-koden senast återställdes via "Glömt koden?". Det synliga
+      spåret i föräldraläget är skyddet mot att ett barn återställer i smyg. */
+  pinResetAt?: string
   children: ChildProfile[]
   rewards: Reward[]
   chatLog: ChatLogEntry[]

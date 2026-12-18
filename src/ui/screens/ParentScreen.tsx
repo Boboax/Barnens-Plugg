@@ -9,6 +9,10 @@ import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIME
 import { pingProvider } from '../../chat/providers'
 import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
 import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
+import {
+  currentResetState, hashRecoveryAnswer, isLocked, loadResetState, registerWrong, resetResponseFor, saveResetState,
+  type ResetState,
+} from '../../storage/pinReset'
 import { BELONING_ICONS, BelongIcon, isBelongIcon, HERO_KINDS, HERO_LABEL, HeroImg } from '../components/Icon'
 import { KID_COLORS, nowISO, useStore } from '../store'
 import { weakMoments, type WeakReason } from '../../engine/retrain'
@@ -35,13 +39,21 @@ function PinGate() {
   const store = useStore()
   const [pin, setPin] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [question, setQuestion] = useState('')
+  const [answer, setAnswer] = useState('')
   const [error, setError] = useState('')
+  const [forgot, setForgot] = useState(false)
   const firstRun = !store.hasPin
+  const hasRecovery = Boolean(store.household.pinRecovery)
 
   const submit = async (): Promise<void> => {
     if (pin.length < 4) return setError('Minst 4 siffror.')
     if (firstRun) {
       if (pin !== confirm) return setError('Koderna stämmer inte överens.')
+      if (question.trim() && !answer.trim()) return setError('Skriv även svaret på kontrollfrågan.')
+      // Kontrollfrågan sparas FÖRE koden: setPin låser upp och byter vy.
+      // Tomma fält rör inte en redan sparad fråga (t.ex. efter återställning).
+      if (question.trim() && answer.trim()) await store.setPinRecovery(question, answer)
       await store.setPin(pin)
     } else if (!(await store.tryUnlockParent(pin))) {
       setPin('')
@@ -49,37 +61,179 @@ function PinGate() {
     }
   }
 
+  if (forgot && !firstRun) return <ForgotPin onBack={() => setForgot(false)} />
+
   return (
-    <div className="screen-fade" style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }}>
-      <h2 style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>🔒 Föräldraläge</h2>
-      <p style={{ color: 'var(--muted)', fontWeight: 700, textAlign: 'center', maxWidth: 380, margin: 0 }}>
-        {firstRun ? 'Välj en PIN-kod (den skyddar inställningar, tidsgränser och rapporter).' : 'Ange din PIN-kod.'}
-      </p>
-      <input
-        type="password" inputMode="numeric" autoFocus value={pin}
-        onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !firstRun) void submit() }}
-        style={inputStyle}
-        placeholder="PIN-kod"
-        aria-label="PIN-kod"
-      />
-      {firstRun && (
+    // height + egen scroll: body är fastnaglad, och med kontrollfrågans fält
+    // får formuläret inte plats på en liten skärm med tangentbordet uppe.
+    <div className="screen-fade" style={gateOuter}>
+      <div style={gateInner}>
+        <h2 style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>🔒 Föräldraläge</h2>
+        <p style={{ color: 'var(--muted)', fontWeight: 700, textAlign: 'center', maxWidth: 380, margin: 0 }}>
+          {firstRun ? 'Välj en PIN-kod (den skyddar inställningar, tidsgränser och rapporter).' : 'Ange din PIN-kod.'}
+        </p>
         <input
-          type="password" inputMode="numeric" value={confirm}
-          onChange={(e) => { setConfirm(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
-          onKeyDown={(e) => { if (e.key === 'Enter') void submit() }}
+          type="password" inputMode="numeric" autoFocus value={pin}
+          onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !firstRun) void submit() }}
           style={inputStyle}
-          placeholder="Upprepa koden"
-          aria-label="Upprepa PIN-kod"
+          placeholder="PIN-kod"
+          aria-label="PIN-kod"
         />
-      )}
-      {error && <span style={{ color: 'var(--err)', fontWeight: 700, fontSize: 14 }}>{error}</span>}
-      <div style={{ display: 'flex', gap: 10 }}>
-        <button className="btn btn-quiet" onClick={() => store.go('profiles')}>Avbryt</button>
-        <button className="btn btn-primary" onClick={() => void submit()}>{firstRun ? 'Spara kod →' : 'Lås upp'}</button>
+        {firstRun && (
+          <input
+            type="password" inputMode="numeric" value={confirm}
+            onChange={(e) => { setConfirm(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+            onKeyDown={(e) => { if (e.key === 'Enter') void submit() }}
+            style={inputStyle}
+            placeholder="Upprepa koden"
+            aria-label="Upprepa PIN-kod"
+          />
+        )}
+        {firstRun && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center', marginTop: 6 }}>
+            <p style={{ color: 'var(--muted)', fontWeight: 700, textAlign: 'center', maxWidth: 380, margin: 0, fontSize: 13.5 }}>
+              {hasRecovery
+                ? 'Din kontrollfråga finns kvar. Fyll i nedan bara om du vill byta den.'
+                : 'Valfritt: en kontrollfråga om du glömmer koden. Välj något barnen inte kan svaret på.'}
+            </p>
+            <input
+              type="text" value={question} onChange={(e) => { setQuestion(e.target.value); setError('') }}
+              style={textInputStyle} placeholder="Kontrollfråga" aria-label="Kontrollfråga" autoComplete="off"
+            />
+            <input
+              type="text" value={answer} onChange={(e) => { setAnswer(e.target.value); setError('') }}
+              style={textInputStyle} placeholder="Svar" aria-label="Svar på kontrollfrågan" autoComplete="off"
+            />
+          </div>
+        )}
+        {error && <span style={{ color: 'var(--err)', fontWeight: 700, fontSize: 14 }}>{error}</span>}
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button className="btn btn-quiet" onClick={() => store.go('profiles')}>Avbryt</button>
+          <button className="btn btn-primary" onClick={() => void submit()}>{firstRun ? 'Spara kod →' : 'Lås upp'}</button>
+        </div>
+        {!firstRun && (
+          <button className="chip" style={{ marginTop: 6 }} onClick={() => setForgot(true)}>Glömt koden?</button>
+        )}
       </div>
     </div>
   )
+}
+
+/* Glömd PIN: kontrollfråga (om föräldern valt en) eller engångskod +
+   svarskod. Ingen väntetid — skyddet är att barnen saknar svaret, att
+   gissningar stryps och att återställningen syns i föräldraläget efteråt.
+   Se storage/pinReset.ts för avvägningen. */
+function ForgotPin({ onBack }: { onBack(): void }) {
+  const store = useStore()
+  const recovery = store.household.pinRecovery
+  const [state, setState] = useState<ResetState>(() => {
+    const s = currentResetState(loadResetState(), Date.now())
+    saveResetState(s)
+    return s
+  })
+  const [answer, setAnswer] = useState('')
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [, setTick] = useState(0)
+  const now = Date.now()
+  const locked = isLocked(state, now)
+
+  // Under låsningen ritas vyn om var 15:e sekund så knapparna vaknar av
+  // sig själva när tiden gått (ingen behöver ladda om).
+  useEffect(() => {
+    if (!locked) return
+    const t = window.setInterval(() => setTick((n) => n + 1), 15_000)
+    return () => window.clearInterval(t)
+  }, [locked])
+
+  const fail = (): void => {
+    const next = registerWrong(state, Date.now())
+    saveResetState(next)
+    setState(next)
+    setError(isLocked(next, Date.now()) ? '' : 'Det stämde inte — prova igen.')
+  }
+  const succeed = (): void => {
+    store.completePinReset()
+    onBack() // PIN-grinden visar nu "Välj en PIN-kod"
+  }
+  const tryAnswer = async (): Promise<void> => {
+    if (locked || !recovery || !answer.trim()) return
+    if ((await hashRecoveryAnswer(answer)) === recovery.answerHash) return succeed()
+    setAnswer('')
+    fail()
+  }
+  const tryCode = async (): Promise<void> => {
+    if (locked || code.length !== 6) return
+    if (code === (await resetResponseFor(state.challenge))) return succeed()
+    setCode('')
+    fail()
+  }
+
+  const minutesLeft = locked ? Math.max(1, Math.ceil(((state.lockedUntil ?? now) - now) / 60_000)) : 0
+  const section: React.CSSProperties = {
+    background: 'var(--card)', border: '2px solid var(--line)', borderRadius: 14, padding: '14px 16px',
+    width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center', color: '#35302E',
+  }
+  return (
+    <div className="screen-fade" style={gateOuter}>
+      <div style={gateInner}>
+        <h2 style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>🔑 Glömt koden?</h2>
+        {locked && (
+          <p style={{ color: 'var(--err)', fontWeight: 800, textAlign: 'center', maxWidth: 380, margin: 0 }}>
+            För många försök. Prova igen om ungefär {minutesLeft} min.
+          </p>
+        )}
+        {recovery && (
+          <div style={section}>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>Svara på din kontrollfråga</div>
+            <div style={{ fontWeight: 700, fontSize: 15, textAlign: 'center' }}>{recovery.question}</div>
+            <input
+              type="text" value={answer} disabled={locked} autoComplete="off"
+              onChange={(e) => { setAnswer(e.target.value); setError('') }}
+              onKeyDown={(e) => { if (e.key === 'Enter') void tryAnswer() }}
+              style={textInputStyle} placeholder="Ditt svar" aria-label="Svar på kontrollfrågan"
+            />
+            <button className="btn btn-primary" disabled={locked || !answer.trim()} onClick={() => void tryAnswer()}>Svara</button>
+          </div>
+        )}
+        <div style={section}>
+          <div style={{ fontWeight: 800, fontSize: 14 }}>{recovery ? 'Eller: återställ med svarskod' : 'Återställ med svarskod'}</div>
+          <div style={{ fontSize: 13.5, fontWeight: 600, textAlign: 'center', lineHeight: 1.5 }}>
+            Skicka engångskoden till den som delade appen med dig och be om svarskoden.
+          </div>
+          <div aria-label="Engångskod" style={{ fontSize: 28, fontWeight: 900, letterSpacing: 4 }}>
+            {state.challenge.slice(0, 3)} {state.challenge.slice(3)}
+          </div>
+          <input
+            type="text" inputMode="numeric" value={code} disabled={locked} autoComplete="off"
+            onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+            onKeyDown={(e) => { if (e.key === 'Enter') void tryCode() }}
+            style={inputStyle} placeholder="Svarskod" aria-label="Svarskod"
+          />
+          <button className="btn btn-primary" disabled={locked || code.length !== 6} onClick={() => void tryCode()}>Återställ</button>
+        </div>
+        {error && <span style={{ color: 'var(--err)', fontWeight: 700, fontSize: 14 }}>{error}</span>}
+        <p style={{ color: 'var(--muted)', fontWeight: 700, textAlign: 'center', maxWidth: 380, margin: 0, fontSize: 13 }}>
+          Efteråt väljer du en ny kod. Återställningen visas i föräldraläget, så att den inte kan göras i smyg.
+        </p>
+        <button className="btn btn-quiet" onClick={onBack}>Tillbaka</button>
+      </div>
+    </div>
+  )
+}
+
+const gateOuter: React.CSSProperties = {
+  height: '100%', overflowY: 'auto', WebkitOverflowScrolling: 'touch', display: 'flex', flexDirection: 'column',
+  padding: 'calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))',
+}
+// margin:auto centrerar kort innehåll men låter högt innehåll scrolla från toppen.
+const gateInner: React.CSSProperties = {
+  margin: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%',
+}
+const textInputStyle: React.CSSProperties = {
+  fontSize: 16, fontWeight: 700, width: '100%', maxWidth: 320, fontFamily: 'inherit',
+  padding: '10px 12px', borderRadius: 12, border: '2px solid var(--line)', background: 'var(--card)', color: '#35302E',
 }
 
 const inputStyle: React.CSSProperties = {
@@ -118,6 +272,7 @@ function ParentInner() {
           annars växer det med innehållet och man kan inte nå längst ner
           (t.ex. AI-nyckeln), särskilt sedan dokumentet naglats fast. */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '14px 18px calc(24px + env(safe-area-inset-bottom))', color: '#2A2F3A' }}>
+        <PinResetNotice />
         {tab === 'oversikt' && <OverviewTab />}
         {tab === 'dagar' && <DailyTab />}
         {tab === 'barn' && <ChildrenTab />}
@@ -1123,6 +1278,8 @@ function SafetyTab() {
         {message && <p style={{ margin: '10px 0 0', fontWeight: 700, fontSize: 13.5 }}>{message}</p>}
       </div>
 
+      <PinCard />
+
       <div style={pcard}>
         <h4 style={h4}>🔍 Analysunderlag</h4>
         <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
@@ -1145,6 +1302,78 @@ function SafetyTab() {
       <ChatLogCard />
 
       <AboutCard />
+    </div>
+  )
+}
+
+const formatWhen = (iso: string): string =>
+  new Date(iso).toLocaleString('sv-SE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+
+/* Det synliga spåret efter "Glömt koden?": visas överst i en vecka. En
+   återställning som föräldern inte själv gjort ska inte kunna gå obemärkt
+   förbi — det är halva skyddet (se storage/pinReset.ts). */
+function PinResetNotice() {
+  const at = useStore().household.pinResetAt
+  if (!at || Date.now() - new Date(at).getTime() > 7 * 86_400_000) return null
+  return (
+    <div style={{
+      maxWidth: 640, marginBottom: 12, padding: '10px 14px', borderRadius: 12, fontSize: 13.5, fontWeight: 700,
+      background: '#FFF1D6', border: '2px solid #E8A13C', color: '#5A3D0B', lineHeight: 1.5,
+    }}>
+      PIN-koden återställdes {formatWhen(at)} via ”Glömt koden?”. Var det inte du? Byt kontrollfråga under Säkerhet.
+    </div>
+  )
+}
+
+/* Kontrollfrågan för glömd PIN + senaste återställning. */
+function PinCard() {
+  const store = useStore()
+  const recovery = store.household.pinRecovery
+  const resetAt = store.household.pinResetAt
+  const [question, setQuestion] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [saved, setSaved] = useState('')
+  const field: React.CSSProperties = {
+    width: '100%', padding: '9px 11px', borderRadius: 10, fontSize: 14, fontWeight: 700,
+    border: '2px solid var(--line)', fontFamily: 'inherit', marginBottom: 8,
+  }
+  return (
+    <div style={pcard}>
+      <h4 style={h4}>🔑 PIN-kod och kontrollfråga</h4>
+      <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
+        Glömmer du koden kan du återställa den direkt genom att svara på en egen kontrollfråga. Välj något barnen
+        inte kan svaret på. Utan kontrollfråga återstår en svarskod från den som förvaltar appen.
+      </p>
+      <p style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 700 }}>
+        {recovery ? <>Nuvarande fråga: <span style={{ fontWeight: 800 }}>{recovery.question}</span></> : 'Ingen kontrollfråga vald.'}
+      </p>
+      <input
+        style={field} type="text" placeholder={recovery ? 'Ny kontrollfråga' : 'Kontrollfråga'} autoComplete="off"
+        value={question} onChange={(e) => { setQuestion(e.target.value); setSaved('') }}
+      />
+      <input
+        style={field} type="text" placeholder="Svar" autoComplete="off"
+        value={answer} onChange={(e) => { setAnswer(e.target.value); setSaved('') }}
+      />
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button
+          className="btn btn-primary" disabled={!question.trim() || !answer.trim()}
+          onClick={() => {
+            void store.setPinRecovery(question, answer).then(() => { setQuestion(''); setAnswer(''); setSaved('Kontrollfrågan är sparad.') })
+          }}
+        >Spara kontrollfråga</button>
+        {recovery && (
+          <button className="btn btn-quiet" onClick={() => { void store.setPinRecovery('', '').then(() => setSaved('Kontrollfrågan är borttagen.')) }}>
+            Ta bort
+          </button>
+        )}
+      </div>
+      {saved && <p style={{ margin: '10px 0 0', fontWeight: 700, fontSize: 13.5 }}>{saved}</p>}
+      {resetAt && (
+        <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>
+          Senaste återställning via ”Glömt koden?”: {formatWhen(resetAt)}.
+        </p>
+      )}
     </div>
   )
 }
