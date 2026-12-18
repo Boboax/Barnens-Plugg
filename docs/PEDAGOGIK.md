@@ -59,6 +59,46 @@ frustrationsloopar (särskilt i FK). Därför: exakt ETT extra försök, sedan f
   AI-chatten. Barn med chatten på får en frivillig "Prata med Pi 💬"-knapp i
   ledtrådssteget; chatten öppnas ALDRIG automatiskt (lager 0 orört).
 
+## Uppställningen (dec 2026)
+
+Förälderns önskan: barnen ska göra ordentliga uträkningar, inte gissa.
+Förut fanns uppställning bara i filmerna och som uppmaningen "använd gärna
+kladdytan". Nu räknar barnet i ett rutnät med en ruta per siffra och
+talsort, och appen pekar ut vilket STEG som gick snett.
+
+**Var:** `add-sub-0-1000`, `skriftlig-mult`, `kort-division` och
+`decimal-rakna`, på rena sifferuppgifter från nivå 4.
+
+**Beslut med föräldern:**
+- *Krav från mellannivå, inte frivilligt.* Nivå 1–3 har bildstöd och små
+  tal och svaras som förut. Från nivå 4 kommer växling och minnessiffror
+  in, och då räknas uppgiften i uppställningen. Ett frivilligt verktyg
+  hade låtit den som gissar fortsätta gissa.
+- *Bara övningspass.* Kunskapskollen svarar som förut (kladdytan finns
+  kvar) — den ska mäta vad barnet kan utan att appen rättar varje steg.
+  Blixt och diagnos berörs inte.
+
+**Avvägningar i bygget (kan ändras):**
+- *Textuppgifter och öppna utsagor har ingen uppställning.* Där är valet
+  av räknesätt en del av uppgiften, och ett färdigt rutnät med plustecken
+  hade gett bort det.
+- *Små tal har ingen uppställning.* 45 − 9 räknas i huvudet via tian, och
+  36 / 4 är tabellkunskap. Plus/minus kräver ett tresiffrigt tal, kort
+  division en tvåsiffrig kvot.
+- *Minnesrutorna rättas inte.* De är barnets egna anteckningar, som på
+  papper. Den som håller minnessiffran i huvudet och får rätt svar ska
+  inte få fel. Bara svarsraden bedöms.
+- *Kommat är utsatt* i decimaluppställningen. Poängen är "komma under
+  komma"; var kommat hamnar i svaret följer av rutnätet.
+
+**Bokföringen** följer ledtrådstrappan: barnets FÖRSTA inlämning är
+slutsvaret och det enda som når motorn (rating, feltyp). Därefter får
+barnet rätta i samma rutnät, ett steg i taget. Kommer det förbi det
+utpekade steget pekas nästa ut; fastnar det på samma steg två gånger
+visas den färdiga uppställningen. Feltypen som bokförs kommer från
+stegrättningen (glömd minnessiffra, glömd växling, glömd rest) — den vet
+mer än slutsvaret ensamt.
+
 ## Expeditionsmodellen: årsgrind i stället för världsgrind
 
 Beslutat med föräldern (juli 2026), efter en verklig observation: mellanbarnet

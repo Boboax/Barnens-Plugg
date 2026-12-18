@@ -395,8 +395,12 @@ export function applyAnswer(
   givenAnswer?: number | string,
   scratchPng?: string,
   hotStreak = 0,
+  /** Feltyp som redan är fastställd av uppställningens stegrättning — den
+      vet VILKET steg som gick snett, vilket slutsvaret ensamt inte visar. */
+  knownMisconception?: MisconceptionTag,
 ): AnswerOutcome {
-  const misconception = correct || givenAnswer === undefined ? undefined : matchMisconception(task, givenAnswer)
+  const misconception = correct || givenAnswer === undefined ? undefined
+    : knownMisconception && knownMisconception !== 'okand' ? knownMisconception : matchMisconception(task, givenAnswer)
   const errorKind = correct ? undefined : classifyError(skill, task.ref.level, elapsedMs, misconception)
 
   // Slarvfel ska inte sänka ratingen lika hårt — kunskapen finns ju.

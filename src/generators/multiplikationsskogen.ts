@@ -1,6 +1,6 @@
 import type { DifficultyLevel, TaskGenerator } from '../domain/types'
 import { createRng, type Rng } from './rng'
-import { equalParts, lerpInt, numericTask, pickName, pickThing, pickTwoNames } from './helpers'
+import { COLUMNAR_FROM_LEVEL, equalParts, lerpInt, numericTask, pickName, pickThing, pickTwoNames } from './helpers'
 
 /* ============================================================
    Multiplikationsskogen — multiplikation, division, flerstegsproblem.
@@ -186,8 +186,9 @@ const skriftligMult = g('skriftlig-mult', (level, seed, rng) => {
   return numericTask({
     generatorId: id, level, seed,
     prompt: `${a} × ${b} = ?`,
-    spokenPrompt: `Vad är ${a} gånger ${b}? Använd gärna kladdytan för uppställning.`,
+    spokenPrompt: `Vad är ${a} gånger ${b}? ${level >= COLUMNAR_FROM_LEVEL ? 'Räkna med uppställning.' : 'Använd gärna kladdytan för uppställning.'}`,
     value,
+    ...(level >= COLUMNAR_FROM_LEVEL ? { columnar: { op: 'mul' as const, a, b } } : {}),
     explanation: (() => {
       // Dela efter platsvärde (689 = 600 + 80 + 9), inte "680 + 9" som
       // bara flyttar problemet.
@@ -217,6 +218,9 @@ const kortDivision = g('kort-division', (level, seed, rng) => {
       prompt: `${a} / ${b} — vad blir resten?`,
       spokenPrompt: `${a} delat med ${b}. Vad blir resten?`,
       value: rest,
+      // withRest kräver nivå 5. Tvåsiffrig kvot krävs: 38 / 4 är tabellkunskap,
+      // inte kort division.
+      ...(q >= 10 ? { columnar: { op: 'div' as const, a, b, ask: 'rest' as const } } : {}),
       explanation: `${b} × ${q} = ${q * b}, och ${a} − ${q * b} = ${rest}. Kvot ${q}, rest ${rest}.`,
       misconceptions: { [q]: 'rest-ignorerad', 0: 'rest-ignorerad' },
     })
@@ -226,6 +230,7 @@ const kortDivision = g('kort-division', (level, seed, rng) => {
     prompt: `${a} / ${b} = ?`,
     spokenPrompt: `Vad är ${a} delat med ${b}?`,
     value: q,
+    ...(level >= COLUMNAR_FROM_LEVEL && q >= 10 ? { columnar: { op: 'div' as const, a, b } } : {}),
     explanation: (() => {
       // Dela upp täljaren i bitar som går jämnt (84 / 4: 80 och 4) — VÄGEN
       // till svaret, inte bara kontrollen.

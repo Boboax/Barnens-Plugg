@@ -1,7 +1,7 @@
 import type { DifficultyLevel, TaskGenerator, TaskVisual } from '../domain/types'
 import { createRng } from './rng'
 import {
-  choiceTask, hopSolution, lerpInt, numericTask, pickName, pickThing, pickTwoNames, tiobas, tiobasOp, uniqueDistractors,
+  COLUMNAR_FROM_LEVEL, choiceTask, hopSolution, lerpInt, numericTask, pickName, pickThing, pickTwoNames, tiobas, tiobasOp, uniqueDistractors,
 } from './helpers'
 
 /* ============================================================
@@ -326,6 +326,8 @@ interface AddSubCfg {
   visualUpTo: number
   /** Andel textuppgifter från nivå 6. */
   storyFrom?: number
+  /** Rena sifferuppgifter räknas i uppställning från COLUMNAR_FROM_LEVEL. */
+  columnar?: boolean
   /** Räknesätt: 'add' = bara addition, 'sub' = bara subtraktion, annars blandat.
       Låter oss dela stigen i ren addition → ren subtraktion → blandat. */
   op?: 'add' | 'sub'
@@ -535,6 +537,10 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
         solution: hopSolution(a, b, isAdd),
         explanation: addSubSteps(a, b, isAdd),
         misconceptions: mis,
+        // Bara när ett tal är tresiffrigt: 45 − 9 räknas i huvudet (via tian),
+        // och en uppställning där vore att lära ut fel verktyg.
+        ...(cfg.columnar && level >= COLUMNAR_FROM_LEVEL && Math.max(a, b) >= 100 && (isAdd || a >= b)
+          ? { columnar: { op: isAdd ? 'add' as const : 'sub' as const, a, b } } : {}),
       })
     },
   }
@@ -552,7 +558,7 @@ const addSub020 = makeAddSub('add-sub-0-20', { ranges: [12, 15, 20, 20], carry: 
 const tiotalsovergang = makeAddSub('tiotalsovergang-20', { ranges: [14, 16, 18, 20], carry: true, visualUpTo: 5 })
 const addSub0100 = makeAddSub('add-sub-0-100', { ranges: [40, 60, 100, 100], carry: false, visualUpTo: 4 })
 const vaxling0100 = makeAddSub('vaxling-0-100', { ranges: [50, 70, 100, 100], carry: true, visualUpTo: 4 })
-const addSub01000 = makeAddSub('add-sub-0-1000', { ranges: [300, 500, 1000, 1000], visualUpTo: 2, storyFrom: 5 })
+const addSub01000 = makeAddSub('add-sub-0-1000', { ranges: [300, 500, 1000, 1000], visualUpTo: 2, storyFrom: 5, columnar: true })
 
 // ---------- Tiotal och ental (åk 2) ----------
 

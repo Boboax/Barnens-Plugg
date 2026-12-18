@@ -198,7 +198,7 @@ export function SessionScreen() {
 
   const handleComplete = (result: TaskResult): void => {
     const streak = result.correct ? combo + 1 : 0
-    store.recordAnswer(task, result.correct, result.elapsedMs, CONTEXT[slot.kind], result.given, result.scratchPng, streak)
+    store.recordAnswer(task, result.correct, result.elapsedMs, CONTEXT[slot.kind], result.given, result.scratchPng, streak, result.misconception)
     if (result.correct) {
       setCorrectCount((n) => n + 1)
       coldStreak.current = 0

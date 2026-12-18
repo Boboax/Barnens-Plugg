@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type {
-  AnswerRecord, BlixtKind, ChatLogEntry, ChildProfile, Household, Reward, RewardTarget, SchoolYear, SkillState, Task,
+  AnswerRecord, BlixtKind, ChatLogEntry, ChildProfile, Household, MisconceptionTag, Reward, RewardTarget, SchoolYear, SkillState, Task,
 } from '../domain/types'
 import { configureChatFromHousehold } from '../chat'
 import { configureCloudTts } from '../tts'
@@ -87,7 +87,7 @@ interface StoreValue {
   updateChild(id: string, patch: Partial<Pick<ChildProfile, 'name' | 'color' | 'dailyLimitMinutes' | 'chatEnabled' | 'schoolYear' | 'hero'>>): void
 
   // Träning
-  recordAnswer(task: Task, correct: boolean, elapsedMs: number, context: AnswerRecord['context'], givenAnswer?: number | string, scratchPng?: string, hotStreak?: number): void
+  recordAnswer(task: Task, correct: boolean, elapsedMs: number, context: AnswerRecord['context'], givenAnswer?: number | string, scratchPng?: string, hotStreak?: number, knownMisconception?: MisconceptionTag): void
   /** Resultat av nodens kunskapskoll (vinst → momentet behärskat). */
   finishCheck(momentId: string, won: boolean): void
   /** Spara ett förtjänat koll-erbjudande: momentet markeras "redo för Pis
@@ -445,14 +445,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next
     }),
 
-    recordAnswer: (task, correct, elapsedMs, context, givenAnswer, scratchPng, hotStreak) => {
+    recordAnswer: (task, correct, elapsedMs, context, givenAnswer, scratchPng, hotStreak, knownMisconception) => {
       if (!activeChildId) return
       patchChild(activeChildId, (c) => {
         const momentId = MOMENTS.find((m) => m.generatorId === task.ref.generatorId)?.id
         if (!momentId) return c
         const skill = c.skills[momentId] ?? newSkillState(momentId)
         const { skill: nextSkill, record } = applyAnswer(
-          skill, task, correct, elapsedMs, context, nowISO(), givenAnswer, scratchPng, hotStreak,
+          skill, task, correct, elapsedMs, context, nowISO(), givenAnswer, scratchPng, hotStreak, knownMisconception,
         )
         // Kladdbilder är stora — behåll bara de senaste.
         let answers = [...c.answers, record]

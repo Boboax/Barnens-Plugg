@@ -168,6 +168,25 @@ export interface Choice {
 }
 
 /**
+ * Uppställning (dec 2026): uppgiften räknas i ett rutnät med en ruta per
+ * siffra, i stället för att svaret skrivs direkt. Sätts av generatorn på
+ * rena sifferuppgifter från nivå 4 i de moment där uppställning är metoden.
+ * Används BARA i övningspass — kunskapskoll, blixt och diagnos bortser från
+ * fältet. Stegen räknas fram av `engine/columnar.ts` (aldrig AI).
+ *
+ * a och b är HELTAL: decimaltal anges skalade med 10^decimals (2,7 + 1,45
+ * med decimals 2 → a 270, b 145). mul och div har ensiffrig b.
+ */
+export interface ColumnarSpec {
+  op: 'add' | 'sub' | 'mul' | 'div'
+  a: number
+  b: number
+  decimals?: 1 | 2
+  /** div: uppgiften frågar efter resten (annars kvoten). */
+  ask?: 'rest'
+}
+
+/**
  * En genererad uppgift. Skapas alltid av deterministisk kod
  * (aldrig AI) från ett frö, så samma frö ger samma uppgift.
  */
@@ -190,6 +209,8 @@ export interface Task {
   solution?: TaskVisual
   /** Vilka missuppfattningar ett numeriskt felsvar ska matchas mot: värde → tagg. */
   misconceptionMap?: Record<number, MisconceptionTag>
+  /** Räknas i uppställning i övningspass (se ColumnarSpec). */
+  columnar?: ColumnarSpec
 }
 
 /** Svårighetsnivå 1–10. 1–7 ≈ årskursnivå, 8–10 = stjärnnivån (över årskursnivå). */
