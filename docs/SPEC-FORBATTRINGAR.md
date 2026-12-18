@@ -119,7 +119,15 @@ exakt ett fel och ett entydigt svar; genomspelning av två-fel-flödet.
 
 ---
 
-## Etapp D — bilderna laddas vid behov
+## Etapp D — bilderna laddas vid behov (BYGGD dec 2026)
+
+> **Byggd.** Föräldern godkände att lägret behöver internet första gången.
+> Installationen (precachen) gick från 19 780 KiB till 7 815 KiB. Lägrets
+> bilder (ca 12 MB) hämtas av `CampArtGate` vid första besöket till en egen,
+> versionerad cache (`lager-bilder-<hash>`, `src/camp-art-build.ts`) och
+> serveras därefter CacheFirst. Utan nät vid första besöket: en vänlig sida
+> med "Försök igen" och "Tillbaka till kartan". Bildbudgeten är delad i två
+> tak: 10 MB för installationen, 16 MB för lägret.
 
 `public/art` är 19 MB av budgetens 20 (`src/art-budget.test.ts`), och
 PWA:n precachar allt vid installation (`vite.config.ts`, `globPatterns`).

@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
 import pkg from './package.json'
 import { testlageEnabled } from './src/testlage-flag'
+import { CAMP_ART_GLOB_IGNORES, campArtManifest } from './src/camp-art-build'
 
 // Versionsstämpel: paketversion + git-hash + byggtid — så att man alltid
 // kan se exakt vilken version en platta kör (PWA:er ligger lätt en version efter).
@@ -21,6 +22,9 @@ const [major = '1', minor = '0'] = pkg.version.split('.')
 const appVersion = `${major}.${minor}.${commitCount}`
 const buildTime = new Date().toISOString().slice(0, 16).replace('T', ' ')
 
+// Lägrets bilder: utanför installationen, hämtas vid första besöket.
+const campArt = campArtManifest('public')
+
 // Byggs för GitHub Pages under /Barnens-Plugg/ som standard.
 // Sätt BASE_PATH=/ för annan hosting (t.ex. egen domän eller lokal preview).
 const base = process.env.BASE_PATH ?? '/Barnens-Plugg/'
@@ -32,6 +36,7 @@ export default defineConfig({
     __BUILD_TIME__: JSON.stringify(buildTime),
     // Snabbknappar för test — bara på Cloudflares testadresser (se src/testlage-flag.ts).
     __TESTLAGE__: JSON.stringify(testlageEnabled(process.env)),
+    __CAMP_ART__: JSON.stringify({ cache: campArt.cache, files: campArt.files }),
   },
   plugins: [
     react(),
@@ -58,12 +63,22 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        // Kvällslägrets bilder (13 MB) precachas INTE — se src/camp-art-build.ts.
+        globIgnores: ['**/node_modules/**/*', 'sw.js', 'workbox-*.js', ...CAMP_ART_GLOB_IGNORES],
         // Appen är helt lokal — inga runtime-anrop att cacha förutom appskalet.
         navigateFallback: `${base}index.html`,
         // Låtarna (mp3, ~4 MB styck) precachas INTE — då sväller install:en.
         // I stället cachas de vid första uppspelning (CacheFirst) så de startar
         // direkt andra gången och fungerar offline sedan.
         runtimeCaching: [
+          {
+            // Lägrets bilder: CampArtGate fyller cachen vid första besöket;
+            // här serveras de ur den, även offline. Ingen utgångstid —
+            // gamla cachar städas bort av CampArtGate när namnet byts.
+            urlPattern: ({ url }) => url.pathname.includes('/art/camp/'),
+            handler: 'CacheFirst',
+            options: { cacheName: campArt.cache },
+          },
           {
             urlPattern: ({ url }) => url.pathname.endsWith('.mp3'),
             handler: 'CacheFirst',

@@ -17,6 +17,8 @@ import { campImage, hasPetAnimation, petAnimation, petStageImage, petStill } fro
 /** Det vännen gör just nu — styr vilken rörelse som spelas. */
 export type PetAction = 'idle' | 'eat' | 'pet' | 'play' | 'happy' | 'sleep'
 
+const hideBroken = (e: React.SyntheticEvent<HTMLImageElement>): void => { e.currentTarget.style.visibility = 'hidden' }
+
 export function PetSprite({ species, stage = 3, action = 'idle', greeting = false, resting = false }: {
   species: PetSpeciesId
   stage?: PetStage
@@ -76,8 +78,10 @@ export function PetSprite({ species, stage = 3, action = 'idle', greeting = fals
       aria-label={sleeping ? `${kind.name} sover` : kind.name}
       className={`pet-still pet-still--stage-${stage}${sleeping ? ' pet-still--sleeping' : ''}${!sleeping && doing !== 'idle' ? ' pet-still--greeting' : ''}`}
     >
-      <img className="pet-still__img" src={src} alt="" draggable={false} />
-      <img className="pet-still__belly" src={src} alt="" draggable={false} aria-hidden="true" />
+      {/* onError: vännen visas även på kartan ("vinkar"), innan lägrets bilder
+          hämtats. Utan nät ska där vara tomt, aldrig en trasig bild-ikon. */}
+      <img className="pet-still__img" src={src} alt="" draggable={false} onError={hideBroken} />
+      <img className="pet-still__belly" src={src} alt="" draggable={false} aria-hidden="true" onError={hideBroken} />
     </span>
   )
 }
