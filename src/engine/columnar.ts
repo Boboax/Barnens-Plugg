@@ -165,6 +165,13 @@ export type ColumnarCheck =
       hint: string
     }
 
+/** Den EXTRA kolumnen längst till vänster: ingen siffra i något av talen,
+    bara en minnessiffra som ska ner. Obs: 90 + 403 har tom plats i övre
+    talet på hundratalen, men det är en vanlig kolumn (granskning dec 2026:
+    villkoret var först bara `top === null` och gav fel ledtråd där). */
+const isExtra = (spec: ColumnarSpec, col: ColumnarColumn): boolean =>
+  col.top === null && (spec.op === 'mul' || col.bottom === null)
+
 /** Rätta det ifyllda mot uppställningen och peka ut första felsteget. */
 export function checkColumnar(layout: ColumnarLayout, entry: ColumnarEntry): ColumnarCheck {
   const { spec, columns, order } = layout
@@ -176,6 +183,13 @@ export function checkColumnar(layout: ColumnarLayout, entry: ColumnarEntry): Col
   // vänster räknas som inledande nollor.
   const gap = filled.findIndex((f, i) => i > first && !f)
   if (gap !== -1) return { status: 'ofullstandig', message: `Det saknas en siffra för ${columns[gap].place}.` }
+  // Varje talsort som finns i något av talen ska ha en siffra i svaret (utom
+  // inledande nollor). Annars bokfördes ett halvfärdigt svar som fel om
+  // barnet råkade trycka ✓ efter första siffran. Den EXTRA kolumnen längst
+  // till vänster (ny talsort vid addition/gånger) krävs inte: att glömma
+  // den är ett riktigt minnessiffer-fel som ska pekas ut, inte en lucka.
+  const unfilled = columns.findIndex((c, i) => !filled[i] && !c.optional && !isExtra(spec, c))
+  if (unfilled !== -1) return { status: 'ofullstandig', message: `Det saknas en siffra för ${columns[unfilled].place}.` }
   if (wantsRest && (entry.rest === null || entry.rest === undefined)) {
     return { status: 'ofullstandig', message: 'Skriv också resten.' }
   }
@@ -208,14 +222,21 @@ export function checkColumnar(layout: ColumnarLayout, entry: ColumnarEntry): Col
 
   if (spec.op === 'add' || spec.op === 'mul') {
     const carryIn = col.carryIn
+    const extra = isExtra(spec, col)
     const without = spec.op === 'add' ? (t + bt) % 10 : (t * spec.b) % 10
     if (carryIn > 0 && e === without) {
       tag = 'glomd-minnessiffra'
-      hint = col.top === null
+      hint = extra
         ? `Titta längst till vänster. Minnessiffran från ${prev?.place ?? 'förra steget'} ska också ner i svaret.`
         : `Titta på ${col.place}. Glömde du minnessiffran från ${prev?.place ?? 'förra steget'}?`
+    } else if (extra) {
+      // Kolumnen har inga egna siffror ("0 + 0" vore obegripligt): här ska
+      // bara minnessiffran skrivas ner.
+      hint = `Titta längst till vänster. Där ska bara minnessiffran från ${prev?.place ?? 'förra steget'} stå.`
     } else if (spec.op === 'add') {
-      hint = `Titta på ${col.place}: ${t} + ${bt}${carryIn ? ' och minnessiffran' : ''}. Räkna det steget en gång till.`
+      // Bara de siffror som faktiskt står i kolumnen (90 + 403: "4", inte "0 + 4").
+      const terms = [col.top, col.bottom].filter((d) => d !== null).join(' + ')
+      hint = `Titta på ${col.place}: ${terms}${carryIn ? ' och minnessiffran' : ''}. Räkna det steget en gång till.`
     } else {
       hint = `Titta på ${col.place}: ${t} × ${spec.b}${carryIn ? ', plus minnessiffran' : ''}. Räkna det steget en gång till.`
     }

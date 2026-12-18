@@ -191,3 +191,100 @@ describe('uppställning: rättning och utpekat steg', () => {
     }
   })
 })
+
+/* Uttömmande genomgång (granskning dec 2026): varje uppställning som
+   generatorerna kan lämna, och varje möjlig ENSTAKA felsiffra i den. */
+describe('uppställning: uttömmande kontroll', () => {
+  const specs: ColumnarSpec[] = []
+  for (let a = 0; a <= 2000; a += 29) {
+    for (const b of [0, 1, 7, 10, 19, 99, 100, 101, 250, 999, 1000]) {
+      specs.push({ op: 'add', a, b })
+      if (b <= a) specs.push({ op: 'sub', a, b })
+      for (const decimals of [1, 2] as const) {
+        specs.push({ op: 'add', a, b, decimals })
+        if (b <= a) specs.push({ op: 'sub', a, b, decimals })
+      }
+    }
+    if (a <= 1100) {
+      for (let b = 2; b <= 9; b++) {
+        specs.push({ op: 'mul', a, b }, { op: 'div', a, b }, { op: 'div', a, b, ask: 'rest' })
+      }
+    }
+  }
+
+  it('rätt ifyllt är alltid rätt — med och utan inledande nollor', () => {
+    for (const spec of specs) {
+      const layout = columnarLayout(spec)
+      const full = { digits: layout.columns.map((c) => c.result), rest: layout.rest }
+      const sparse = { digits: layout.columns.map((c) => (c.optional ? null : c.result)), rest: layout.rest }
+      for (const e of [full, sparse]) {
+        const r = checkColumnar(layout, e)
+        expect(r.status, JSON.stringify(spec)).toBe('ratt')
+        if (r.status === 'ratt') expect(r.given).toBeCloseTo(columnarAnswer(spec), 9)
+      }
+    }
+  })
+
+  it('en enda felsiffra pekar alltid ut just den kolumnen, med en ren ledtråd', () => {
+    for (const spec of specs) {
+      const layout = columnarLayout(spec)
+      layout.columns.forEach((col, i) => {
+        for (let wrong = 0; wrong <= 9; wrong++) {
+          if (wrong === col.result) continue
+          const digits = layout.columns.map((c) => c.result)
+          digits[i] = wrong
+          const r = checkColumnar(layout, { digits, rest: layout.rest })
+          const at = `${JSON.stringify(spec)} kolumn ${i} siffra ${wrong}`
+          if (r.status !== 'fel') throw new Error(`väntade fel: ${at}`)
+          expect(r.column, at).toBe(i)
+          expect(r.stepIndex, at).toBe(layout.order.indexOf(i))
+          expect(r.hint, at).not.toMatch(/undefined|NaN|null|−\d|-\d/)
+          // Ny talsort längst till vänster beskrivs med läget, inte namnet.
+          // Ny talsort längst till vänster beskrivs med läget — men BARA där.
+          const extra = col.top === null && (spec.op === 'mul' || col.bottom === null)
+          expect(r.hint.includes(extra ? 'längst till vänster' : col.place), at).toBe(true)
+        }
+      })
+    }
+  })
+
+  it('ledtråden nämner aldrig siffran som ska stå i den utpekade rutan som ett svar', () => {
+    for (const spec of specs) {
+      const layout = columnarLayout(spec)
+      layout.columns.forEach((col, i) => {
+        const digits = layout.columns.map((c) => c.result)
+        digits[i] = (col.result + 1) % 10
+        const r = checkColumnar(layout, { digits, rest: layout.rest })
+        if (r.status !== 'fel') throw new Error('väntade fel')
+        expect(r.hint, JSON.stringify(spec)).not.toMatch(/(=|blir|är|svaret) \d/)
+      })
+    }
+  })
+
+  it('övre talet kortare än det undre: vanlig kolumn, inte "längst till vänster"', () => {
+    // 90 + 403 = 493. Hundratalen har bara en siffra i det undre talet.
+    const r = check({ op: 'add', a: 90, b: 403 }, '593')
+    expect(r).toMatchObject({ status: 'fel', column: 0 })
+    expect(r.status === 'fel' && r.hint).toBe('Titta på hundratalen: 4. Räkna det steget en gång till.')
+    // Tom hundratalsruta där är en lucka, inget felsvar.
+    expect(check({ op: 'add', a: 90, b: 403 }, '.93')).toEqual({ status: 'ofullstandig', message: 'Det saknas en siffra för hundratalen.' })
+    // 75 + 950 = 1025: glömd minnessiffra i hundratalen ska heta hundratalen.
+    const m = check({ op: 'add', a: 75, b: 950 }, '1925')
+    expect(m).toMatchObject({ status: 'fel', column: 1, tag: 'glomd-minnessiffra' })
+    expect(m.status === 'fel' && m.hint).toBe('Titta på hundratalen. Glömde du minnessiffran från tiotalen?')
+    // Den riktiga extrakolumnen (tusentalen) får fortfarande lämnas tom och pekas ut.
+    expect(check({ op: 'add', a: 75, b: 950 }, '.025')).toMatchObject({ status: 'fel', column: 0, tag: 'glomd-minnessiffra' })
+  })
+
+  it('en tom ruta i en talsort som finns i talet bokförs inte', () => {
+    for (const spec of specs) {
+      const layout = columnarLayout(spec)
+      layout.columns.forEach((col, i) => {
+        if (col.optional || (col.top === null && (spec.op === 'mul' || col.bottom === null))) return
+        const digits: (number | null)[] = layout.columns.map((c) => c.result)
+        digits[i] = null
+        expect(checkColumnar(layout, { digits, rest: layout.rest }).status, `${JSON.stringify(spec)} kolumn ${i}`).toBe('ofullstandig')
+      })
+    }
+  })
+})
