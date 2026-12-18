@@ -1277,7 +1277,13 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
               const file = e.target.files?.[0]
               if (!file) return
               void importHousehold(file)
-                .then((h) => { store.replaceHousehold(h); setMessage('Kopian är inläst! ✔') })
+                .then((h) => {
+                  const hadSync = Boolean(store.household.sync)
+                  store.replaceHousehold(h)
+                  setMessage(hadSync
+                    ? 'Kopian är inläst. Familjesynken är avstängd på den här enheten, så att kopian inte skrivs över — slå på den igen under Familjesynk när du vill.'
+                    : 'Kopian är inläst! ✔')
+                })
                 .catch((err: Error) => setMessage(err.message))
               e.target.value = ''
             }}

@@ -11,6 +11,13 @@ nuvarande kod och den nya två gånger. Ett vanligt byte lämnar inget
 återställningsspår — raden överst och datumet under Säkerhet är
 förbehållna "Glömt koden?".
 
+## "Läs in kopia" rör inte koden
+
+En säkerhetskopia innehåller aldrig PIN-koden. När en kopia läses in står
+enhetens kod, kontrollfråga och AI-nyckel kvar (`keepDeviceSecrets`).
+Familjesynken slås av vid inläsningen, så att molnet inte skriver över
+kopian; den slås på igen under Säkerhet.
+
 ## 1. Kontrollfråga (förälderns egen)
 
 Sätts när koden skapas eller under Föräldraläget → Säkerhet → *PIN-kod och

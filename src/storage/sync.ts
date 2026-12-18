@@ -36,6 +36,29 @@ export function stripDeviceSecrets(household: Household): Household {
   return rest as Household
 }
 
+/**
+ * "Läs in kopia": kopian ersätter barnens data, men enhetens egna
+ * hemligheter står kvar. Kopian innehåller dem aldrig (stripDeviceSecrets),
+ * så förut försvann PIN-koden vid inläsning — föräldraläget stod öppet tills
+ * någon valde en ny kod, och den som kom dit först valde den (dec 2026).
+ *
+ * Kvar: PIN-koden med kontrollfråga och återställningsspår, och AI-nyckeln.
+ * Familjesynken slås däremot AV, som förut: annars hade nästa synk hämtat
+ * nyare barn från molnet och skrivit över den kopia föräldern just valt att
+ * gå tillbaka till. Föräldern slår på synken igen när kopian ska gälla.
+ *
+ * Enhetens värden vinner alltid — även över en gammal exportfil från tiden
+ * innan hemligheterna ströks ur exporten.
+ */
+export function keepDeviceSecrets(device: Household, incoming: Household): Household {
+  const next: Household = { ...stripDeviceSecrets(incoming) }
+  if (device.parentPinHash) next.parentPinHash = device.parentPinHash
+  if (device.pinRecovery) next.pinRecovery = device.pinRecovery
+  if (device.pinResetAt) next.pinResetAt = device.pinResetAt
+  if (device.chat) next.chat = device.chat
+  return next
+}
+
 /** När ändrades barnet senast? Gamla profiler saknar updatedAt —
     då duger senaste svaret, och allra sist skapelsedatumet. */
 const childStamp = (c: ChildProfile): string =>
