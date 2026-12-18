@@ -1,6 +1,6 @@
 import type { DifficultyLevel, MisconceptionTag, TaskGenerator } from '../domain/types'
 import { createRng, type Rng } from './rng'
-import { choiceTask, lerpInt, numericTask, sv } from './helpers'
+import { COLUMNAR_FROM_LEVEL, choiceTask, lerpInt, numericTask, sv } from './helpers'
 
 /* ============================================================
    Bråkberget — bråk, decimaltal och procent.
@@ -192,6 +192,8 @@ const decimalRakna = g('decimal-rakna', (level, seed, rng) => {
     spokenPrompt: `Vad är ${sv(a)} ${isAdd ? 'plus' : 'minus'} ${sv(b)}?`,
     value,
     unit: money ? 'kr' : undefined,
+    ...(!money && level >= COLUMNAR_FROM_LEVEL
+      ? { columnar: { op: isAdd ? 'add' as const : 'sub' as const, a: aI, b: bI, decimals: scale === 10 ? 1 as const : 2 as const } } : {}),
     // Visa uppställningen med lika många decimaler (2,7 → 2,70), inte bara
     // facit — det är där kommafelet uppstår.
     explanation: `Komma under komma, och fyll ut med nollor så att talen har lika många decimaler: ${dec(a)} ${isAdd ? '+' : '−'} ${dec(b)} = ${dec(value)}.`,

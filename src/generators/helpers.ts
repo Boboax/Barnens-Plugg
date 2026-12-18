@@ -1,4 +1,4 @@
-import type { BarModelRow, Choice, DifficultyLevel, MisconceptionTag, Task, TaskVisual } from '../domain/types'
+import type { BarModelRow, Choice, ColumnarSpec, DifficultyLevel, MisconceptionTag, Task, TaskVisual } from '../domain/types'
 import type { Rng } from './rng'
 
 /* Gemensamma byggstenar för alla uppgiftsgeneratorer. */
@@ -17,7 +17,16 @@ export interface NumericSpec {
   solution?: TaskVisual
   /** felvärde → missuppfattning, för klassning av fria numeriska svar */
   misconceptions?: Record<number, MisconceptionTag>
+  /** Räknas i uppställning i övningspass (se ColumnarSpec). */
+  columnar?: ColumnarSpec
 }
+
+/** Från den här nivån räknas rena sifferuppgifter i uppställning (beslut med
+    föräldern dec 2026): nivå 1–3 har bildstöd och små tal, från nivå 4 kommer
+    växling och minnessiffror in. Textuppgifter och öppna utsagor undantas —
+    där är själva valet av räknesätt en del av uppgiften, och en färdig
+    uppställning hade gett bort det. */
+export const COLUMNAR_FROM_LEVEL = 4
 
 export function numericTask(spec: NumericSpec): Task {
   // Skydd: en missuppfattningsnyckel får aldrig sammanfalla med rätt svar
@@ -37,6 +46,7 @@ export function numericTask(spec: NumericSpec): Task {
     explanation: spec.explanation,
     misconceptionMap,
     ...(spec.solution ? { solution: spec.solution } : {}),
+    ...(spec.columnar ? { columnar: spec.columnar } : {}),
   }
 }
 

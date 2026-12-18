@@ -15,9 +15,13 @@ interface KeypadProps {
   disabled?: boolean
   /** 'stor' = blixtpassen: stora tryckytor för snabba, säkra tryck. */
   size?: 'normal' | 'stor'
+  /** Styr ✓-knappen utifrån (uppställningen: svaret bor i flera rutor,
+      inte i `value`). Utelämnad = aktiv så snart något är skrivet. */
+  canSubmit?: boolean
 }
 
-export function Keypad({ value, onChange, onSubmit, allowNegative, allowDecimal, disabled, size = 'normal' }: KeypadProps) {
+export function Keypad({ value, onChange, onSubmit, allowNegative, allowDecimal, disabled, size = 'normal', canSubmit }: KeypadProps) {
+  const submitOff = disabled || !(canSubmit ?? (value !== '' && value !== '−'))
   const press = (key: string): void => {
     if (disabled) return
     sfx.klick()
@@ -73,7 +77,7 @@ export function Keypad({ value, onChange, onSubmit, allowNegative, allowDecimal,
           className="keycap"
           style={gemStyle}
           onClick={onSubmit}
-          disabled={disabled || value === '' || value === '−'}
+          disabled={submitOff}
         >✓</button>
       )}
       {(allowNegative || allowDecimal) && (
@@ -85,7 +89,7 @@ export function Keypad({ value, onChange, onSubmit, allowNegative, allowDecimal,
             className="keycap"
             style={{ ...gemStyle, gridColumn: allowNegative && allowDecimal ? 'span 2' : 'span 3' }}
             onClick={onSubmit}
-            disabled={disabled || value === '' || value === '−'}
+            disabled={submitOff}
           >Svara ✓</button>
         </>
       )}

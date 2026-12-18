@@ -177,6 +177,15 @@ publikt för Pages på gratisplanen.
   `engine/retrain.ts` är förälderns verktyg för att öppna svaga moment och
   backa en årskurs — rör aldrig väktare/troféer/vänner vid "träna om".
   Kollen testar minst på årskursens mitt (`CHECK_MIN_LEVEL`).
+- **Uppställningen** (dec 2026): `Task.columnar` sätts av generatorn och
+  ALLA steg, facit och ledtrådar räknas i `engine/columnar.ts` (aldrig AI,
+  aldrig i UI:t). `ui/components/Uppstallning.tsx` ritar bara. Den används
+  BARA när `mode === 'ovning'` i `TaskRunner` — kunskapskoll, blixt och
+  diagnos ska aldrig få den (beslut med föräldern). Bara första
+  inlämningen bokförs; omförsöken i rutnätet är ledtrappans obokförda
+  lager. Nytt moment med uppställning: sätt `columnar` i generatorn —
+  `generators/uppstallning.test.ts` vaktar att uppställningens svar är
+  uppgiftens facit. Se PEDAGOGIK → Uppställningen.
 - **Kladdbilder är stora**: ringbuffert på 20 per barn (`store.tsx`). Öka inte
   utan att tänka på iPadens lagringskvot.
 - **Animationer**: respektera `prefers-reduced-motion` (konfetti och CSS gör

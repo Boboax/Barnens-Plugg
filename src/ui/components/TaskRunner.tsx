@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Task } from '../../domain/types'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { MisconceptionTag, Task } from '../../domain/types'
+import { columnarLayout, type ColumnarCheck } from '../../engine/columnar'
 import { matchMisconception } from '../../engine/progress'
 import { misconceptionInfo } from '../../engine/misconceptions'
 import { sfx } from '../../sound'
@@ -9,6 +10,7 @@ import { Pi } from './Pi'
 import { Keypad } from './Keypad'
 import { ScratchPad, type ScratchPadHandle } from './ScratchPad'
 import { TaskVisualView } from './TaskVisualView'
+import { Uppstallning } from './Uppstallning'
 import { useStore } from '../store'
 
 /* ============================================================
@@ -26,6 +28,9 @@ export interface TaskResult {
   elapsedMs: number
   given: number | string
   scratchPng?: string
+  /** Feltyp fastställd av uppställningens stegrättning (annars slås den
+      upp från slutsvaret i motorn). */
+  misconception?: MisconceptionTag
 }
 
 interface TaskRunnerProps {
@@ -101,6 +106,13 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   // Ref-vakt: state (`answered`) hinner inte uppdateras mellan två tryck i
   // samma frame — ivrig dubbelknackning kunde registrera dubbla svar.
   const finishedRef = useRef(false)
+  // Uppställningen: bara i övningspass — kunskapskoll (prov) och diagnos
+  // svarar som vanligt (beslut med föräldern dec 2026: kollen ska mäta vad
+  // barnet kan utan att appen rättar varje steg).
+  const layout = useMemo(() => (mode === 'ovning' && task.columnar ? columnarLayout(task.columnar) : undefined), [mode, task])
+  const [flagged, setFlagged] = useState<number | 'rest'>()
+  // Senast utpekade steg: ett omförsök som kommit FÖRBI det får fortsätta.
+  const lastStep = useRef(-1)
 
   // Ny uppgift → nollställ (inkl. ledtrådsstegets tillstånd).
   useEffect(() => {
@@ -113,6 +125,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     finishedRef.current = false
     setLastResult(undefined)
     setCoachLine('')
+    setFlagged(undefined)
+    lastStep.current = -1
     startedAt.current = Date.now()
     scratchRef.current?.clear()
     stopSpeaking()
@@ -136,7 +150,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     return 'Räkna en gång till, lugnt och fint. Du klarar det!'
   }
 
-  const finish = (correct: boolean, given: number | string): void => {
+  const finish = (correct: boolean, given: number | string, step?: Extract<ColumnarCheck, { status: 'fel' }>): void => {
     if (answered || finishedRef.current) return
     finishedRef.current = true
     setAnswered(true)
@@ -145,6 +159,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       elapsedMs: Date.now() - startedAt.current,
       given,
       scratchPng: scratchRef.current?.snapshot(),
+      ...(step ? { misconception: step.tag } : {}),
     }
     setLastResult(result)
     if (mode === 'ovning') {
@@ -153,6 +168,16 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         // Rätt på omförsöket firas varmt; annars vanligt tillrop (~15 % skämt).
         setCoachLine(attempt === 2 ? 'Där satt den! 💪' : (Math.random() < 0.15 ? pick(PI_JOKES) : pick(PI_CHEERS)))
         sfx.ratt()
+      } else if (attempt === 1 && step) {
+        // Uppställningen: svaret är bokfört (nedan) — nu pekas steget ut och
+        // barnet rättar i SAMMA rutnät. Inget facit, inga tömda rutor.
+        setAttempt(2)
+        setAnswered(false)
+        finishedRef.current = false
+        setFlagged(step.column)
+        setHintLine(step.hint)
+        lastStep.current = step.stepIndex
+        sfx.fel()
       } else if (attempt === 1 && retryEligible) {
         // Första felsvaret → ledtråd + ETT nytt försök (facit hålls tillbaka).
         setPhase('retry')
@@ -183,6 +208,23 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     setValue('')
     setPhase('svara')
     stopSpeaking()
+  }
+
+  /** Uppställningens ✓. Första inlämningen är barnets slutsvar och bokförs.
+      Därefter är det ledtrappans omförsök: så länge barnet kommer förbi det
+      utpekade steget pekas nästa ut; fastnar det på samma steg visas facit. */
+  const submitColumnar = (check: Exclude<ColumnarCheck, { status: 'ofullstandig' }>): void => {
+    if (answered) return
+    if (check.status === 'ratt') return finish(true, check.given)
+    if (attempt === 1) return finish(false, check.given, check)
+    if (check.stepIndex > lastStep.current) {
+      lastStep.current = check.stepIndex
+      setFlagged(check.column)
+      setHintLine(check.hint)
+      sfx.fel()
+      return
+    }
+    finish(false, check.given)
   }
 
   const submitNumeric = (): void => {
@@ -250,7 +292,20 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
 
         <TaskVisualView visual={task.visual} />
 
-        {task.answer.kind === 'numeric' ? (
+        {layout ? (
+          // key: nytt rutnät per uppgift, men SAMMA genom omförsöken.
+          <Uppstallning
+            key={`upp-${task.ref.seed}`}
+            layout={layout}
+            facit={phase === 'feedback'}
+            disabled={answered}
+            flagged={flagged}
+            hint={attempt > 1 ? hintLine : undefined}
+            bigListen={fk}
+            onOpenChat={onOpenChat}
+            onCheck={submitColumnar}
+          />
+        ) : task.answer.kind === 'numeric' ? (
           <>
             <div style={{
               minWidth: 120, border: '3px dashed var(--primary)', borderRadius: 14, padding: '6px 18px',
@@ -304,7 +359,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         {mode === 'ovning' && firstTask && phase === 'svara' && !answered && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: ON_CARD_INK, fontWeight: 700, fontSize: 13.5 }}>
             <Pi mood="glad" size={40} />
-            <span>{task.answer.kind === 'numeric' ? 'Skriv talet och tryck på ✓' : 'Tryck på svaret du tror är rätt!'}</span>
+            <span>{layout ? 'Räkna en talsort i taget. Tryck på ✓ när alla rutor är ifyllda.' : task.answer.kind === 'numeric' ? 'Skriv talet och tryck på ✓' : 'Tryck på svaret du tror är rätt!'}</span>
           </div>
         )}
 
@@ -355,7 +410,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
                 <p style={{ margin: '4px 0', fontSize: 15, color: ON_CARD_INK }}>{task.explanation}</p>
                 {/* Lösningsbilden (t.ex. tallinjehopp via tian) visar vägen — först nu,
                     efter svaret, så den aldrig ger bort svaret medan barnet räknar. */}
-                {task.solution && <TaskVisualView key={`sol-${task.ref.seed}`} visual={task.solution} />}
+                {task.solution && !layout && <TaskVisualView key={`sol-${task.ref.seed}`} visual={task.solution} />}
                 <p style={{ margin: '4px 0 0', fontSize: 14, fontWeight: 800, color: ON_CARD_MUTED, display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
                   Rätt svar: {task.answer.kind === 'numeric'
                     ? `${String(task.answer.value).replace('.', ',').replace('-', '−')}${task.answer.unit ? ` ${task.answer.unit}` : ''}`

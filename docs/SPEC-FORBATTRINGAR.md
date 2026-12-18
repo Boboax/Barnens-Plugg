@@ -51,6 +51,11 @@ fel nuvarande kod nekas.
 
 ## Etapp B — uppställningsverktyget (störst)
 
+> **BYGGD (dec 2026)** för alla fyra momenten. Föräldern valde: krav från
+> nivå 4, inte i kunskapskollen. Stegberäkning: `engine/columnar.ts`,
+> rutnät: `ui/components/Uppstallning.tsx`. Avvägningarna står i
+> `docs/PEDAGOGIK.md` → Uppställningen.
+
 Förälderns önskemål: barnen ska göra ordentliga uträkningar, inte gissa.
 I dag finns uppställning bara i filmerna (`components/lessons/visuals.tsx`)
 och som uppmaningen "använd gärna kladdytan".
