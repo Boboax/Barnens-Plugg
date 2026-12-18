@@ -14,7 +14,7 @@ import { activeDayCount, masteredCount, updateStreak } from '../engine/rewards'
 import { resetNamePool, setNamePool } from '../generators/helpers'
 import { emptyPetProgress } from '../domain/pet-home'
 import { emptyHousehold, loadHousehold, requestPersistentStorage, saveHousehold } from '../storage/db'
-import { mergeHouseholds, pullRemote, pushRemote, syncRound, type SyncConfig } from '../storage/sync'
+import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, syncRound, type SyncConfig } from '../storage/sync'
 import { hashPin, verifyPin } from '../storage/pin'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
 import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
@@ -792,7 +792,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     replaceHousehold: (next) => {
-      setHousehold(next)
+      // Enhetens PIN-kod och AI-nyckel står kvar; se keepDeviceSecrets.
+      setHousehold((h) => keepDeviceSecrets(h, next))
       setActiveChildId(undefined)
       setScreen('profiles')
     },

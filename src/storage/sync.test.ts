@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ChildProfile, Household } from '../domain/types'
 import { emptyPetProgress } from '../domain/pet-home'
-import { mergeHouseholds, stripDeviceSecrets, syncRound } from './sync'
+import { keepDeviceSecrets, mergeHouseholds, stripDeviceSecrets, syncRound } from './sync'
 import { changeCamp } from '../engine/camp'
 import { migrate } from './db'
 
@@ -200,5 +200,40 @@ describe('familjesynk: synkrundan hämtar alltid före uppladdning', () => {
     })
     await expect(syncRound(cfg, home([kid('a', '2026-08-01T10:00:00Z')]))).rejects.toThrow('Fel familjekod')
     expect(puts).toBe(0)
+  })
+})
+
+describe('"Läs in kopia" behåller enhetens hemligheter', () => {
+  const empty: Household = { schemaVersion: 1, children: [], rewards: [], chatLog: [] }
+  const device: Household = {
+    ...empty,
+    parentPinHash: 'enhetens-hash',
+    pinRecovery: { question: 'Fråga?', answerHash: 'svar-hash' },
+    pinResetAt: '2026-12-01T10:00:00.000Z',
+    chat: { provider: 'claude', apiKey: 'enhetens-nyckel' },
+    sync: { endpoint: 'https://exempel.workers.dev', secret: 'familjekod' },
+  }
+
+  it('PIN-kod, kontrollfråga, återställningsspår och AI-nyckel står kvar', () => {
+    const next = keepDeviceSecrets(device, { ...empty, lastBackupAt: '2026-11-30T08:00:00.000Z' })
+    expect(next.parentPinHash).toBe('enhetens-hash')
+    expect(next.pinRecovery).toEqual(device.pinRecovery)
+    expect(next.pinResetAt).toBe(device.pinResetAt)
+    expect(next.chat).toEqual(device.chat)
+    // Kopians egna data kommer in.
+    expect(next.lastBackupAt).toBe('2026-11-30T08:00:00.000Z')
+  })
+
+  it('familjesynken slås av, så att kopian inte skrivs över av molnet', () => {
+    expect(keepDeviceSecrets(device, empty).sync).toBeUndefined()
+  })
+
+  it('enhetens kod vinner över en gammal exportfil som bär en egen', () => {
+    const old = { ...empty, parentPinHash: 'filens-hash', sync: { endpoint: 'https://annan', secret: 'x' } }
+    const next = keepDeviceSecrets(device, old)
+    expect(next.parentPinHash).toBe('enhetens-hash')
+    expect(next.sync).toBeUndefined()
+    // Och en fil kan aldrig plantera en kod på en enhet som saknar en.
+    expect(keepDeviceSecrets(empty, old).parentPinHash).toBeUndefined()
   })
 })
