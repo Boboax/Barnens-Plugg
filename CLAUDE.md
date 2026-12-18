@@ -99,6 +99,13 @@ publikt för Pages på gratisplanen.
   måste därför kalla `useDocumentBackground(kantfärg)` — annars syns en
   avvikande lila-grå rand (förälderns foto, aug 2026). Pergamentvyer lämnas
   i fred (standardtonen #241C24 är deras diskreta ram).
+- **Glömd föräldra-PIN** återställs utan väntetid via förälderns egen
+  kontrollfråga eller engångskod + svarskod (`docs/PIN.md`,
+  `storage/pinReset.ts`). Ber föräldern om "svarskoden för <kod>": kör
+  `node scripts/pin-reset.mjs <kod>` och svara med resultatet. Formeln finns
+  på TVÅ ställen (appen + skriptet) — testet med känd vektor vaktar att de
+  inte glider isär. Ta aldrig bort det synliga spåret (`pinResetAt`) eller
+  strypningen av gissningar: de är skyddet mot att ett barn återställer.
 - **Generatorer får inte använda `Date.now()`/`Math.random()` för innehåll**
   — allt slumpat går via seedad `createRng(seed)` så uppgifter är
   reproducerbara. `freshSeed()` används bara för att välja NYTT frö.

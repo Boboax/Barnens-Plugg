@@ -67,6 +67,7 @@ describe('familjesynk: sammanslagning per barn', () => {
     const local = home([kid('a', '2026-08-01T10:00:00Z')], {
       parentPinHash: 'hash', chat: { provider: 'gemini', apiKey: 'nyckel' },
       sync: { endpoint: 'https://x', secret: 'kod' },
+      pinRecovery: { question: 'fråga', answerHash: 'svarshash' }, pinResetAt: '2026-12-18T10:00:00Z',
     })
     const merged = mergeHouseholds(local, home([kid('a', '2026-08-02T10:00:00Z')]))
     expect(merged.parentPinHash).toBe('hash')
@@ -75,5 +76,9 @@ describe('familjesynk: sammanslagning per barn', () => {
     expect(stripped.parentPinHash).toBeUndefined()
     expect(stripped.chat).toBeUndefined()
     expect(stripped.sync).toBeUndefined()
+    // Kontrollfrågan och återställningsspåret hör till ENHETENS PIN.
+    expect(stripped.pinRecovery).toBeUndefined()
+    expect(stripped.pinResetAt).toBeUndefined()
+    expect(merged.pinRecovery?.question).toBe('fråga')
   })
 })
