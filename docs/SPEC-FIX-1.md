@@ -70,7 +70,7 @@ diagnos och blixt rörs INTE.
 ## Punkt 1: Blixtpassets knappsats — för smal och för tät (förälderns foto, IMG_1630)
 
 **Symptom:** i blixtläget är sifferknapparna smala pelare tätt ihop mitt på
-en nästan tom skärm — svårt för barnfingrar, särskilt Alberts otidsatta läge.
+en nästan tom skärm — svårt för barnfingrar, särskilt yngsta barnets otidsatta läge.
 
 **Rotorsak (diagnostiserad):** `src/ui/screens/BlixtScreen.tsx` (~rad 197) —
 containern runt prompt/svarsruta/knappsats är ett barn i en flexkolumn med
@@ -205,7 +205,7 @@ Bygg A-blocket först — det är fel barnen möter direkt.
 
 ### Observationer utan fix (dokumenterade medvetna val)
 
-- Edward återupptar sitt pågående åk 6-moment före de nya åk 1-momenten
+- Äldsta barnet återupptar sitt pågående åk 6-moment före de nya åk 1-momenten
   bakåt ("avsluta det du håller på med" — försvarbart).
 - Barn utan blixthistorik möter bakåt-blixtgrinden (tre blixtpass) innan de
   nya momenten — det beslutade "grindar gäller bakåt".

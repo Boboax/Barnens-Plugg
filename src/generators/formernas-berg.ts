@@ -343,7 +343,7 @@ const former3d = g('former-3d', (level, seed, rng) => {
   // 'antal': BARA sidoytor, och BARA för polyedrar (kub/rätblock/pyramid).
   // En SIDOYTA är en PLAN yta — ett klot har ingen alls (en enda buktig
   // klotyta) och cylinderns mantel är böjd, så "hur många sidoytor har ett
-  // klot?" var begreppsligt fel (Edwards/förälderns fynd, aug 2026).
+  // klot?" var begreppsligt fel (äldsta barnets/förälderns fynd, aug 2026).
   // BODY_FACTS.ytor för runda kroppar är begränsningsyte-konventionen och
   // ligger kvar orörd i facittabellen — men frågas aldrig. Hörn och kanter
   // sparas till stjärnnivåns gåtor (dolda kanter syns inte på 2D-bilden).

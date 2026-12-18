@@ -16,6 +16,10 @@ Läget nedan är kontrollerat mot koden 18 dec 2026 (v1.0.400).
 
 ## Etapp A — innan appen delas med andra familjer (liten)
 
+> **BYGGD (dec 2026).** Guiden: `ui/components/ParentGuide.tsx`, öppnas
+> igen under Säkerhet → Om appen. Kodbytet: `changePin` i `store.tsx`.
+> Förnamnen är utbytta i arbetskopian; commit-historiken är inte omskriven.
+
 Flera familjer har bett om länken. Tre saker saknas.
 
 **A1. Kom igång-guide.** I dag finns bara knappen "Kom igång (förälder) →"

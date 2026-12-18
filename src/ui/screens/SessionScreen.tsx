@@ -164,7 +164,7 @@ export function SessionScreen() {
   // Avbryter barnet kollen väntar den kvar på nodens ring ("visa vad du
   // kan!") och i gula knappen, med obegränsade omförsök precis som väktaren.
   // Utan detta försvann inbjudan med passets arbetsminne och en hel
-  // omträning krävdes (Edward avbröt, aug 2026). Kravet på ett HELT
+  // omträning krävdes (äldsta barnet avbröt, aug 2026). Kravet på ett HELT
   // nytt-block (≥8 uppgifter) skiljer ett förtjänat erbjudande från ett
   // avbrutet pass med 2/2 rätt.
   useEffect(() => {

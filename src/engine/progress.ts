@@ -221,7 +221,7 @@ export function backfillSplitAddSub(
  * Regeln: bara FJÄRRANÅR (≥3 år under barnets årskurs — samma gräns som
  * väktarskänkningen), bara barn med FÄRDIG diagnos, bara när året i övrigt
  * är bevisat starkt (≥80 % av de redan bedömda momenten behärskade) OCH
- * barnet har behärskat stoff i SENARE årskurser. Det sista skiljer Edwards
+ * barnet har behärskat stoff i SENARE årskurser. Det sista skiljer äldsta barnets
  * fall från ett lågt placerat barn: diagnosens front lämnar moment OVANFÖR
  * fronten i exakt samma "orörda" form, men då finns inget behärskat efter —
  * de är riktiga luckor och rörs aldrig.

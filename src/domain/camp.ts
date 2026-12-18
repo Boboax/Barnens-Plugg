@@ -75,7 +75,7 @@ export const CAMP_CATALOG: readonly CampCatalogItem[] = [
     unlock: { kind: 'always' }, maxOwned: 2,
   },
   {
-    // Edwards idé (okt 2026): få vännerna små igen när man vill. Bara
+    // Äldsta barnets idé (okt 2026): få vännerna små igen när man vill. Bara
     // utseendet — tillväxten (behärskade moment) räknas vidare som vanligt,
     // och man kan alltid åka tillbaka till "nu". Aldrig framåt i tiden:
     // äldre än vännen faktiskt vuxit går inte (växandet hör till lärandet).

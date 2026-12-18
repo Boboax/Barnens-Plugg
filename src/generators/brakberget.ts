@@ -232,7 +232,7 @@ const brakRakna = g('brak-rakna', (level, seed, rng) => {
 // ---------- Procent börjar (åk 5) ----------
 
 /* Procent byggs upp enligt CRA (konkret → representation → abstrakt), för att
-   Edward (åk 5) fastnade på procent: appen hoppade rakt in i "50 % av 76" utan
+   Äldsta barnet (åk 5) fastnade på procent: appen hoppade rakt in i "50 % av 76" utan
    bild och utan att först lära ut vad procent BETYDER. Trappan nu:
    1–2 begreppet (flerval + bild), 3–4 hälften/fjärdedel av snälla tal (bild),
    5–6 tiondel/tre fjärdedelar (rea tidigast här), 7–10 blandat med 10 %-tricket.

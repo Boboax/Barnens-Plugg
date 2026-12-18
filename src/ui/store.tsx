@@ -156,6 +156,9 @@ interface StoreValue {
   // Föräldraläge
   tryUnlockParent(pin: string): Promise<boolean>
   setPin(pin: string): Promise<void>
+  /** Vanligt kodbyte inifrån föräldraläget: kräver nuvarande kod. Lämnar
+      INGET återställningsspår (pinResetAt) — det är förbehållet "Glömt koden?". */
+  changePin(current: string, next: string): Promise<boolean>
   hasPin: boolean
   /** Spara/ta bort förälderns kontrollfråga för glömd PIN (svaret hashas). */
   setPinRecovery(question: string, answer: string): Promise<void>
@@ -727,6 +730,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const hash = await hashPin(pin)
       setHousehold((h) => ({ ...h, parentPinHash: hash }))
       setParentUnlocked(true)
+    },
+
+    changePin: async (current, next) => {
+      if (!household.parentPinHash || !/^\d{4,6}$/.test(next)) return false
+      if (!(await verifyPin(current, household.parentPinHash))) return false
+      const hash = await hashPin(next)
+      setHousehold((h) => ({ ...h, parentPinHash: hash }))
+      return true
     },
 
     setPinRecovery: async (question, answer) => {

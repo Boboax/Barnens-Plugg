@@ -325,7 +325,7 @@ export function speak(text: string, voiceURI?: string, onEnd?: () => void): void
  * Lås upp ljudet för uppläsning — anropas DIREKT i en tryckgest (t.ex.
  * filmens ▶). iPad släpper bara fram ljud som startas i själva gesten;
  * filmen läser upp sina scener en stund efteråt (från en effekt och
- * timers), och då förblev både Web Audio och talsyntesen tysta (Alberts
+ * timers), och då förblev både Web Audio och talsyntesen tysta (yngsta barnets
  * film, okt 2026). En tyst mikrobit i gesten räcker för resten av besöket.
  */
 export function primeAudio(): void {
