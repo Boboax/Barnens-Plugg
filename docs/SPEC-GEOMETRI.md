@@ -89,7 +89,7 @@ bred, skalbar `viewBox`, `aria-hidden` (uppgiftstexten bär betydelsen).
 
 ---
 
-## Etapp A — Diagramöarna, grunden (Nikolai åk 2 + Edwards bakfyllnad)
+## Etapp A — Diagramöarna, grunden (mellanbarnet åk 2 + äldsta barnets bakfyllnad)
 
 ### `sortera-tabeller` (åk 1 VT) — piktogram
 - **Nivå 1–3:** `stapel` med `pictogram: true`, 2–3 kategorier, värden 1–6,
@@ -130,7 +130,7 @@ bred, skalbar `viewBox`, `aria-hidden` (uppgiftstexten bär betydelsen).
 
 ---
 
-## Etapp B — Sambandsgrottan (Edward åk 5 NU — bygg denna först om han hinner ikapp)
+## Etapp B — Sambandsgrottan (äldsta barnet åk 5 NU — bygg denna först om han hinner ikapp)
 
 ### `koordinatsystem` (åk 5 VT, förkunskap negativa-tal)
 - **Nivå 1–3:** första kvadranten, 0–5. Fyra namngivna punkter (A–D).
@@ -166,7 +166,7 @@ punkter där x = y); alla punkter inom min..max.
 
 ---
 
-## Etapp C — Formernas berg (Albert nästa läsår + Edwards/Nikolais bakfyllnad)
+## Etapp C — Formernas berg (yngsta barnet nästa läsår + äldsta barnets/mellanbarnets bakfyllnad)
 
 ### `former-3d` (åk 1 HT) — OBS: 7-åringar, flerval + bild, korta ord
 - **Nivå 1–3:** `kropp`-visual, "Vad heter formen?" (flerval: Klot, Kub,
@@ -215,7 +215,7 @@ vinkelsvar alltid i (0, 180] för numeriska frågor.
 
 ---
 
-## Etapp D — Monsterskogen + skala (åk 6 — Edwards nästa läsår, lägst brådska)
+## Etapp D — Monsterskogen + skala (åk 6 — äldsta barnets nästa läsår, lägst brådska)
 
 ### `skala` (åk 6 VT)
 - **Nivå 1–3:** förstora/förminska med `rektangel`-visualen: "Rektangeln är
@@ -253,10 +253,10 @@ skala-svar heltal ≤ nivå 7; enhets-distraktorer ≠ rätt svar.
 
 ## Byggordning och bakfyllnad
 
-1. **Etapp A** (stapel/linje-visualerna + tre generatorer) — ger Nikolai nytt
+1. **Etapp A** (stapel/linje-visualerna + tre generatorer) — ger mellanbarnet nytt
    innehåll direkt och öppnar Diagramöarna.
-2. **Etapp B** (koordinat + två generatorer) — Edwards pågående läsår.
-   *Om Edward är blockerad i Sambandsgrottan just nu: ta B före A.*
+2. **Etapp B** (koordinat + två generatorer) — äldsta barnets pågående läsår.
+   *Om äldsta barnet är blockerad i Sambandsgrottan just nu: ta B före A.*
 3. **Etapp C** (kropp/spegel/vinkel + tre generatorer).
 4. **Etapp D** (skala + ekvationer, ingen ny visual).
 
@@ -266,7 +266,7 @@ att momenten dykt upp som riktiga noder (inte "kommer snart") och att
 visualerna är läsbara på pergamentkortet (kontrastregeln).
 
 **Diagnos/placering:** när `gen: true` sätts blir momenten automatiskt del av
-tillgänglighetsgrafen. Barn som redan passerat världen (t.ex. Edward förbi
+tillgänglighetsgrafen. Barn som redan passerat världen (t.ex. äldsta barnet förbi
 Diagramöarna åk 1–4-moment) får dem som VANLIGA olästa noder bakåt — det är
 avsiktligt och konsistent med boss-/blixtgrindarna (beslutet "grindar gäller
 även bakåt"). Nämn i versionrapporten till föräldern att barnens "Du är här"

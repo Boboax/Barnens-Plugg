@@ -130,7 +130,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
   const blixtIsNextStep = !!pendingBlixt && !guardianIsNextStep && (!currentId || blixtOverdue)
   // Momentet är redo för Pis koll (boss-ready) → kollen ÄR nästa steg. Gula
   // knappen ska leda dit, inte till ännu ett träningspass — annars tvingades
-  // den som avbröt kollen träna om hela momentet (Edwards fynd, aug 2026).
+  // den som avbröt kollen träna om hela momentet (äldsta barnets fynd, aug 2026).
   const checkIsNextStep = !guardianIsNextStep && !blixtIsNextStep &&
     currentSkill?.mastery === 'boss-ready' && currentId !== undefined
   // Grindsteg = gula knappen startar EN sak (koll/väktare/blixt), inte passet.

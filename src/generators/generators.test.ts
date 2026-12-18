@@ -55,7 +55,7 @@ describe('uppgiftsgeneratorerna', () => {
   })
 
   it('alla objekt-ikoner generatorerna pekar på finns som riktiga bildfiler', () => {
-    // Buggen (foto från Edward, aug 2026): citron.webp föreställde ett päron
+    // Buggen (foto från äldsta barnet, aug 2026): citron.webp föreställde ett päron
     // och paron.webp ett äpple — "citronerna" i bildtabellerna såg ut som
     // päron. Ikonnycklar ur visualerna måste matcha filerna i
     // public/art/objekt/, annars visas fel (eller ingen) figur.
@@ -109,7 +109,7 @@ describe('uppgiftsgeneratorerna', () => {
   })
 
   it('textuppgifter motsäger sig aldrig: samma namn "har" aldrig två olika antal', () => {
-    // Buggen (foto från Edward): "Vera har 7 bullar … Vera har 19 bullar" —
+    // Buggen (foto från äldsta barnet): "Vera har 7 bullar … Vera har 19 bullar" —
     // den överflödiga informationen drog samma namn som huvudpersonen.
     const NAME_HAR = /(\p{L}+) har (\d+)/gu
     for (const id of allGeneratorIds()) {
@@ -141,7 +141,7 @@ describe('uppgiftsgeneratorerna', () => {
   })
 
   it('procent-intro: begripligt för de lägre nivåerna (heltal ≤ n6, bild ≤ n4)', () => {
-    // Edward fastnade på procent: appen gav stora tal utan bild redan från start.
+    // Äldsta barnet fastnade på procent: appen gav stora tal utan bild redan från start.
     // CRA-trappan garanterar heltalssvar t.o.m. nivå 6 och en bild t.o.m. nivå 4.
     for (const seed of SEEDS) {
       for (const level of [1, 2, 3, 4, 5, 6] as DifficultyLevel[]) {
@@ -323,20 +323,20 @@ describe('personaliserad namnpool', () => {
   afterEach(resetNamePool)
 
   it('väver in barnets eget namn oftare än enskilda generiska namn', () => {
-    setNamePool('Edward', ['Nikolai', 'Albert'])
+    setNamePool('Kim', ['Robin', 'Charlie'])
     const counts = new Map<string, number>()
     // Deterministiska frön → stabilt utfall.
     for (let seed = 1; seed <= 400; seed++) {
       const name = pickName(createRng(seed))
       counts.set(name, (counts.get(name) ?? 0) + 1)
     }
-    expect(counts.get('Edward') ?? 0).toBeGreaterThan(0)
+    expect(counts.get('Kim') ?? 0).toBeGreaterThan(0)
     // Eget namn ska dominera över ett enskilt generiskt namn.
-    expect(counts.get('Edward') ?? 0).toBeGreaterThan(counts.get('Elsa') ?? 0)
+    expect(counts.get('Kim') ?? 0).toBeGreaterThan(counts.get('Elsa') ?? 0)
   })
 
-  it('pickTwoNames ger alltid två olika namn (aldrig "Edward och Edward")', () => {
-    setNamePool('Edward', ['Nikolai'])
+  it('pickTwoNames ger alltid två olika namn (aldrig "Kim och Kim")', () => {
+    setNamePool('Kim', ['Robin'])
     for (let seed = 1; seed <= 200; seed++) {
       const [a, b] = pickTwoNames(createRng(seed))
       expect(a).not.toBe(b)
@@ -344,12 +344,12 @@ describe('personaliserad namnpool', () => {
   })
 
   it('resetNamePool tar bort barnens namn helt', () => {
-    setNamePool('Edward', ['Nikolai', 'Albert'])
+    setNamePool('Kim', ['Robin', 'Charlie'])
     resetNamePool()
     const seen = new Set<string>()
     for (let seed = 1; seed <= 400; seed++) seen.add(pickName(createRng(seed)))
-    expect(seen.has('Edward')).toBe(false)
-    expect(seen.has('Nikolai')).toBe(false)
+    expect(seen.has('Kim')).toBe(false)
+    expect(seen.has('Robin')).toBe(false)
   })
 
   it('hanterar tomt namn utan att krascha', () => {

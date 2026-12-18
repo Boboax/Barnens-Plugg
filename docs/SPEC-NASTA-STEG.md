@@ -1,6 +1,6 @@
 # Spec: nästa steg (beslutade med föräldern, juli 2026)
 
-Byggs i ordning — **steg 0 FÖRST (Edward är blockerad på procent nu)**,
+Byggs i ordning — **steg 0 FÖRST (äldsta barnet är blockerad på procent nu)**,
 sedan 1–4. Ett steg = en commit + deploy. Läs `CLAUDE.md` FÖRST — de
 orubbliga principerna och fallgroparna gäller varje rad här. Särskilt:
 
@@ -18,7 +18,7 @@ orubbliga principerna och fallgroparna gäller varje rad här. Särskilt:
 
 ---
 
-## Steg 0: Procent-intro görs begripligt (Edward, åk 5 — GÖRS FÖRST)
+## Steg 0: Procent-intro görs begripligt (äldsta barnet, åk 5 — GÖRS FÖRST)
 
 **Problem (föräldrarapport):** procent är för svårt. Orsaken syns i
 `src/generators/brakberget.ts` (`procent-intro`): redan nivå 1–3 ger
@@ -57,7 +57,7 @@ BETYDER. Bygg om generatorn med en riktig CRA-trappa:
   automatiskt — bättre förklaringar där = bättre introduktion gratis.
 - **Test:** utöka fuzz-testet med en riktad kontroll: `procent-intro`
   nivå ≤ 6 ger alltid heltalssvar och (nivå ≤ 4) alltid en bild ≠ 'ingen'.
-- **För Edward direkt:** när detta deployats, be honom trycka på
+- **För äldsta barnet direkt:** när detta deployats, be honom trycka på
   procent-noden (fokuserad träning) — motorn har sannolikt sänkt hans
   rating där, så han börjar automatiskt på de nya begreppsnivåerna.
 
@@ -118,7 +118,7 @@ eller föregående värld erövrad):
   `markWorldSeen(worldId)`.
 - Ny jingel `sfx.varldUpp()` i `sound.ts` (stigande, ljus — mönster:
   `sfx.streak`). Konfetti: `fireConfetti({ power: 1 })`.
-- Gäller även allra första världen för en NY profil (Albert får ankomsten
+- Gäller även allra första världen för en NY profil (yngsta barnet får ankomsten
   till Urtalens dal) — men tack vare migreringen inte för befintliga barn.
 
 ### Verifiering
@@ -130,7 +130,7 @@ värld visar `???`-noder bortom de närmaste.
 
 ---
 
-## Steg 2: TTS + FK-anpassning (Albert, 6 år)
+## Steg 2: TTS + FK-anpassning (yngsta barnet, FK)
 
 **Mål:** Hemskärmen ska fungera för ett barn som inte läser flytande.
 

@@ -17,6 +17,7 @@ import { BELONING_ICONS, BelongIcon, isBelongIcon, HERO_KINDS, HERO_LABEL, HeroI
 import { KID_COLORS, nowISO, useStore } from '../store'
 import { weakMoments, type WeakReason } from '../../engine/retrain'
 import { useAppUpdate } from '../useAppUpdate'
+import { ParentGuide } from '../components/ParentGuide'
 import { YEAR_ORDER } from '../../domain/curriculum'
 import { yearLabel } from '../../domain/guardians'
 
@@ -25,17 +26,20 @@ import { yearLabel } from '../../domain/guardians'
    Flikar: Översikt · Barn & tid · Belöningar · Säkerhet
    ============================================================ */
 
-type Tab = 'oversikt' | 'dagar' | 'barn' | 'beloningar' | 'sakerhet'
+type Tab = 'oversikt' | 'dagar' | 'barn' | 'beloningar' | 'sakerhet' | 'guide'
 
 export function ParentScreen() {
   const store = useStore()
-  if (!store.parentUnlocked) return <PinGate />
-  return <ParentInner />
+  // Kom igång-guiden möter föräldern direkt efter att den FÖRSTA koden
+  // skapats. Flaggan bor här eftersom PinGate försvinner när koden sparas.
+  const [startWithGuide, setStartWithGuide] = useState(false)
+  if (!store.parentUnlocked) return <PinGate onFirstPin={() => setStartWithGuide(true)} />
+  return <ParentInner startWithGuide={startWithGuide} />
 }
 
 /* ---------- PIN-grind ---------- */
 
-function PinGate() {
+function PinGate({ onFirstPin }: { onFirstPin(): void }) {
   const store = useStore()
   const [pin, setPin] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -54,6 +58,9 @@ function PinGate() {
       // Kontrollfrågan sparas FÖRE koden: setPin låser upp och byter vy.
       // Tomma fält rör inte en redan sparad fråga (t.ex. efter återställning).
       if (question.trim() && answer.trim()) await store.setPinRecovery(question, answer)
+      // Guiden är för en ny, tom enhet — inte för den som just återställt
+      // en glömd kod (då är firstRun också sant, men barnen finns redan).
+      if (store.household.children.length === 0 && !store.household.pinResetAt) onFirstPin()
       await store.setPin(pin)
     } else if (!(await store.tryUnlockParent(pin))) {
       setPin('')
@@ -243,9 +250,9 @@ const inputStyle: React.CSSProperties = {
 
 /* ---------- Själva föräldraläget ---------- */
 
-function ParentInner() {
+function ParentInner({ startWithGuide }: { startWithGuide: boolean }) {
   const store = useStore()
-  const [tab, setTab] = useState<Tab>(store.household.children.length === 0 ? 'barn' : 'oversikt')
+  const [tab, setTab] = useState<Tab>(startWithGuide ? 'guide' : store.household.children.length === 0 ? 'barn' : 'oversikt')
 
   const TABS: [Tab, string][] = [
     ['oversikt', 'Översikt'], ['dagar', 'Dag för dag'], ['barn', 'Barn & tid'], ['beloningar', 'Belöningar'], ['sakerhet', 'Säkerhet'],
@@ -277,7 +284,8 @@ function ParentInner() {
         {tab === 'dagar' && <DailyTab />}
         {tab === 'barn' && <ChildrenTab />}
         {tab === 'beloningar' && <RewardsTab />}
-        {tab === 'sakerhet' && <SafetyTab />}
+        {tab === 'sakerhet' && <SafetyTab onOpenGuide={() => setTab('guide')} />}
+        {tab === 'guide' && <ParentGuide onGo={setTab} onClose={() => setTab(store.household.children.length === 0 ? 'barn' : 'oversikt')} />}
       </div>
     </div>
   )
@@ -1241,7 +1249,7 @@ function ChatLogCard() {
 
 /* ---------- Säkerhet ---------- */
 
-function SafetyTab() {
+function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
   const store = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
@@ -1301,7 +1309,7 @@ function SafetyTab() {
 
       <ChatLogCard />
 
-      <AboutCard />
+      <AboutCard onOpenGuide={onOpenGuide} />
     </div>
   )
 }
@@ -1325,7 +1333,7 @@ function PinResetNotice() {
   )
 }
 
-/* Kontrollfrågan för glömd PIN + senaste återställning. */
+/* Byte av PIN-kod, kontrollfrågan för glömd PIN + senaste återställning. */
 function PinCard() {
   const store = useStore()
   const recovery = store.household.pinRecovery
@@ -1333,6 +1341,24 @@ function PinCard() {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [saved, setSaved] = useState('')
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const [pinMsg, setPinMsg] = useState<{ ok: boolean; text: string }>()
+  const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>): void => {
+    set(e.target.value.replace(/\D/g, '').slice(0, 6))
+    setPinMsg(undefined)
+  }
+  const changePin = async (): Promise<void> => {
+    if (next.length < 4) return setPinMsg({ ok: false, text: 'Den nya koden behöver minst 4 siffror.' })
+    if (next !== repeat) return setPinMsg({ ok: false, text: 'De nya koderna stämmer inte överens.' })
+    if (!(await store.changePin(current, next))) {
+      setCurrent('')
+      return setPinMsg({ ok: false, text: 'Nuvarande kod stämmer inte. Koden är inte bytt.' })
+    }
+    setCurrent(''); setNext(''); setRepeat('')
+    setPinMsg({ ok: true, text: 'PIN-koden är bytt.' })
+  }
   const field: React.CSSProperties = {
     width: '100%', padding: '9px 11px', borderRadius: 10, fontSize: 14, fontWeight: 700,
     border: '2px solid var(--line)', fontFamily: 'inherit', marginBottom: 8,
@@ -1340,6 +1366,27 @@ function PinCard() {
   return (
     <div style={pcard}>
       <h4 style={h4}>🔑 PIN-kod och kontrollfråga</h4>
+      <p style={{ margin: '0 0 8px', fontSize: 13.5, fontWeight: 800 }}>Byt PIN-kod</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', columnGap: 8 }}>
+        <input
+          style={{ ...field, minWidth: 0 }} type="password" inputMode="numeric" autoComplete="off"
+          placeholder="Nuvarande kod" aria-label="Nuvarande PIN-kod" value={current} onChange={digits(setCurrent)}
+        />
+        <input
+          style={{ ...field, minWidth: 0 }} type="password" inputMode="numeric" autoComplete="off"
+          placeholder="Ny kod" aria-label="Ny PIN-kod" value={next} onChange={digits(setNext)}
+        />
+        <input
+          style={{ ...field, minWidth: 0 }} type="password" inputMode="numeric" autoComplete="off"
+          placeholder="Upprepa ny kod" aria-label="Upprepa ny PIN-kod" value={repeat} onChange={digits(setRepeat)}
+          onKeyDown={(e) => { if (e.key === 'Enter') void changePin() }}
+        />
+      </div>
+      <button className="btn btn-primary" disabled={!current || !next || !repeat} onClick={() => void changePin()}>Byt PIN-kod</button>
+      {pinMsg && (
+        <p role="status" style={{ margin: '10px 0 0', fontWeight: 700, fontSize: 13.5, color: pinMsg.ok ? '#2F8F5B' : 'var(--err)' }}>{pinMsg.text}</p>
+      )}
+      <p style={{ margin: '16px 0 8px', fontSize: 13.5, fontWeight: 800, borderTop: '1px solid #E6E4DC', paddingTop: 14 }}>Kontrollfråga</p>
       <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
         Glömmer du koden kan du återställa den direkt genom att svara på en egen kontrollfråga. Välj något barnen
         inte kan svaret på. Utan kontrollfråga återstår en svarskod från den som förvaltar appen.
@@ -1432,7 +1479,7 @@ function SyncCard() {
   )
 }
 
-function AboutCard() {
+function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
   return (
     <>
       <div style={pcard}>
@@ -1449,6 +1496,7 @@ function AboutCard() {
           Version {__APP_VERSION__} · byggd {__BUILD_TIME__} UTC
         </p>
         <AppUpdateRow />
+        <button className="btn btn-quiet" style={{ marginTop: 10 }} onClick={onOpenGuide}>Öppna kom igång-guiden</button>
       </div>
     </>
   )

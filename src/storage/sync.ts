@@ -12,7 +12,7 @@ import { migrate } from './db'
    uppsättningsguiden i docs/SYNC.md.
 
    Krockregel: nyaste versionen av VARJE BARN vinner (updatedAt).
-   Så kan Nikolai spela på en platta och Edward på en annan
+   Så kan mellanbarnet spela på en platta och äldsta barnet på en annan
    samtidigt — det enda som inte går är SAMMA barn på två
    enheter på en gång (sist uppladdad vinner då).
    ============================================================ */

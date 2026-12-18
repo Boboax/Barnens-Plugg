@@ -250,7 +250,7 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
     expect(momentById(next!).year).toBe('1')
   })
 
-  it('Nikolai-scenariot: dalen klar t.o.m. åk 2 + 0–1000 påbörjat → rekommendationen lämnar 0–1000 och öppnar åk 2 (multiplikation)', () => {
+  it('Mellanbarnets scenario: dalen klar t.o.m. åk 2 + 0–1000 påbörjat → rekommendationen lämnar 0–1000 och öppnar åk 2 (multiplikation)', () => {
     // Läget som föranledde modellbytet: diagnos+träning hade behärskat F–åk 2 i
     // Urtalens dal och motorn matade vidare UPPÅT i dalen (0–1000 = åk 3) i
     // stället för åk 2-innehållet i nästa värld (gånger = åk 2 VT!).
@@ -303,15 +303,15 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
   })
 
   it('fjärranår skänks: en åk 5-elev väktar bara de närmaste åren, inte F–åk 2', () => {
-    // Mjukats upp på förälderns begäran (juli 2026): Edward (åk 5) ska inte
+    // Mjukats upp på förälderns begäran (juli 2026): äldsta barnet (åk 5) ska inte
     // behöva bossa förskoleklassen. År ≥3 under barnets årskurs auto-erövras;
     // de närmaste två åren bakåt väktas fortfarande.
-    const edward = makeProfile({ schoolYear: '5', blixt: allBlixtCleared })
-    masterYears(edward, ['F', '1', '2', '3', '4'])
-    edward.skills = recomputeAvailability(edward.skills, grantedYears(edward))
-    expect(grantedYears(edward)).toEqual(expect.arrayContaining(['F', '1', '2']))
+    const aldst = makeProfile({ schoolYear: '5', blixt: allBlixtCleared })
+    masterYears(aldst, ['F', '1', '2', '3', '4'])
+    aldst.skills = recomputeAvailability(aldst.skills, grantedYears(aldst))
+    expect(grantedYears(aldst)).toEqual(expect.arrayContaining(['F', '1', '2']))
     // Första väktaren är Portvakten (åk 3) — inte Gryningsvakten (F).
-    expect(pendingGuardianYear(edward)).toBe('3')
+    expect(pendingGuardianYear(aldst)).toBe('3')
     // Yngre barn skänks inget: åk 2 väktar hela vägen från F.
     expect(grantedYears({ conqueredYears: [], schoolYear: '2' })).toEqual([])
     expect(grantedYears({ conqueredYears: [], schoolYear: 'F' })).toEqual([])
@@ -319,14 +319,14 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
 
   it('luckor i skänkta fjärranår tränas ändå (bara striden skänks)', () => {
     const gap = genMomentIdsInYear('F')[0]
-    const edward = makeProfile({ schoolYear: '5', blixt: allBlixtCleared })
-    masterYears(edward, ['F', '1', '2', '3', '4'])
+    const aldst = makeProfile({ schoolYear: '5', blixt: allBlixtCleared })
+    masterYears(aldst, ['F', '1', '2', '3', '4'])
     // Ett F-moment visade sig ändå inte sitta (t.ex. missad repetition).
-    edward.skills[gap] = { ...newSkillState(gap), mastery: 'available' }
-    edward.skills = recomputeAvailability(edward.skills, grantedYears(edward))
+    aldst.skills[gap] = { ...newSkillState(gap), mastery: 'available' }
+    aldst.skills = recomputeAvailability(aldst.skills, grantedYears(aldst))
     // Rekommendationen går TILLBAKA och fyller luckan — ingen väktare krävs för F.
-    expect(currentMomentId(edward)).toBe(gap)
-    expect(pendingGuardianYear(edward)).toBeUndefined() // F ofullständigt → ingen väktare än
+    expect(currentMomentId(aldst)).toBe(gap)
+    expect(pendingGuardianYear(aldst)).toBeUndefined() // F ofullständigt → ingen väktare än
   })
 
   it('fjärranår för åk 6: F–åk 3 skänks', () => {
@@ -334,7 +334,7 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
   })
 
   it('missad repetition ÖVER fronten gömmer inte väktaren', () => {
-    // Edward-läget: diagnosplacerad högt, allt t.o.m. åk 4 behärskat, väktaren
+    // Äldsta barnets läge: diagnosplacerad högt, allt t.o.m. åk 4 behärskat, väktaren
     // för åk 3 väntar. Ett åk 6-moment (mastered via placering) missar sin
     // repetition → needs-review i ett STÄNGT år får inte kapa rekommendationen.
     const p = makeProfile({ schoolYear: '5', blixt: allBlixtCleared })
@@ -406,7 +406,7 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
 })
 
 describe('sent tillkomna moment i fjärranår (backfillLateNewMoments)', () => {
-  // Edward-fallet (aug 2026): geometri-etappen lade till moment i F–åk 2
+  // Äldsta barnets fall (aug 2026): geometri-etappen lade till moment i F–åk 2
   // EFTER hans diagnos → de såg ut som luckor och en åk 5-elev fick räkna
   // päron på åk 1-nivå. Skänkningen kräver färdig diagnos, fjärranår,
   // behärskat stoff i senare år och ett i övrigt starkt år.
@@ -419,7 +419,7 @@ describe('sent tillkomna moment i fjärranår (backfillLateNewMoments)', () => {
     }
   }
 
-  it('Edward-fallet: orört OCH starkt påbörjat sent moment i starkt fjärranår skänks', () => {
+  it('Äldsta barnets fall: orört OCH starkt påbörjat sent moment i starkt fjärranår skänks', () => {
     const p = makeProfile({ schoolYear: '5', diagnosis: diagnosisDone })
     masterYears(p, ['F', '1', '2', '3', '4'])
     const [untouchedId, startedId] = genMomentIdsInYear('1')
@@ -460,7 +460,7 @@ describe('sent tillkomna moment i fjärranår (backfillLateNewMoments)', () => {
   })
 
   it('närår skänks aldrig och utan färdig diagnos händer ingenting', () => {
-    // Nikolai (åk 2): åk 1-luckan är hans front och ska tränas.
+    // Mellanbarnet (åk 2): åk 1-luckan är hans front och ska tränas.
     const near = makeProfile({ schoolYear: '2', diagnosis: diagnosisDone })
     masterYears(near, ['F', '1', '2'])
     const gap = genMomentIdsInYear('1')[0]

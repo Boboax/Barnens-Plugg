@@ -117,6 +117,12 @@ publikt för Pages på gratisplanen.
   på TVÅ ställen (appen + skriptet) — testet med känd vektor vaktar att de
   inte glider isär. Ta aldrig bort det synliga spåret (`pinResetAt`) eller
   strypningen av gissningar: de är skyddet mot att ett barn återställer.
+- **Barnens förnamn får aldrig stå i repot** (det är publikt): skriv
+  "äldsta barnet (åk 5)", "mellanbarnet (åk 2)", "yngsta barnet (FK)" i
+  kommentarer, tester, dokument och commit-meddelanden. Städat dec 2026.
+- **Kom igång-guiden** (`ui/components/ParentGuide.tsx`) visas efter att
+  den FÖRSTA PIN-koden skapats på en tom enhet. Nya föräldrainställningar
+  som en ny familj måste känna till ska in där.
 - **Generatorer får inte använda `Date.now()`/`Math.random()` för innehåll**
   — allt slumpat går via seedad `createRng(seed)` så uppgifter är
   reproducerbara. `freshSeed()` används bara för att välja NYTT frö.

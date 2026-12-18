@@ -192,7 +192,7 @@ describe('Etapp 2: en ny vän per milstolpe', () => {
   })
 
   it('milstolpar nådda INNAN första vännen ger inga nya vänner — bara nästa milstolpe gör det', () => {
-    // Nikolai-fallet (okt 2026): blixt och väktare klarade sedan länge gav
+    // Mellanbarnets fall (okt 2026): blixt och väktare klarade sedan länge gav
     // förr räv och axolotl direkt efter grodan, samma dag.
     const veteranKid = {
       ...kid(), schoolYear: '4', conqueredYears: ['3'], conqueredWorlds: ['talens-dal'],

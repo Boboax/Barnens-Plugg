@@ -540,7 +540,7 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
   }
 }
 
-// Memoreringsordningen (Albert, FK/åk1): ren addition → ren subtraktion →
+// Memoreringsordningen (yngsta barnet, FK/åk1): ren addition → ren subtraktion →
 // blandat, först 0–10, sedan 0–20. Storyuppgifter hålls borta (storyFrom högt)
 // så de rena flyt-noderna handlar om faktakunskap, inte läsförståelse.
 const addition010 = makeAddSub('addition-0-10', { ranges: [6, 8, 10, 10], visualUpTo: 5, op: 'add', storyFrom: 99 })

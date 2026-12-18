@@ -4,6 +4,13 @@ PIN-koden finns bara som en kontrollsumma på enheten — ingen kan läsa ut
 den. Den kan däremot återställas direkt, utan väntetid, på två sätt.
 Barnens framsteg påverkas aldrig.
 
+## Byta kod när man kan den
+
+Föräldraläget → Säkerhet → *PIN-kod och kontrollfråga* → **Byt PIN-kod**:
+nuvarande kod och den nya två gånger. Ett vanligt byte lämnar inget
+återställningsspår — raden överst och datumet under Säkerhet är
+förbehållna "Glömt koden?".
+
 ## 1. Kontrollfråga (förälderns egen)
 
 Sätts när koden skapas eller under Föräldraläget → Säkerhet → *PIN-kod och

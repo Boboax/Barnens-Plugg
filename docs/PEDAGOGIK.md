@@ -61,7 +61,7 @@ frustrationsloopar (särskilt i FK). Därför: exakt ETT extra försök, sedan f
 
 ## Expeditionsmodellen: årsgrind i stället för världsgrind
 
-Beslutat med föräldern (juli 2026), efter en verklig observation: Nikolai
+Beslutat med föräldern (juli 2026), efter en verklig observation: mellanbarnet
 (åk 2) hade klarat allt åk 2-innehåll i Urtalens dal och matades då vidare
 UPPÅT i dalen — "Räkna till 1000" (åk 3), stora tal (åk 4), negativa tal
 (åk 5) — medan multiplikationen (åk 2 VT, nästa värld) förblev låst av den
@@ -95,10 +95,10 @@ innan nästa tema ens börjar. En grind PER ÅRSKURS följer spiralen.
   årskurser) — en sällsynt, frivillig klimax som inte grindar något. Så är
   ett återbesök i en värld aldrig "samma boss igen": världens boss möter man
   EN gång, när världen verkligen är färdig.
-- **Påbörjade moment över årskursen förstörs inte** (t.ex. Nikolais 0–1000):
+- **Påbörjade moment över årskursen förstörs inte** (t.ex. mellanbarnets 0–1000):
   de behåller sitt tillstånd och sin rating, syns på kartan, men
   rekommendationen pekar dit först när deras år är öppet.
-- **Sent tillkomna moment i fjärranår skänks** (aug 2026, efter Edwards
+- **Sent tillkomna moment i fjärranår skänks** (aug 2026, efter äldsta barnets
   päron-räknande): moment som byggs EFTER ett barns diagnos ser ut som
   kunskapsluckor fast diagnosen bedömt året som behärskat — den kunde bara
   inte fråga om moment som inte fanns då. `backfillLateNewMoments` markerar
@@ -117,7 +117,7 @@ till hastighet eller jämförelse (orubblig princip 3).
 
 ## Kalla handen och lugn-läget (adaptivitet nedåt)
 
-Byggt efter Edwards återkoppling (juli 2026): "om jag inte klarar en fråga
+Byggt efter äldsta barnets återkoppling (juli 2026): "om jag inte klarar en fråga
 blir det inte lättare". Motorn sänkte visserligen nivån vid fel — men två
 dämpare gjorde den nästan döv för en snabb tioåring: slarvfiltret (snabba
 ±1-fel sänker inte ratingen) och +1-kryddan (15 % av uppgifterna serveras
@@ -150,7 +150,7 @@ kedjorna påverkas inte.
 ## Familjesynk — "lokalt först" mjukas upp (aug 2026)
 
 Grundprincipen har varit att all data bor lokalt (integritet, noll kostnad,
-inga konton). När Edward glömde sin iPad på landet blev baksidan tydlig:
+inga konton). När äldsta barnet glömde sin iPad på landet blev baksidan tydlig:
 framsteget satt fast i en enhet. Medvetet val med föräldern (aug 2026):
 principen mjukas upp till **"lokalt + förälderns eget moln"** — en frivillig
 synk till en Cloudflare Worker som föräldern själv äger, sätter upp och kan
