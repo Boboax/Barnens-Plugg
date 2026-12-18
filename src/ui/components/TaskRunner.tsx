@@ -113,6 +113,10 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   const [flagged, setFlagged] = useState<number | 'rest'>()
   // Senast utpekade steg: ett omförsök som kommit FÖRBI det får fortsätta.
   const lastStep = useRef(-1)
+  // Uppställningens första inlämning är bokförd. En ref, inte state: efter
+  // ett fel öppnas rutnätet direkt igen, och ett dubbeltryck på ✓ hinner
+  // före nästa render — utan vakten bokfördes samma svar två gånger.
+  const columnarRecorded = useRef(false)
 
   // Ny uppgift → nollställ (inkl. ledtrådsstegets tillstånd).
   useEffect(() => {
@@ -127,6 +131,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     setCoachLine('')
     setFlagged(undefined)
     lastStep.current = -1
+    columnarRecorded.current = false
     startedAt.current = Date.now()
     scratchRef.current?.clear()
     stopSpeaking()
@@ -215,8 +220,16 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       utpekade steget pekas nästa ut; fastnar det på samma steg visas facit. */
   const submitColumnar = (check: Exclude<ColumnarCheck, { status: 'ofullstandig' }>): void => {
     if (answered) return
-    if (check.status === 'ratt') return finish(true, check.given)
-    if (attempt === 1) return finish(false, check.given, check)
+    if (check.status === 'ratt') {
+      columnarRecorded.current = true
+      return finish(true, check.given)
+    }
+    if (!columnarRecorded.current) {
+      columnarRecorded.current = true
+      return finish(false, check.given, check)
+    }
+    // Samma inlämning en gång till (dubbeltryck) är inget nytt försök.
+    if (attempt === 1) return
     if (check.stepIndex > lastStep.current) {
       lastStep.current = check.stepIndex
       setFlagged(check.column)
@@ -411,7 +424,9 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
                 {/* Lösningsbilden (t.ex. tallinjehopp via tian) visar vägen — först nu,
                     efter svaret, så den aldrig ger bort svaret medan barnet räknar. */}
                 {task.solution && !layout && <TaskVisualView key={`sol-${task.ref.seed}`} visual={task.solution} />}
-                <p style={{ margin: '4px 0 0', fontSize: 14, fontWeight: 800, color: ON_CARD_MUTED, display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+                {/* Uppställningen ovanför ÄR facit (hela uträkningen). En rad "Rätt
+                    svar: 2" vore dessutom förvirrande när resten var rätt men kvoten fel. */}
+                <p style={{ margin: '4px 0 0', fontSize: 14, fontWeight: 800, color: ON_CARD_MUTED, display: layout ? 'none' : 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
                   Rätt svar: {task.answer.kind === 'numeric'
                     ? `${String(task.answer.value).replace('.', ',').replace('-', '−')}${task.answer.unit ? ` ${task.answer.unit}` : ''}`
                     : (() => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { checkColumnar, type ColumnarCheck, type ColumnarLayout } from '../../engine/columnar'
 import { speak, ttsAvailable } from '../../tts'
 import { Icon } from './Icon'
@@ -90,10 +90,20 @@ export function Uppstallning({ layout, facit = false, disabled = false, flagged,
     else if (wantsRest && rest === null && at === order.length - 1) setActive({ row: 'rest' })
   }
 
+  // Senast rättade felsvar. Samma rutor en gång till är inget nytt försök:
+  // ett dubbeltryck på ✓ räknades annars som "fel på samma steg igen" och
+  // gav facit innan barnet hunnit rätta (granskning dec 2026).
+  const lastWrong = useRef('')
+
   const submit = (): void => {
     if (locked) return
     const check = checkColumnar(layout, { digits, ...(wantsRest ? { rest } : {}) })
     if (check.status === 'ofullstandig') return setMissing(check.message)
+    const signature = JSON.stringify([digits, rest])
+    if (check.status === 'fel') {
+      if (signature === lastWrong.current) return setMissing('Ändra siffran i den markerade rutan först.')
+      lastWrong.current = signature
+    }
     onCheck?.(check)
   }
 
