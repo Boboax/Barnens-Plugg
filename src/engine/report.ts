@@ -125,6 +125,11 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
       notes.push('Mer än hälften av felen ser ut som slarv snarare än kunskapsluckor — träna gärna "läs uppgiften en gång till"-vanan.')
     }
     for (const m of topMisconceptions) notes.push(m.note)
+    // Tid utan arbete (ui/workPulse.ts): skärmen rördes men inga uppgifter
+    // besvarades. En enstaka dag är inget — flera dagar är värt ett samtal.
+    const stallDays = Object.entries(profile.stallSeconds ?? {})
+      .filter(([date, secs]) => daysAgo(date, today) < 7 && daysAgo(date, today) >= 0 && secs >= 180).length
+    if (stallDays >= 2) notes.push(`${stallDays} dagar den här veckan gick en del av tiden utan att uppgifter besvarades (räknas inte som träningstid) — se Dag för dag.`)
   }
 
   return {

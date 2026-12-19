@@ -1,3 +1,4 @@
+import { dayWorkGoal } from '../../engine/daywork'
 import { useState } from 'react'
 import type { ChildProfile } from '../../domain/types'
 import { YEAR_ORDER, momentById } from '../../domain/curriculum'
@@ -61,8 +62,16 @@ export function TestPanel({ child }: { child: ChildProfile }) {
             <button className="btn btn-quiet" onClick={() => patch((c) => ({
               ...c,
               usageSeconds: { ...c.usageSeconds, [new Date().toISOString().slice(0, 10)]: c.dailyLimitMinutes * 60 },
+              // Lägret kräver också dagens uppgifter (dec 2026): fyll på med
+              // kopior av senaste svaret, daterade nu.
+              answers: c.answers.length === 0 ? c.answers : [
+                ...c.answers,
+                ...Array.from({ length: dayWorkGoal(c) }, (_, i) => ({
+                  ...c.answers[c.answers.length - 1], at: new Date(Date.now() - i * 1000).toISOString(), correct: true, elapsedMs: 9000, scratchPng: undefined,
+                })),
+              ],
               petProgress: { ...c.petProgress, lastPracticeDay: petDay(new Date()), visit: undefined },
-            }))}>Dagens mattetid klar (ny lägertid)</button>
+            }))}>Dagens mattetid och uppgifter klara (ny lägertid)</button>
             {/* Snabbtitten och stängda lägret: som en ny morgon innan något pass. */}
             <button className="btn btn-quiet" onClick={() => patch((c) => ({ ...c, usageSeconds: { ...c.usageSeconds, [new Date().toISOString().slice(0, 10)]: 0 }, petProgress: { ...c.petProgress, lastPracticeDay: petDay(new Date(Date.now() - 86_400_000)), visit: undefined, peek: undefined } }))}>Ny dag (inget pass än)</button>
             <button className="btn btn-quiet" onClick={() => patch((c) => ({

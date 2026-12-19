@@ -1,4 +1,5 @@
 import type { ChildProfile } from '../domain/types'
+import { dayWorkDone } from './daywork'
 import {
   DAILY_PET_COINS, FIRST_PET_SPECIES, HABIT_DAYS, HOME_PEEK_SECONDS, HOME_VISIT_SECONDS, PET_ORDER,
   type CampPet, type PetProgress, type PetSpeciesId, type PetStage,
@@ -232,7 +233,9 @@ export function practiceTimeDone(child: ChildProfile, at: Date): boolean {
 export function homeSecondsLeft(child: ChildProfile, at: Date): number {
   const p = child.petProgress
   const day = petDay(at)
-  if (!practiceTimeDone(child, at)) return 0
+  // Lägertid kräver gjord mattetid OCH dagens uppgifter (engine/daywork.ts)
+  // — minuter som bara suttits av öppnar inget.
+  if (!practiceTimeDone(child, at) || !dayWorkDone(child, at)) return 0
   const used = p.visit?.day === day ? p.visit.seconds : 0
   return Math.max(0, HOME_VISIT_SECONDS - used)
 }
@@ -258,11 +261,13 @@ export function spendPeekTime(child: ChildProfile, seconds: number, at: Date): C
 /** Lägrets dörr just nu: öppet (lägertid när mattetiden är gjord),
     snabbtitt (innan dess, en minut), stängt (titten förbrukad) eller
     stängt för dagen (lägertiden slut). */
-export type CampAccess = 'open' | 'peek' | 'closed-before' | 'closed-after'
+export type CampAccess = 'open' | 'peek' | 'closed-before' | 'closed-after' | 'closed-work'
 
 export function campAccess(child: ChildProfile, at: Date): CampAccess {
   if (homeSecondsLeft(child, at) > 0) return 'open'
-  if (practiceTimeDone(child, at)) return 'closed-after'
+  // Tiden är gjord: antingen är lägertiden slut, eller så blev det för få
+  // uppgifter i dag ('closed-work' — lägret öppnar i morgon igen).
+  if (practiceTimeDone(child, at)) return dayWorkDone(child, at) ? 'closed-after' : 'closed-work'
   return peekSecondsLeft(child, at) > 0 ? 'peek' : 'closed-before'
 }
 

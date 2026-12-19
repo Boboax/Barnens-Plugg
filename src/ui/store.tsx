@@ -1,3 +1,4 @@
+import { grantWork, WORK_ANSWER_S } from './workPulse'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type {
   AnswerRecord, BlixtKind, ChatLogEntry, ChildProfile, Household, MisconceptionTag, Reward, RewardTarget, SchoolYear, SkillState, Task,
@@ -153,6 +154,8 @@ interface StoreValue {
   addUsage(seconds: number): void
   /** Pausad tid (appen framme, ingen pekning) — bara för föräldrarapporten. */
   addIdle(seconds: number): void
+  /** Tid då skärmen rördes men inget arbete gjordes (räknas inte som mattetid). */
+  addStall(seconds: number): void
   /** Förälder beviljar extra minuter idag (PIN-kollad i UI:t, se TimeUp). */
   grantExtraTime(childId: string, minutes: number): void
   /** Kollar PIN utan att låsa upp föräldraläget (extratid från barnets skärm). */
@@ -566,6 +569,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     recordAnswer: (task, correct, elapsedMs, context, givenAnswer, scratchPng, hotStreak, knownMisconception) => {
       if (!activeChildId) return
+      grantWork(WORK_ANSWER_S) // ett besvarat svar = arbete pågår (workPulse.ts)
       patchChild(activeChildId, (c) => {
         const momentId = MOMENTS.find((m) => m.generatorId === task.ref.generatorId)?.id
         if (!momentId) return c
@@ -830,6 +834,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       patchChild(activeChildId, (c) => ({
         ...c,
         idleSeconds: { ...c.idleSeconds, [todayISO()]: (c.idleSeconds?.[todayISO()] ?? 0) + seconds },
+      }))
+    },
+
+    addStall: (seconds) => {
+      if (!activeChildId || seconds <= 0) return
+      patchChild(activeChildId, (c) => ({
+        ...c,
+        stallSeconds: { ...c.stallSeconds, [todayISO()]: (c.stallSeconds?.[todayISO()] ?? 0) + seconds },
       }))
     },
 

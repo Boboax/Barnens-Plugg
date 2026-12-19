@@ -298,6 +298,30 @@ aktiv minut) och ork (träffsäkerhet första vs andra halvan av dagen).
 Signalerna formuleras som en lärare: skäl att prata, aldrig domar. Barnen
 ser ingenting av detta (princip 3: ingen jämförelse, inget poängjagande).
 
+**Att sitta av tiden** (dec 2026, förälderns iakttagelse och beslut). Barnen
+kunde få dagens minuter att gå utan att räkna: en pekning var 90:e sekund
+höll klockan igång, och lägret öppnade när minuterna var slut. Fyra ändringar:
+
+- **Tiden tickar bara vid arbete** (`ui/workPulse.ts`, `App.tsx`): utöver
+  pekning krävs ett besvarat svar (tre minuters arbetstid), en rättad
+  uppställning eller en spelad filmscen/ett exempel (en minut). Tre minuter
+  är medvetet generöst — långa funderingar ska aldrig straffas, och barnet
+  ser ingen klocka för det (princip 2). Tid utan arbete bokförs som
+  `stallSeconds` och dras inte av.
+- **Pi frågar i stunden** (`SessionScreen`, bara övningspass): efter två
+  minuter utan svar (fyra vid uppställning) frågar Pi "Hur går det?" och
+  erbjuder film, lättare uppgifter eller att tänka vidare. En gång per
+  uppgift, aldrig i koll/strid/blixt/diagnos.
+- **Lägret kräver dagens uppgifter** (`engine/daywork.ts`): mattetiden gjord
+  OCH 0,4 ärliga försök per minut av dagens tid (minst 5; 8 vid 20 min).
+  Rätt eller fel spelar ingen roll, bara snabba gissningar räknas bort —
+  det är en belöning för träningsvanan, inte för poäng eller fart
+  (princip 3). Barnet ser "Uppgifter idag" på kartan. Avvägningen: ett barn
+  som förbrukat tiden utan uppgifter får inget läger den dagen
+  (`closed-work`); texten är saklig och pekar på i morgon.
+- **Föräldern ser det**: "Tid utan svar" i Dag för dag, en signal vid minst
+  tre minuter, och en not i Översikten när det hänt flera dagar.
+
 **Räkna till 100** (förskoleklass VT, okt 2026, förälderns önskan): barn som
 inte når 100 fastnar nästan alltid vid tiotalsövergångarna (29 → 30) och på
 ramsan "tjugotio". Över hälften av uppgifterna handlar därför om övergångarna

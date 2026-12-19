@@ -1,3 +1,4 @@
+import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AnswerRecord, SessionPlan, Task } from '../../domain/types'
 import type { ChatMessage } from '../../chat/adapter'
@@ -110,7 +111,13 @@ export function SessionScreen() {
   // stopp som visas när barnet går vidare, och kortet som visas nu.
   const recentByMoment = useRef(new Map<string, RecentAnswer[]>())
   const pendingStop = useRef<'gissar' | 'kampar'>()
-  const [stop, setStop] = useState<{ kind: StruggleKind; answered: boolean } | null>(null)
+  const [stop, setStop] = useState<{ kind: CardKind; answered: boolean } | null>(null)
+  // "Hur går det?" (dec 2026): har ingen uppgift besvarats på ett par
+  // minuter frågar Pi vänligt om barnet vill ha hjälp — en gång per uppgift.
+  // Fångar både den som fastnat och den som sitter av tiden, utan klocka
+  // och utan att någon tid dras eller något bokförs som fel.
+  const [answeredNow, setAnsweredNow] = useState(false)
+  const nudged = useRef(false)
   // Moment utan lättare förkunskap: nivån hålls nere resten av passet.
   const keepLow = useRef(new Set<string>())
   // Repetitionsresultat per moment: [rätt, totalt]
@@ -179,6 +186,22 @@ export function SessionScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doneNow])
 
+  // Pi:s stilla fråga: klockan börjar om för varje uppgift och står still
+  // medan genomgång, chatt eller ett annat kort är framme.
+  const nudgeSlot = slots[index]
+  const introShowing = !!nudgeSlot && ((nudgeSlot.kind === 'nytt' && nudgeSlot.momentId === introMomentId && !introDone) || replayFor !== undefined)
+  useEffect(() => { setAnsweredNow(false); nudged.current = false }, [task])
+  useEffect(() => {
+    if (!child || !nudgeSlot || !task || answeredNow || stop || introShowing || chatOpen || nudged.current) return
+    const id = window.setTimeout(() => {
+      nudged.current = true
+      setStop({ kind: 'stilla', answered: false })
+      if (child.schoolYear === 'F') speak(stopSpeech('stilla', true))
+    }, (task.columnar ? NUDGE_COLUMNAR_S : NUDGE_S) * 1000)
+    return () => window.clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task, answeredNow, stop, introShowing, chatOpen, nudgeSlot])
+
   if (!child) return null
   // FK (~6 år) läser inte flytande → korta, varma slutkort. Åk 1+ som förut.
   const isFK = child.schoolYear === 'F'
@@ -197,6 +220,7 @@ export function SessionScreen() {
   const done = index >= slots.length
 
   const handleComplete = (result: TaskResult): void => {
+    setAnsweredNow(true)
     const streak = result.correct ? combo + 1 : 0
     store.recordAnswer(task, result.correct, result.elapsedMs, CONTEXT[slot.kind], result.given, result.scratchPng, streak, result.misconception)
     if (result.correct) {
@@ -235,6 +259,7 @@ export function SessionScreen() {
   // Ledtrappans omförsök: rätt → sviten bruten; fel på BÅDA försöken →
   // nästa uppgift läggs ett steg lägre (bottenledtrådens fortsättning).
   const handleRetryResult = (correct: boolean): void => {
+    grantWork(WORK_ANSWER_S) // omförsök efter ledtråd är också arbete
     if (correct) coldStreak.current = 0
     else dropNext.current = true
   }
@@ -251,7 +276,7 @@ export function SessionScreen() {
 
   /** Visa spärrens kort. Förskoleklassbarn läser inte själva — kortet läses
       upp direkt, i själva trycket (iPad släpper bara fram ljud i en gest). */
-  const openStop = (kind: StruggleKind, answered: boolean): void => {
+  const openStop = (kind: CardKind, answered: boolean): void => {
     setStop({ kind, answered })
     if (child.schoolYear === 'F') speak(stopSpeech(kind, true))
   }
@@ -279,7 +304,8 @@ export function SessionScreen() {
       if (choice === 'film') setReplayFor(slot.momentId)
       return
     }
-    // "För svårt?" mitt i en uppgift: uppgiften är inte besvarad än.
+    // "För svårt?" eller "Hur går det?" mitt i en uppgift: den är inte besvarad än.
+    if (current.kind === 'stilla' && choice === 'lattare') store.logStruggle(slot.momentId, 'for-svart')
     if (choice === 'film') setReplayFor(slot.momentId)
     if (choice === 'lattare') {
       const list = easier(index)
@@ -419,7 +445,7 @@ export function SessionScreen() {
         // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
         // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
         secondaryText={child.petProgress.encounter ? 'Det prasslar bakom en sten …'
-          : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' ? 'Till Kvällslägret' : undefined}
+          : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' && campAccess(child, new Date()) !== 'closed-work' ? 'Till Kvällslägret' : undefined}
         onSecondary={() => store.go('pet-home')}
         celebrate={strong}
       />
@@ -670,7 +696,18 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
 /* Spärrens kort (engine/struggle.ts). Varmt och kort — aldrig "du gjorde
    fel". Vid gissning väntar knappen några sekunder: poängen är att barnet
    faktiskt stannar upp och läser. */
-const STOP_TEXT: Record<StruggleKind, { title: string; text: string; fk: string }> = {
+/** Spärrens kort plus Pi:s stilla fråga (bara UI — loggas inte som kamp). */
+type CardKind = StruggleKind | 'stilla'
+/** Så länge utan svar innan Pi frågar; uppställningar får längre tid. */
+const NUDGE_S = 120
+const NUDGE_COLUMNAR_S = 240
+
+const STOP_TEXT: Record<CardKind, { title: string; text: string; fk: string }> = {
+  stilla: {
+    title: 'Hur går det? 🦉',
+    text: 'Ta den tid du behöver — det är bra att tänka efter. Vill du ha lite hjälp?',
+    fk: 'Hur går det? Vill du ha lite hjälp?',
+  },
   gissar: {
     title: 'Stopp en liten stund! 🦉',
     text: 'Du svarar jättesnabbt. Läs uppgiften — eller tryck på högtalaren och lyssna — och tänk efter innan du svarar. Det är helt okej att det tar tid!',
@@ -690,13 +727,13 @@ const STOP_TEXT: Record<StruggleKind, { title: string; text: string; fk: string 
 
 const STOP_WAIT_S = 4
 
-const stopSpeech = (kind: StruggleKind, fk: boolean): string => {
+const stopSpeech = (kind: CardKind, fk: boolean): string => {
   const t = STOP_TEXT[kind]
   return `${t.title.replace(/[🦉💛]/gu, '').trim()}. ${fk ? t.fk : t.text}`
 }
 
 function StopCard({ kind, hasFilm, canEasier, isFK, onChoose }: {
-  kind: StruggleKind; hasFilm: boolean; canEasier: boolean; isFK: boolean
+  kind: CardKind; hasFilm: boolean; canEasier: boolean; isFK: boolean
   onChoose(choice: 'vidare' | 'film' | 'lattare'): void
 }) {
   const t = STOP_TEXT[kind]
@@ -730,7 +767,7 @@ function StopCard({ kind, hasFilm, canEasier, isFK, onChoose }: {
             <>
               {hasFilm && <button className="btn btn-primary" onClick={() => onChoose('film')}>🎬 Se förklaringen igen</button>}
               {canEasier && <button className="btn btn-primary" onClick={() => onChoose('lattare')}>🪜 Lättare uppgifter</button>}
-              <button className="btn btn-quiet" onClick={() => onChoose('vidare')}>💪 Jag försöker igen</button>
+              <button className="btn btn-quiet" onClick={() => onChoose('vidare')}>{kind === 'stilla' ? '🤔 Jag tänker vidare' : '💪 Jag försöker igen'}</button>
             </>
           )}
         </div>

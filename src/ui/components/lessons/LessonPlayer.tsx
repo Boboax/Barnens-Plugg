@@ -1,3 +1,4 @@
+import { grantWork, WORK_WATCH_S } from '../../workPulse'
 import { useEffect, useRef, useState } from 'react'
 import { lessonFor, sceneDurationMs, sceneSpoken } from '../../../domain/lessons'
 import { prewarmSpeak, primeAudio, speak, stopSpeaking, ttsAvailable } from '../../../tts'
@@ -64,6 +65,7 @@ export function LessonPlayer({ momentId }: { momentId: string }) {
   // att talsyntesen aldrig säger "klar" (händer på iPad).
   useEffect(() => {
     if (!playing || !scene) return
+    grantWork(WORK_WATCH_S) // en spelad scen räknas som arbete en stund (workPulse.ts)
     const started = Date.now()
     let finished = false
     const timers: number[] = []
