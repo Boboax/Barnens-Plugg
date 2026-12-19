@@ -1,5 +1,5 @@
 import type { AnswerRecord, ChildProfile } from '../domain/types'
-import { momentById } from '../domain/curriculum'
+import { findMoment } from '../domain/curriculum'
 
 /* ============================================================
    Dag för dag — föräldrarnas fokusbild.
@@ -92,7 +92,7 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
     byMoment.set(a.momentId, m)
   }
   const moments = [...byMoment.entries()]
-    .map(([id, v]) => ({ id, title: momentById(id).title, ...v }))
+    .map(([id, v]) => ({ id, title: findMoment(id)?.title ?? 'Nytt moment (uppdatera appen)', ...v }))
     .sort((a, b) => b.answers - a.answers)
 
   const accuracy = trained.length ? correct / trained.length : null
@@ -125,7 +125,7 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
     signals.push({ tone: 'obs', text: `Pi stannade upp ${stopped} ${stopped === 1 ? 'gång' : 'gånger'} för snabba gissningar och bad barnet läsa och tänka efter.` })
   }
   if (tooHard.length > 0) {
-    const titles = [...new Set(tooHard.map((e) => momentById(e.momentId).title))].join(', ')
+    const titles = [...new Set(tooHard.map((e) => findMoment(e.momentId)?.title ?? 'ett nytt moment'))].join(', ')
     signals.push({ tone: 'obs', text: `Kämpigt: ${titles} (${tooHard.length} ${tooHard.length === 1 ? 'gång' : 'gånger'} — själv sagt "för svårt" eller nästan inget rätt i följd). Bra att barnet säger till; prata gärna om momentet eller titta på filmen tillsammans.` })
   }
   const warnings = signals.length

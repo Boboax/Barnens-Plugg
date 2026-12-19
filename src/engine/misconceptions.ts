@@ -51,7 +51,7 @@ export const MISCONCEPTIONS: Record<MisconceptionTag, MisconceptionInfo> = {
     parentNote: 'Tolkar "=" som "här kommer svaret" i stället för att sidorna är lika värda. Grundläggande för algebra — värt att träna klart.',
   },
   'nolla-multiplikation': {
-    childHint: 'Se upp med nollorna — de följer med i svaret!',
+    childHint: 'Se upp med nollorna — hur många nollor ska svaret ha?',
     parentNote: 'Tappar eller lägger till nollor vid multiplikation med tiotal (30 × 4). Dela upp: 3 × 4 = 12, sedan × 10.',
   },
   'rest-ignorerad': {
@@ -61,6 +61,30 @@ export const MISCONCEPTIONS: Record<MisconceptionTag, MisconceptionInfo> = {
   'enhet-fel': {
     childHint: 'Kolla enheterna — hur många centimeter går det på en meter?',
     parentNote: 'Växlar enheter fel (m/cm/mm). Koppla till kroppen: en meter är ett stort kliv, en centimeter en fingerbredd.',
+  },
+  'grupp-fel': {
+    childHint: 'Räkna grupperna en gång till — blev det en grupp för mycket eller en för lite?',
+    parentNote: 'Hamnar en grupp fel i multiplikation (5 × 3 blir 10 eller 20). Lägg upp grupperna med saker och räkna dem högt: "en trea, två treor, …".',
+  },
+  'additivt-tank': {
+    childHint: 'Här räcker det inte att lägga till — tänk gånger: hur många GÅNGER fler blev det?',
+    parentNote: 'Lägger till i stället för att multiplicera när något växer i samma takt (3 bullar 39 kr, 9 bullar?). Rita en tabell och fråga "hur många gånger fler?".',
+  },
+  'adderar-namnare': {
+    childHint: 'Nämnaren säger hur stora bitarna är — den ändras inte. Lägg bara ihop hur MÅNGA bitar det är.',
+    parentNote: 'Lägger ihop både täljare och nämnare (3/8 + 4/8 blir 7/16). Visa med en pizza i åttondelar: tre bitar och fyra bitar är sju bitar — fortfarande åttondelar.',
+  },
+  'kommafel': {
+    childHint: 'Titta på kommat! Ställ talen komma under komma — ental under ental, tiondelar under tiondelar.',
+    parentNote: 'Tappar eller flyttar decimalkommat vid räkning (1,6 + 1,3 blir 29 eller 0,29). Träna uppställning med komma under komma, gärna med pengar.',
+  },
+  'byter-x-y': {
+    childHint: 'Ordningen spelar roll: först åt sidan (x), sedan upp eller ner (y).',
+    parentNote: 'Byter plats på x och y i koordinater. Minnesregel: "gå in i huset innan du tar hissen" — först åt sidan, sedan uppåt.',
+  },
+  'storleksordning': {
+    childHint: 'Titta på hur stort svaret borde bli — handlar det om tiotal, hundratal eller tusental?',
+    parentNote: 'Överslaget hamnar i fel storleksordning (130 i stället för 1 300). Träna att avrunda talen först och säga högt ungefär hur stort svaret blir.',
   },
   'okand': {
     childHint: 'Inte riktigt — titta på förklaringen så visar jag!',

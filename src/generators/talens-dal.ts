@@ -352,10 +352,10 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
       return `Entalen ${aOnes} och ${bOnes} är tiokamrater och blir 10. Tiotalen: ${aTens} + ${bTens} = ${aTens + bTens}. Tillsammans ${aTens + bTens} + 10 = ${value}.`
     }
     if (aOnes + bOnes > 10) {
-      // Börja på det största talet när båda är ental — färre steg att hålla i huvudet.
-      const [x, y] = a < 10 && b < 10 && b > a ? [b, a] : [a, b]
-      const up = 10 - (x % 10)
-      return `Gå via tian: ${x} + ${up} = ${x + up}, sedan ${y - up} till = ${value}.`
+      // Samma väg som tallinjen under förklaringen ritar: från första talet
+      // upp till tian och sedan resten (text och bild måste säga samma sak).
+      const up = 10 - aOnes
+      return `Gå via tian: ${a} + ${up} = ${a + up}, sedan ${b - up} till = ${value}.`
     }
     if (a >= 10 && bTens > 0) {
       return `Tiotal för sig: ${aTens} + ${bTens} = ${aTens + bTens}. Ental för sig: ${aOnes} + ${bOnes} = ${aOnes + bOnes}. Tillsammans ${value}.`
@@ -376,7 +376,7 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
       // upprepade bara uppgiften).
       return `${first}Tänk tiokamrater: ${bOnes} + ${10 - bOnes} = 10. Därför är ${x} − ${bOnes} = ${value}.`
     }
-    return `Entalen räcker inte — gå via tian. ${first}Sedan ner till tian: ${x} − ${down} = ${x - down}, och ${bOnes - down} steg till ner: ${value}.`
+    return `Entalen räcker inte — gå via tian. ${first}Sedan ner till tian: ${x} − ${down} = ${x - down}, sedan ${bOnes - down} till: ${x - down} − ${bOnes - down} = ${value}.`
   }
   if (a >= 10 && bTens > 0) {
     return `Tiotal för sig: ${a - (a % 10)} − ${bTens} = ${a - (a % 10) - bTens}. Ental för sig: ${a % 10} − ${bOnes} = ${(a % 10) - bOnes}. Tillsammans ${value}.`
@@ -420,7 +420,8 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
           : undefined
         : undefined
       const mis: Record<number, 'glomd-minnessiffra' | 'glomd-vaxling' | 'en-fel' | 'positionsfel' | 'fel-raknesatt'> = {}
-      if (noCarry !== undefined && noCarry !== value) mis[noCarry] = 'glomd-minnessiffra'
+      // Minnessiffra finns först när talen har tiotal (inte i 0–10: "6 + 4 = 0").
+      if (noCarry !== undefined && noCarry !== value && max > 20) mis[noCarry] = 'glomd-minnessiffra'
       if (digitwiseMaxMin !== undefined && digitwiseMaxMin !== value) mis[digitwiseMaxMin] = 'glomd-vaxling'
       if (value - 1 >= 0) mis[value - 1] = 'en-fel'
       mis[value + 1] = 'en-fel'
@@ -691,7 +692,9 @@ const negativaTal = g('negativa-tal', (level, seed, rng) => {
       visual: { kind: 'tallinje', min: -span, max: span, marks: [from, to] },
       // Hoppet går via nollan — precis som förklaringen räknar.
       solution: { kind: 'tallinje', min: -span, max: span, hops: from === 0 ? [from, to] : [from, 0, to] },
-      explanation: `Från ${from} till 0 är det ${-from} steg, sedan ${to} till: ${-from} + ${to} = ${to - from}.`,
+      explanation: from === 0
+        ? `Från 0 upp till ${to} är det ${to} steg — alltså ${to} grader.`
+        : `Från ${from} till 0 är det ${-from} steg, sedan ${to} till: ${-from} + ${to} = ${to - from}.`,
       misconceptions: { [Math.abs(to + from)]: 'fel-raknesatt' },
     })
   }
@@ -726,8 +729,8 @@ const rimlighet = g('rimlighet', (level, seed, rng) => {
   const distractors = uniqueDistractors(correct, [
     [round((a + b) / 2), null],
     [round((a + b) * 2), null],
-    [correct + 100, 'positionsfel'],
-    [Math.max(10, Math.round(correct / 10)), 'positionsfel'],
+    [correct + 100, 'storleksordning'],
+    [Math.max(10, Math.round(correct / 10)), 'storleksordning'],
   ])
   return choiceTask({
     generatorId: id, level, seed, rng,

@@ -213,6 +213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sessionFocused, setSessionFocused] = useState(false)
   const [syncStatus, setSyncStatus] = useState<string>()
   const syncPushTimer = useRef<number>()
+  const syncBusy = useRef(false)
 
   useEffect(() => {
     void loadHousehold().then(async (data) => {
@@ -260,14 +261,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // före uppladdningen (storage/sync.ts:syncRound), så en platta aldrig
   // skriver över molnet med enbart sina egna profiler — inte heller precis
   // efter att synken slagits på, eller om appen startade offline.
+  // Senaste hushållet, för synkrundor som startar efter en väntan.
+  const latest = useRef(household)
+  latest.current = household
   useEffect(() => {
     if (!loaded) return
     void saveHousehold(household)
     if (!household.sync) return
     const cfg = household.sync
     window.clearTimeout(syncPushTimer.current)
-    syncPushTimer.current = window.setTimeout(() => {
-      syncRound(cfg, household)
+    const run = (): void => {
+      // En runda i taget: två överlappande rundor kunde landa i fel ordning
+      // och lämna en ÄLDRE version i molnet. Pågår en redan körs den här om
+      // strax, med det tillstånd som gäller då.
+      if (syncBusy.current) { syncPushTimer.current = window.setTimeout(run, 2000); return }
+      syncBusy.current = true
+      syncRound(cfg, latest.current)
         .then(({ remote }) => {
           // Slå in molnets nyare barn i det AKTUELLA tillståndet (det kan ha
           // ändrats under nätverksanropet). Inget nytt → samma objekt → ingen
@@ -276,7 +285,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setSyncStatus(`Synkad ${new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}`)
         })
         .catch(() => setSyncStatus('Synken misslyckades — försöker igen vid nästa ändring.'))
-    }, 5000)
+        .finally(() => { syncBusy.current = false })
+    }
+    syncPushTimer.current = window.setTimeout(run, 5000)
   }, [household, loaded])
 
   // Hämta molnet när appen kommer FRAM igen. En hemskärmsapp på iPad ligger
@@ -500,7 +511,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     updateChild: (id, patch) => patchChild(id, (c) => {
-      const next = { ...c, ...patch }
+      // settingsUpdatedAt: synken låter förälderns färskaste inställning vinna
+      // även om en annan platta har nyare svar (storage/sync.ts:carryOver).
+      const next = { ...c, ...patch, settingsUpdatedAt: nowISO() }
       // Byter föräldern årskurs flyttas fjärranårs-gränsen (grantedYears
       // beräknas LIVE ur schoolYear) — då MÅSTE availability räknas om direkt,
       // annars hamnar lagrade lås och levande grind i konflikt (barnet kunde

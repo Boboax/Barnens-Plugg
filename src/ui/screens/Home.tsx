@@ -396,7 +396,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
         )}
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1.5fr) minmax(260px, 330px)', gap: 0 }}>
+      <div className="home-grid">
       {/* Kartan. Världsvyn har nu en målad liggande bakgrund (cover) i stället
           för ritad himmel+siluetter; texten görs alltid ljus där ovanpå. */}
       <div style={{

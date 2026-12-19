@@ -467,3 +467,20 @@ button:active > .map-node { transform: scale(0.96) translateY(2px); }
   100% { transform: translateY(0) scale(1); }
 }
 .letter-pop { display: inline-block; animation: letter-pop 0.5s cubic-bezier(.2,.8,.3,1.25) both; }
+
+/* Hemskärmen: kartan till vänster, dagens pass till höger. I STÅENDE iPad
+   (768×1024) klämdes kartan ihop till en remsa där världarna låg ovanpå
+   varandra — där läggs panelen under kartan i stället (dec 2026). */
+.home-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 330px);
+  gap: 0;
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .home-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}

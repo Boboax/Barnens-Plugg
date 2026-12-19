@@ -139,12 +139,12 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
 
       {stage === 'idea' && lesson ? (
         <div className="card" style={{ maxWidth: 600, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '14px 16px' }}>
-          <span className="chip" style={{ color: 'var(--muted)' }}>Idén</span>
+          <span className="chip" style={{ color: '#EADFC6' }}>Idén</span>
           <LessonPlayer momentId={momentId} />
         </div>
       ) : stage === 'idea' && intro ? (
         <div className="card" style={{ maxWidth: 560, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '18px 20px' }}>
-          <span className="chip" style={{ color: 'var(--muted)' }}>Idén</span>
+          <span className="chip" style={{ color: '#EADFC6' }}>Idén</span>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <p style={{ fontSize: 20, fontWeight: 800, textAlign: 'center', margin: 0, lineHeight: 1.45, color: 'var(--ink)' }}>
               {intro.idea}
@@ -157,7 +157,7 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
         </div>
       ) : (
         <div className="card" style={{ maxWidth: 560, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '18px 20px' }}>
-          <span className="chip" style={{ color: 'var(--muted)' }}>Exempel {step + 1} av {examples.length}</span>
+          <span className="chip" style={{ color: '#EADFC6' }}>Exempel {step + 1} av {examples.length}</span>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <p style={{ fontSize: task.prompt.length > 60 ? 18 : 24, fontWeight: 900, textAlign: 'center', margin: 0, lineHeight: 1.4 }}>
               {task.prompt}
@@ -180,7 +180,13 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+      {/* Knapparna står alltid kvar i nederkant (sticky): på en liggande iPad
+          hamnade "Visa ett exempel" annars under skärmkanten när filmen var hög. */}
+      <div style={{
+        display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center',
+        position: 'sticky', bottom: 0, zIndex: 5, padding: '8px 14px', borderRadius: 16,
+        background: 'rgba(251, 244, 226, .92)', boxShadow: '0 -2px 10px rgba(0,0,0,.12)',
+      }}>
         {stage === 'idea' ? (
           <button className="btn btn-primary" onClick={() => { stopSpeaking(); setStage('examples') }}>Visa ett exempel ▶</button>
         ) : step + 1 < examples.length ? (

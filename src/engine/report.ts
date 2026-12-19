@@ -1,5 +1,5 @@
 import type { AnswerRecord, ChildProfile, CurriculumArea, MisconceptionTag } from '../domain/types'
-import { momentById } from '../domain/curriculum'
+import { momentById, findMoment } from '../domain/curriculum'
 import { worldById } from '../domain/worlds'
 import { misconceptionInfo } from './misconceptions'
 import { guardianForYear, yearLabel } from '../domain/guardians'
@@ -81,7 +81,9 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   // Per område.
   const areaMap = new Map<CurriculumArea, { answers: number; correct: number }>()
   for (const a of trained) {
-    const area = momentById(a.momentId).area
+    // Okänt moment (svar från en nyare appversion via synken) hoppas över.
+    const area = findMoment(a.momentId)?.area
+    if (!area) continue
     const cur = areaMap.get(area) ?? { answers: 0, correct: 0 }
     cur.answers++
     if (a.correct) cur.correct++

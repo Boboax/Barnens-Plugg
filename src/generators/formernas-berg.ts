@@ -414,9 +414,11 @@ const symmetri = g('symmetri', (level, seed, rng) => {
     const more = rng.pick(['kvadrat', 'triangel'] as const) // 4 resp 3 > rektangelns 2
     return choiceTask({
       generatorId: id, level, seed, rng,
-      prompt: 'Vilken figur har FLER spegellinjer än en rektangel?',
-      correct: more === 'kvadrat' ? 'Kvadrat' : 'Triangel',
-      distractors: [['Rektangel', 'fel-raknesatt'], ['Hjärta', null]],
+      // "Liksidig" står i frågan: en vanlig triangel kan ha noll spegellinjer.
+      // "Rektangel" är borta ur alternativen — en kvadrat ÄR en rektangel.
+      prompt: 'Vilken figur har FLER spegellinjer än en rektangel (som inte är en kvadrat)?',
+      correct: more === 'kvadrat' ? 'Kvadrat' : 'Liksidig triangel',
+      distractors: [['Hjärta', null], ['Bokstaven A', null]],
       explanation: `En rektangel har 2 spegellinjer. En ${more === 'kvadrat' ? 'kvadrat har 4' : 'liksidig triangel har 3'} — fler.`,
     })
   }

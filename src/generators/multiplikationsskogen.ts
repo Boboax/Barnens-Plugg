@@ -15,12 +15,14 @@ const g = (
 })
 
 /** Missuppfattningar kring en produkt a×b. */
-const multMisconceptions = (a: number, b: number): Record<number, 'fel-raknesatt' | 'en-fel' | 'nolla-multiplikation'> => {
+const multMisconceptions = (a: number, b: number): Record<number, 'fel-raknesatt' | 'grupp-fel' | 'nolla-multiplikation'> => {
   const value = a * b
-  const mis: Record<number, 'fel-raknesatt' | 'en-fel' | 'nolla-multiplikation'> = {
+  const mis: Record<number, 'fel-raknesatt' | 'grupp-fel' | 'nolla-multiplikation'> = {
     [a + b]: 'fel-raknesatt',
-    [value - a]: 'en-fel',
-    [value + a]: 'en-fel',
+    // En grupp för lite eller för mycket — inte "nästan rätt", utan ett
+    // räknefel i antalet grupper.
+    [value - a]: 'grupp-fel',
+    [value + a]: 'grupp-fel',
   }
   // Nolla-felet: 30 × 4 "blir" 12 när nollan tappas.
   if (a % 10 === 0 && a >= 10) mis[(a / 10) * b] = 'nolla-multiplikation'
@@ -44,7 +46,7 @@ const multIntro = g('mult-intro', (level, seed, rng) => {
       visual: { kind: 'grupper', groupCount: n, itemsPerGroup: table, emoji },
       // Stapelmodellen: n lika långa delar — samma bild som i åk 5:s problemlösning.
       solution: { kind: 'stapelmodell', rows: [{ label: 'Högarna', parts: equalParts(n, table, `${table}`) }], total: { row: 0, text: `${n * table}` } },
-      explanation: `${n} × ${table} betyder ${Array(Math.min(n, 5)).fill(table).join(' + ')}${n > 5 ? ' + …' : ''} = ${n * table}.`,
+      explanation: `${n} × ${table} betyder ${n <= 6 ? Array(n).fill(table).join(' + ') : `${table} + ${table} + … (${n} stycken ${table}:or)`} = ${n * table}.`,
       misconceptions: multMisconceptions(n, table),
     })
   }
@@ -215,7 +217,7 @@ const skriftligMult = g('skriftlig-mult', (level, seed, rng) => {
     })(),
     misconceptions: {
       ...(noCarry !== value ? { [noCarry]: 'glomd-minnessiffra' as const } : {}),
-      [a * b - b]: 'en-fel',
+      [a * b - b]: 'grupp-fel',
       [a + b]: 'fel-raknesatt',
     },
   })

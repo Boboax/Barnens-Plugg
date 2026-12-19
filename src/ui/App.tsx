@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { setMusicScene, pauseMusic, unlockAudio, installAudioLifecycle } from '../sound'
 import { Pi } from './components/Pi'
 import { Splash } from './components/Splash'
+import { ScreenBoundary } from './components/ScreenBoundary'
 import { CampArtGate } from './components/camp/CampArtGate'
 import { BattleScreen } from './screens/BattleScreen'
 import { BlixtScreen } from './screens/BlixtScreen'
@@ -153,7 +154,8 @@ export function App() {
 
   return (
     <>
-      {content}
+      {/* key={screen}: ett fel på en skärm följer inte med till nästa. */}
+      <ScreenBoundary key={screen} onStart={() => store.go('profiles')}>{content}</ScreenBoundary>
       {piSover && TIMED_SCREENS.has(screen) && (
         <div
           onPointerDown={() => {

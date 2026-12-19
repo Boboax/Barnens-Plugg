@@ -51,7 +51,7 @@ export function TimeUp() {
       })}
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <Pi mood="sover" size={110} />
-      <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0 }}>Bra jobbat idag{child ? `, ${child.name}` : ''}!</h2>
+      <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0, color: '#FFF4D6' }}>Bra jobbat idag{child ? `, ${child.name}` : ''}!</h2>
       <p style={{ color: 'var(--muted)', fontWeight: 700, maxWidth: 420, margin: 0 }}>
         Dagens mattetid är slut — hjärnan lär sig som bäst när den får vila emellan.
         Vi ses imorgon, då väntar äventyret igen!

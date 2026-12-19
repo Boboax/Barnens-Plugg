@@ -100,6 +100,12 @@ export type MisconceptionTag =
   | 'rest-ignorerad' // division: struntar i resten
   | 'enhet-fel' // blandar enheter (cm/m, min/h)
   | 'ramsa-tiotal' // räkneramsan tappar tråden vid tiotalet: 29 → 20 eller 29 → 210
+  | 'grupp-fel' // multiplikation: en grupp för mycket eller för lite (5 × 3 = 10)
+  | 'additivt-tank' // lägger till i stället för att tänka gånger (proportionalitet)
+  | 'adderar-namnare' // 3/8 + 4/8 = 7/16: lägger ihop även nämnarna
+  | 'kommafel' // decimalkommat tappat eller felplacerat (1,6 + 1,3 = 29)
+  | 'byter-x-y' // koordinater i fel ordning: (5, −1) blir (−1, 5)
+  | 'storleksordning' // överslag i fel storleksordning (130 där det ska vara 1 300)
   | 'okand' // fritextsvar som inte matchar känd feltyp
 
 /** Visuellt stöd enligt CRA-principen (konkret → representation → abstrakt). */
@@ -369,6 +375,11 @@ export interface ChildProfile {
   /** Senaste ändring av profilen (sätts av patchChild) — familjesynkens
       krockregel: nyaste versionen av VARJE BARN vinner. Optionellt = bakåtkomp. */
   updatedAt?: string
+  /** När föräldern senast ändrade barnets INSTÄLLNINGAR (tidsgräns, chatt,
+      årskurs, hjälte). Synken låter den färskaste inställningen vinna även
+      när den andra plattan har nyare svar — en sänkt tidsgräns eller en
+      avstängd chatt får aldrig försvinna för att barnet räknat vidare. */
+  settingsUpdatedAt?: string
 
   streak: { days: number; lastActiveDate: string; freezes?: number }
   /** Högsta streak-milstolpe (3/7/14/30 …) som redan firats — så firandet

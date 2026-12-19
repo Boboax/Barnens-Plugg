@@ -434,6 +434,12 @@ export const MOMENTS: Moment[] = [
 
 const byId = new Map(MOMENTS.map((m) => [m.id, m]))
 
+/** Som momentById, men utan krasch: undefined för ett moment den här
+    appversionen inte känner till. Rapporterna läser svar som kan komma från
+    en NYARE version på en annan platta (synken) — föräldravyn blev annars
+    helt vit tills alla plattor uppdaterats (granskningen dec 2026). */
+export const findMoment = (id: string): Moment | undefined => byId.get(id)
+
 export const momentById = (id: string): Moment => {
   const m = byId.get(id)
   if (!m) throw new Error(`Okänt moment: ${id}`)

@@ -118,4 +118,44 @@ describe('granskning av uppgifterna', () => {
   it('inga "1 tiondelar"', () => {
     for (const level of levels) for (const seed of seeds) expect(generateTask('gen.decimal-intro', level, seed).prompt).not.toMatch(/\b1 (tiondelar|hundradelar)/)
   })
+
+  /* Specialpedagogens granskning (dec 2026): ledtråden ska beskriva felet
+     barnet faktiskt gjorde — inte en närliggande feltyp. */
+  it('felsvaren får den feltyp som beskriver felet', () => {
+    const tagOf = (id: string, pick: (t: ReturnType<typeof generateTask>) => number | string | undefined) => {
+      const tags = new Set<string>()
+      for (const level of levels) for (const seed of seeds.slice(0, 40)) {
+        const t = generateTask(id, level, seed)
+        const wrong = pick(t)
+        if (wrong === undefined) continue
+        const tag = t.answer.kind === 'choice'
+          ? t.answer.choices.find((c) => c.text === wrong)?.misconception
+          : t.misconceptionMap?.[wrong as number]
+        if (tag) tags.add(tag)
+      }
+      return [...tags]
+    }
+    // 5 × 3 = 10: en grupp för lite — inte "nästan, räkna en gång till".
+    expect(tagOf('gen.tabeller-alla', (t) => {
+      const m = /^(\d+) × (\d+) = \?$/.exec(t.prompt)
+      return m && Number(m[1]) > 1 && Number(m[2]) > 2 ? Number(m[1]) * Number(m[2]) - Number(m[1]) : undefined
+    })).toEqual(['grupp-fel'])
+    // 3/8 + 4/8 = 7/16: nämnarna hopslagna.
+    expect(tagOf('gen.brak-rakna', (t) => {
+      const m = /^(\d+)\/(\d+) \+ (\d+)\/\d+/.exec(t.prompt)
+      return m ? `${Number(m[1]) + Number(m[3])}/${Number(m[2]) * 2}` : undefined
+    })).toEqual(['adderar-namnare'])
+    // 1,6 + 1,3 = 29: kommat tappat.
+    expect(tagOf('gen.decimal-rakna', (t) => (t.answer.kind === 'numeric' && !t.answer.unit ? Math.round(t.answer.value * 10000) / 1000 : undefined))).toEqual(['kommafel'])
+    // Inga minnessiffror i talområdet 0–10.
+    for (const level of levels) for (const seed of seeds) {
+      expect(Object.values(generateTask('gen.addition-0-10', level, seed).misconceptionMap ?? {})).not.toContain('glomd-minnessiffra')
+    }
+  })
+
+  it('temperaturskillnad från 0 grader förklaras utan nollsteg', () => {
+    for (const level of levels) for (const seed of seeds) {
+      expect(generateTask('gen.negativa-tal', level, seed).explanation).not.toMatch(/är det 0 steg/)
+    }
+  })
 })

@@ -78,5 +78,11 @@ familjen bara när föräldern själv skickar en fil (princip 6).
 - **Belöningar slås ihop per belöning**, inte per barn: en belöning föräldern
   lägger till på sin platta finns kvar även om barnet tränat på en annan.
   Borttagna belöningar hålls borta med `removedRewardIds`.
+- **Förälderns inställningar och dagens tid följer sin egen färskaste sida**
+  (`carryOver`, `settingsUpdatedAt`): tidsgräns, chatt av/på, årskurs och
+  hjälte tas från den platta där föräldern senast ändrade dem, och använd
+  tid + extratid slås ihop per dag (största värdet). En sänkt tidsgräns
+  försvinner alltså inte för att barnet räknat vidare på en annan platta.
+- **Chattloggen slås ihop rad för rad**, och bara en synkrunda går åt gången.
 - Kvar att känna till: två plattor som BÅDA räknat nya uppgifter utan nät
   emellan slås inte ihop — den med senaste svaret vinner för det barnet.

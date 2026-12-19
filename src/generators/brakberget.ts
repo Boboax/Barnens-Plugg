@@ -197,7 +197,7 @@ const decimalRakna = g('decimal-rakna', (level, seed, rng) => {
     // Visa uppställningen med lika många decimaler (2,7 → 2,70), inte bara
     // facit — det är där kommafelet uppstår.
     explanation: `Komma under komma, och fyll ut med nollor så att talen har lika många decimaler: ${dec(a)} ${isAdd ? '+' : '−'} ${dec(b)} = ${dec(value)}.`,
-    misconceptions: { [wrongComma]: 'decimal-langd', [value * 10]: 'positionsfel' },
+    misconceptions: { [wrongComma]: 'kommafel', [value * 10]: 'kommafel' },
   })
 })
 
@@ -222,10 +222,12 @@ const brakRakna = g('brak-rakna', (level, seed, rng) => {
     spokenPrompt: `Vad är ${x} ${d}-delar ${isAdd ? 'plus' : 'minus'} ${y} ${d}-delar?`,
     correct: frac(n, d),
     distractors: [
-      [frac(n, d * 2), 'storre-namnare-storre-brak'],
-      [frac(isAdd ? x + y : x - y, isAdd ? d + d : d), 'storre-namnare-storre-brak'],
+      // Nämnarna hopslagna (3/8 + 4/8 → 7/16) är ett eget fel — inte
+      // "större nämnare = större bråk", som handlar om jämförelse.
+      [frac(n, d * 2), 'adderar-namnare'],
       [frac(Math.max(1, isAdd ? n - 1 : n + 1), d), 'en-fel'],
-    ].filter(([t]) => t !== frac(n, d)) as [string, 'storre-namnare-storre-brak' | 'en-fel'][],
+      [frac(Math.min(d - 1, n + 2), d), null],
+    ].filter(([t]) => t !== frac(n, d)) as [string, 'adderar-namnare' | 'en-fel' | null][],
     visual: { kind: 'brak', parts: d, filled: x },
     explanation: `Samma nämnare — räkna bara täljarna: ${x} ${isAdd ? '+' : '−'} ${y} = ${n}. Nämnaren ändras inte, bitarna är lika stora hela tiden.`,
   })

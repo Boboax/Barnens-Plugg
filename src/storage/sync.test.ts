@@ -38,7 +38,7 @@ describe('familjesynk: sammanslagning per barn', () => {
     expect(merged.children.map((c) => c.id).sort()).toEqual(['a', 'c'])
   })
 
-  it('chattloggen följer barnets vinnande sida, belöningarna slås ihop', () => {
+  it('chattlogg och belöningar slås ihop från båda sidor', () => {
     const reward = (id: string, childId: string, title: string) =>
       ({ id, childId, title, emoji: 'bok', target: { type: 'sessions' as const, count: 3 },
         createdAt: '2026-08-01', baseline: { momentsMastered: 0, activeDays: 0 } })
@@ -50,7 +50,7 @@ describe('familjesynk: sammanslagning per barn', () => {
     })
     const merged = mergeHouseholds(local, remote)
     expect(merged.rewards.map((r) => r.id).sort()).toEqual(['r1', 'r2'])
-    expect(merged.chatLog.map((e) => e.text)).toEqual(['moln'])
+    expect(merged.chatLog.map((e) => e.text)).toEqual(['lokal', 'moln'])
   })
 
   it('tomt moln (första synken) och trasigt svar lämnar allt orört', () => {
@@ -78,6 +78,37 @@ describe('familjesynk: sammanslagning per barn', () => {
     // Samma svar på båda sidor → senaste ändringen (t.ex. ett köp i lägret) vinner som förut.
     const kop = { ...mandag, updatedAt: '2026-12-14T18:00:00Z', name: 'köp i lägret' }
     expect(mergeHouseholds(home([mandag]), home([kop])).children[0].name).toBe('köp i lägret')
+  })
+
+  it('förälderns inställning och extratid överlever att barnet svarar på en annan platta', () => {
+    const svar = (at: string) => ({ at } as never)
+    // Förälderns platta: stänger av chatten och sänker gränsen 15:05, ger 10 min extra.
+    const foralder = { ...kid('a', '2026-12-19T15:05:00Z'), answers: [svar('2026-12-19T15:00:00Z')],
+      chatEnabled: false, dailyLimitMinutes: 10, settingsUpdatedAt: '2026-12-19T15:05:00Z', extraSeconds: { '2026-12-19': 600 }, usageSeconds: { '2026-12-19': 300 } }
+    // Barnets platta: svarar 15:06 med de gamla inställningarna.
+    const barn = { ...kid('a', '2026-12-19T15:06:00Z'), answers: [svar('2026-12-19T15:00:00Z'), svar('2026-12-19T15:06:00Z')],
+      chatEnabled: true, dailyLimitMinutes: 20, usageSeconds: { '2026-12-19': 660 } }
+    for (const [l, r] of [[foralder, barn], [barn, foralder]]) {
+      const c = mergeHouseholds(home([l]), home([r])).children[0]
+      expect(c.answers).toHaveLength(2) // barnets svar finns kvar
+      expect(c).toMatchObject({ chatEnabled: false, dailyLimitMinutes: 10 })
+      expect(c.extraSeconds).toEqual({ '2026-12-19': 600 })
+      expect(c.usageSeconds).toEqual({ '2026-12-19': 660 })
+    }
+    // Redan sammanslaget → samma objekt, ingen ny synkrunda.
+    const klar = home([mergeHouseholds(home([foralder]), home([barn])).children[0]])
+    expect(mergeHouseholds(klar, home([barn]))).toBe(klar)
+    expect(mergeHouseholds(klar, home([foralder]))).toBe(klar)
+  })
+
+  it('ett chattmeddelande som är barnets sista händelse når den andra plattan', () => {
+    const rad = (at: string, text: string) => ({ at, childId: 'a', role: 'child' as const, text })
+    const a = home([kid('a', '2026-12-19T15:00:00Z')], { chatLog: [rad('1', 'hej'), rad('3', 'avböjt')] })
+    const b = home([kid('a', '2026-12-19T15:00:00Z')], { chatLog: [rad('1', 'hej'), rad('2', 'från b')] })
+    expect(mergeHouseholds(b, a).chatLog.map((e) => e.text)).toEqual(['hej', 'från b', 'avböjt'])
+    expect(mergeHouseholds(a, b).chatLog.map((e) => e.text)).toEqual(['hej', 'från b', 'avböjt'])
+    const klar = mergeHouseholds(a, b)
+    expect(mergeHouseholds(klar, a)).toBe(klar)
   })
 
   it('förälderns belöning överlever att barnet tränat på en annan platta', () => {

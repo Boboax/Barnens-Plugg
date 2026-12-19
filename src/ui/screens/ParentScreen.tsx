@@ -830,7 +830,7 @@ function ChildSettings({ child }: { child: ChildProfile }) {
       <div style={{ padding: '6px 0' }}>
         <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Hjältefigur (avatar + hjältebild)</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <button className="chip" onClick={() => store.updateChild(child.id, { hero: undefined })} style={!child.hero ? activeChip : {}}>Ingen (monogram)</button>
+          <button className="chip" onClick={() => store.updateChild(child.id, { hero: undefined })} style={!child.hero ? activeChip : {}}>{!child.hero ? '✓ ' : ''}Ingen (monogram)</button>
           {HERO_KINDS.map((k) => (
             <button key={k} onClick={() => store.updateChild(child.id, { hero: k })}
               style={{ padding: 4, borderRadius: 10, lineHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
@@ -1091,6 +1091,7 @@ function NewChildForm({ onDone }: { onDone(): void }) {
 /* ---------- Belöningar ---------- */
 
 function RewardsTab() {
+  const [confirmDelete, setConfirmDelete] = useState('')
   const store = useStore()
   const { children, rewards } = store.household
   const [childId, setChildId] = useState(children[0]?.id ?? '')
@@ -1138,7 +1139,12 @@ function RewardsTab() {
                 Kvittera kupong ✔
               </button>
             ) : (
-              <button onClick={() => store.deleteReward(reward.id)} style={{ fontSize: 12, fontWeight: 700, color: '#8B8FA0' }}>Ta bort</button>
+              // Två tryck: första frågar, andra tar bort — en belöning barnet
+              // väntar på ska inte kunna försvinna av ett felpek.
+              <button
+                onClick={() => (confirmDelete === reward.id ? (store.deleteReward(reward.id), setConfirmDelete('')) : setConfirmDelete(reward.id))}
+                style={{ fontSize: 13, fontWeight: 800, minHeight: 36, padding: '4px 12px', borderRadius: 10, border: '1.5px solid #C9C2B2', background: confirmDelete === reward.id ? '#FBE3DC' : '#fff', color: confirmDelete === reward.id ? '#8E2F1B' : '#5A5345' }}
+              >{confirmDelete === reward.id ? 'Tryck igen för att ta bort' : 'Ta bort'}</button>
             )}
           </div>
         )
@@ -1167,9 +1173,9 @@ function RewardsTab() {
             ))}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 14, fontWeight: 700 }}>
-            <button className="chip" onClick={() => setTargetType('moments')} style={targetType === 'moments' ? activeChip : {}}>Klarade moment</button>
-            <button className="chip" onClick={() => setTargetType('sessions')} style={targetType === 'sessions' ? activeChip : {}}>Träningsdagar</button>
-            <button className="chip" onClick={() => setTargetType('term-goal')} style={targetType === 'term-goal' ? activeChip : {}}>Terminsmål (läroplan)</button>
+            <button className="chip" onClick={() => setTargetType('moments')} style={targetType === 'moments' ? activeChip : {}}>{targetType === 'moments' ? '✓ ' : ''}Klarade moment</button>
+            <button className="chip" onClick={() => setTargetType('sessions')} style={targetType === 'sessions' ? activeChip : {}}>{targetType === 'sessions' ? '✓ ' : ''}Träningsdagar</button>
+            <button className="chip" onClick={() => setTargetType('term-goal')} style={targetType === 'term-goal' ? activeChip : {}}>{targetType === 'term-goal' ? '✓ ' : ''}Terminsmål (läroplan)</button>
             {targetType !== 'term-goal' && (
               <label>
                 Antal:{' '}
@@ -1260,7 +1266,7 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
     const hadSync = Boolean(store.household.sync)
     store.replaceHousehold(h)
     setMessage(hadSync
-      ? 'Kopian är inläst. Familjesynken är avstängd på den här enheten, så att kopian inte skrivs över — slå på den igen under Familjesynk när du vill.'
+      ? 'Kopian är inläst. Familjesynken är avstängd på den här enheten, så att kopian inte skrivs över. Obs: slår du på synken igen hämtas molnets version, och har ett barn nyare träning där ersätter den kopian för det barnet.'
       : 'Kopian är inläst! ✔')
   }
   const [message, setMessage] = useState('')
@@ -1275,7 +1281,7 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
           det är skyddet om plattan rensas eller byts, och sättet att flytta ett barn till en ny enhet.
         </p>
         <p style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, color: days === null || days > 14 ? '#B4552E' : '#8B8FA0' }}>
-          {days === null ? 'Ingen säkerhetskopia gjord ännu.' : `Senaste kopian: för ${days} ${days === 1 ? 'dag' : 'dagar'} sedan.`}
+          {days === null ? 'Ingen säkerhetskopia gjord ännu.' : days === 0 ? 'Senaste kopian: i dag.' : `Senaste kopian: för ${days} ${days === 1 ? 'dag' : 'dagar'} sedan.`}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button className="btn btn-primary" onClick={() => { exportHousehold(store.household); store.noteBackup() }}>
@@ -1476,8 +1482,9 @@ function SyncCard() {
       <h4 style={h4}>☁️ Familjesynk (mellan enheter)</h4>
       <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
         Låter barnen fortsätta på en annan enhet. Kräver en egen liten synktjänst hos Cloudflare
-        (engångsuppsättning ~5 min — se guiden <b>docs/SYNC.md</b> i projektet). Nyaste versionen av
-        varje barn vinner; PIN och AI-nyckel synkas aldrig. Familjekoden sparas bara på den här enheten.
+        (en engångsuppsättning som kräver lite teknikvana — den som satte upp appen åt familjen har en
+        steg-för-steg-guide). Utan synk fungerar appen precis som vanligt på varje enhet. Senaste träningen
+        för varje barn vinner; PIN och AI-nyckel synkas aldrig. Familjekoden sparas bara på den här enheten.
       </p>
       <input
         style={inputStyle} type="url" placeholder="Synktjänstens adress (https://…workers.dev)"

@@ -29,3 +29,28 @@ describe('veckorapporten', () => {
     expect(r.answers).toBe(2)
   })
 })
+
+/* Ett svar för ett moment som den här appversionen inte känner till (en
+   annan platta har uppdaterats och synkat) får inte krascha föräldravyn. */
+describe('okända moment från en nyare appversion', () => {
+  const okant: AnswerRecord = { ...ans('2026-12-19T16:00:00Z'), momentId: 'moment-fran-framtiden' }
+  const barn = kid([ans('2026-12-19T15:00:00Z'), okant], { '2026-12-19': 900 })
+
+  it('veckorapporten hoppar över dem', () => {
+    expect(() => weeklyReport(barn, '2026-12-19T20:00:00Z')).not.toThrow()
+  })
+
+  it('dag för dag visar dem med ett tydligt namn', async () => {
+    const { dayStats } = await import('./daily')
+    const d = dayStats(barn, '2026-12-19')
+    expect(d.moments.map((m) => m.title).join()).toMatch(/uppdatera appen/)
+  })
+
+  it('analysunderlaget och "träna om" klarar dem', async () => {
+    const { analysisSnapshot } = await import('./analysis')
+    const { weakMoments } = await import('./retrain')
+    const medSkill = { ...barn, skills: { 'moment-fran-framtiden': { momentId: 'moment-fran-framtiden', mastery: 'mastered', rating: 500 } as never } }
+    expect(() => analysisSnapshot({ schemaVersion: 2, children: [medSkill], rewards: [], chatLog: [] }, new Date('2026-12-19T20:00:00Z'))).not.toThrow()
+    expect(() => weakMoments(medSkill)).not.toThrow()
+  })
+})
