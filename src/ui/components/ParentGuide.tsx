@@ -83,7 +83,7 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         action={<button className="btn btn-primary" onClick={() => onGo('barn')}>Till Barn & tid →</button>}
       >
         Ange förnamn, födelseår och årskurs för varje barn. Årskursen avgör var barnet börjar och hur långa
-        passen är. Namnet stannar på enheten.
+        passen är. Namnet stannar på enheten. Där väljer du också barnets hjältefigur bland appens målade figurer.
       </Step>
 
       <Step n={3} title="Låt barnet göra ”Vi lär känna varandra”" done={children.some((c) => c.diagnosis.done)}>
@@ -123,7 +123,11 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         <p style={body}>
           AI-chatten ”Mattekompisen Pi” är avstängd tills du lägger in en egen AI-nyckel under Barn & tid.
           Allt annat — uppgifter, förklaringar, filmer, uppläsning och rapporter — fungerar utan nyckel och
-          utan kostnad.
+          utan kostnad. Steg för steg för nyckeln står vid AI-chatten under Barn & tid.
+          <br /><br />
+          Flera enheter? Familjesynken under Säkerhet låter barnen fortsätta på en annan platta. Den kräver en egen
+          liten tjänst hos Cloudflare; stegen står där. Under Säkerhet kan du också bjuda in en annan familj —
+          de får en helt egen familj på sin egen enhet.
         </p>
       </div>
 
