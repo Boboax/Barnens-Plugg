@@ -35,6 +35,8 @@ export interface DayStats {
   date: string
   activeMinutes: number
   idleMinutes: number
+  /** Skärmen rördes, men ingen uppgift besvarades (räknas inte som träningstid). */
+  stallMinutes: number
   campMinutes: number
   /** Alla svar, även diagnos och blixt. */
   answers: number
@@ -73,6 +75,7 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
   const guesses = trained.filter((a) => !a.correct && a.elapsedMs < GUESS_MS).length
   const activeMinutes = minutes(profile.usageSeconds[date])
   const idleMinutes = minutes(profile.idleSeconds?.[date])
+  const stallMinutes = minutes(profile.stallSeconds?.[date])
   const campMinutes = minutes(profile.campSeconds?.[date])
   const med = median(trained.map((a) => a.elapsedMs))
 
@@ -104,6 +107,9 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
   }
   if (idleMinutes >= 3 && idleMinutes / (activeMinutes + idleMinutes) >= 0.25) {
     signals.push({ tone: 'obs', text: `${idleMinutes} min pauser då appen låg framme utan att någon rörde skärmen (räknas inte som träningstid).` })
+  }
+  if (stallMinutes >= 3) {
+    signals.push({ tone: 'obs', text: `${stallMinutes} min då skärmen rördes men ingen uppgift besvarades på över tre minuter (räknas inte som träningstid). Kan vara en uppgift barnet fastnade på — eller att tiden satts av.` })
   }
   if (activeMinutes >= 6 && perMinute !== null && perMinute < 0.6) {
     signals.push({ tone: 'obs', text: `Lågt tempo: ${perMinute.toFixed(1).replace('.', ',')} uppgifter per aktiv minut. Kan vara långa funderingar — eller att tiden gick åt till annat.` })
@@ -148,7 +154,7 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
   }
 
   return {
-    date, activeMinutes, idleMinutes, campMinutes,
+    date, activeMinutes, idleMinutes, stallMinutes, campMinutes,
     answers: day.length, trained: trained.length, correct, accuracy, guesses,
     medianSeconds: med === null ? null : Math.round(med / 100) / 10,
     perMinute,
@@ -175,6 +181,10 @@ export function periodSummary(name: string, stats: DayStats[]): string[] {
   const mixed = worked.filter((d) => d.verdict === 'blandat').length
   if (flagged === 0 && mixed === 0) notes.push('Inga tecken på att tiden suttits av: inga dagar med många gissningar eller långa pauser.')
   else notes.push(`Fokus: ${focus} ${focus === 1 ? 'dag' : 'dagar'} koncentrerat, ${mixed} med någon varningssignal, ${flagged} med flera. Titta på de markerade dagarna nedan och prata gärna om dem.`)
+  // Flera träningsdagar i rad utan arbete en del av tiden: säg det rakt ut.
+  let stallRun = 0
+  for (const d of worked) { if (d.stallMinutes >= 3) stallRun++; else break }
+  if (stallRun >= 2) notes.push(`De ${stallRun} senaste träningsdagarna har en del av tiden gått utan att uppgifter besvarats. Tiden räknas då inte, och Kvällslägret öppnar inte utan dagens uppgifter — prata gärna med ${name} om vad som känns svårt eller tråkigt.`)
   const totalIdle = worked.reduce((s, d) => s + d.idleMinutes, 0)
   if (totalIdle >= 10) notes.push(`Sammanlagt ${totalIdle} min pauser under perioden (appen framme men orörd) — de räknas inte av från dagens tid.`)
   const guesses = worked.reduce((s, d) => s + d.guesses, 0)

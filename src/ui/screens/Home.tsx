@@ -1,3 +1,4 @@
+import { dayWorkCount, dayWorkGoal } from '../../engine/daywork'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Moment, SkillState, World } from '../../domain/types'
 import { MOMENTS, momentsInWorld, momentById } from '../../domain/curriculum'
@@ -229,6 +230,8 @@ function HomeInner({ child }: { child: ChildProfile }) {
     .filter((s) => !isDistantYear(momentById(s.momentId).year, child.schoolYear)).length
   const secondsLeft = store.secondsLeftToday(child)
   const minutesLeft = Math.ceil(secondsLeft / 60)
+  const workMade = dayWorkCount(child, new Date())
+  const workGoal = dayWorkGoal(child)
 
   const rewards = store.household.rewards.filter((r) => r.childId === child.id && !r.redeemedAt)
   // Uppnådd belöning firas EN gång i helskärm — barnets största motivator ska
@@ -304,7 +307,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
       {campClosed && child.petProgress.pets[0] && (
         <CampClosedCard
           child={child}
-          afterTime={campClosed === 'closed-after'}
+          access={campClosed}
           onClose={() => setCampClosed(null)}
         />
       )}
@@ -899,6 +902,18 @@ function HomeInner({ child }: { child: ChildProfile }) {
           </div>
         )}
 
+        {/* Dagens uppgifter (engine/daywork.ts): lägret kräver gjort arbete,
+            inte bara minuter — och barnet ska kunna SE vad som gäller. Visas
+            först när lägret är upptäckt. Antal försök, aldrig antal rätt. */}
+        {child.petProgress.pets.length > 0 && (
+          <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 13.5, fontWeight: 800 }}>Uppgifter idag</span>
+            <span style={{ fontWeight: 900, color: 'var(--primary)', fontSize: 17 }}>
+              {workMade >= workGoal ? `${workMade} ✓` : `${workMade} av ${workGoal}`}
+            </span>
+          </div>
+        )}
+
         <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 13.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 7 }}><Icon name="timglas" size={18} /> Tid kvar idag</span>
           <span style={{ fontWeight: 900, color: minutesLeft <= 5 ? 'var(--coral)' : 'var(--primary)', fontSize: 17 }}>
@@ -1065,8 +1080,10 @@ function Row({ label, tag, tagColor }: { label: string; tag: string; tagColor: '
 /* Lägret är stängt (snabbtitten förbrukad före passet, eller dagens
    lägertid slut): vännen vinkar här på kartan i stället — en vänlig
    påminnelse om att passet kommer först, aldrig en låst dörr som skäller. */
-function CampClosedCard({ child, afterTime, onClose }: { child: ChildProfile; afterTime: boolean; onClose(): void }) {
+function CampClosedCard({ child, access, onClose }: { child: ChildProfile; access: CampAccess; onClose(): void }) {
   const pet = child.petProgress.pets[0]
+  const made = dayWorkCount(child, new Date())
+  const goal = dayWorkGoal(child)
   return (
     <div role="dialog" aria-label="Kvällslägret" onClick={onClose} style={{
       position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(20,16,24,.55)',
@@ -1081,9 +1098,14 @@ function CampClosedCard({ child, afterTime, onClose }: { child: ChildProfile; af
         </div>
         <h2 className="display" style={{ margin: '6px 0', fontSize: 26 }}>{pet.name} vinkar!</h2>
         <p style={{ margin: '0 0 14px', fontWeight: 700, lineHeight: 1.45 }}>
-          {afterTime
+          {access === 'closed-after'
             ? `${pet.name} vilar nu. Vi ses i lägret i morgon efter mattetiden!`
-            : `Träna klart dagens mattetid, så ses ni i lägret och kan leka i 15 minuter.`}
+            : access === 'closed-work'
+              // Aldrig skuld: bara vad som gäller, och att i morgon är en ny dag.
+              ? `I dag blev det ${made} av ${goal} uppgifter. Lägret öppnar när dagens uppgifter är gjorda — vi ses i morgon!`
+              : made >= goal
+                ? `Bra jobbat med dagens uppgifter! Träna klart dagens mattetid, så ses ni i lägret och kan leka i 15 minuter.`
+                : `Träna klart dagens mattetid och gör dagens uppgifter (${made} av ${goal}), så ses ni i lägret och kan leka i 15 minuter.`}
         </p>
         <button className="btn btn-primary" onClick={onClose}>Okej!</button>
       </div>

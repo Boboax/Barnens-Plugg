@@ -1,3 +1,4 @@
+import { grantEntry, working } from './workPulse'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { setMusicScene, pauseMusic, unlockAudio, installAudioLifecycle } from '../sound'
 import { Pi } from './components/Pi'
@@ -100,15 +101,23 @@ export function App() {
     // hushållet var femte sekund.
     let idle = 0
     const flushIdle = (): void => { if (idle > 0) { store.addIdle(idle); idle = 0 } }
+    // Tid då skärmen rörs men inget arbete görs (workPulse.ts): räknas inte
+    // som mattetid, bokförs för föräldern.
+    let stall = 0
+    const flushStall = (): void => { if (stall > 0) { store.addStall(stall); stall = 0 } }
+    grantEntry()
     const interval = window.setInterval(() => {
       const idleFor = Date.now() - lastActivity.current
       if (document.visibilityState === 'visible') {
-        if (idleFor < IDLE_GRACE_MS) store.addUsage(TICK_SECONDS)
+        if (idleFor < IDLE_GRACE_MS) {
+          if (working()) store.addUsage(TICK_SECONDS)
+          else if ((stall += TICK_SECONDS) >= IDLE_FLUSH_SECONDS) flushStall()
+        }
         else if ((idle += TICK_SECONDS) >= IDLE_FLUSH_SECONDS) flushIdle()
       }
       setPiSover(idleFor >= IDLE_SLEEP_MS)
     }, TICK_SECONDS * 1000)
-    return () => { window.clearInterval(interval); flushIdle() }
+    return () => { window.clearInterval(interval); flushIdle(); flushStall() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, activeChild?.id])
 

@@ -141,6 +141,14 @@ publikt för Pages på gratisplanen.
   AKTIVITETSBASERAD (pekning inom 90 s + synlig flik krävs för att ticka;
   Pi somnar efter 2,5 min) — försvaga aldrig det till ren klocktid, då
   öppnas "låt timern rinna ut"-kryphålet igen.
+- **Mattetiden kräver ARBETE, inte bara pekning** (dec 2026): `App.tsx`
+  räknar tid bara när `working()` i `ui/workPulse.ts` är sann — ett besvarat
+  svar ger tre minuter, en filmscen en minut. Ny träningsskärm eller nytt
+  sätt att svara: se till att `store.recordAnswer` (eller `grantWork`)
+  anropas, annars står klockan still för barnet. Ge aldrig arbetstid för
+  kladd, Lyssna eller knapptryck — då öppnas "sitta av tiden" igen. Lägret
+  kräver dessutom dagens uppgifter (`engine/daywork.ts`: ärliga försök,
+  aldrig antal rätt eller fart). Se PEDAGOGIK → Att sitta av tiden.
 - **Kvällslägret bor på barnet** (`child.petProgress`: mynt, vänner,
   föremål, mantlar) — aldrig på hushållet, så det följer synkens krockregel.
   Alla ändringar går via `engine/camp.ts` och `engine/pet-home.ts` (rena

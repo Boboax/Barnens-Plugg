@@ -166,8 +166,12 @@ describe('familjesynk: sammanslagning per barn', () => {
     const at = new Date(2026, 8, 9, 18)
     const camper = (id: string): ChildProfile => ({
       ...kid(id, '2026-09-09T10:00:00Z'),
-      // Dagens mattetid gjord — lägret är öppet.
+      // Dagens mattetid och dagens uppgifter gjorda — lägret är öppet.
       usageSeconds: { [at.toISOString().slice(0, 10)]: 20 * 60 },
+      answers: Array.from({ length: 8 }, (_, i) => ({
+        at: new Date(at.getTime() + i * 1000).toISOString(), momentId: 'm', taskRef: { generatorId: 'g', level: 1, seed: i },
+        correct: true, elapsedMs: 9000, context: 'ovning' as const,
+      })),
       petProgress: {
         ...emptyPetProgress(), coins: 100, lastPracticeDay: '2026-09-09',
         pets: [{ id: 'p', name: 'Mossa', species: 'woodland-frog', foundAt: 'x', foundInWorldId: 'talens-dal' }],

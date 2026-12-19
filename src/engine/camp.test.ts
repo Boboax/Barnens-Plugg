@@ -20,8 +20,11 @@ const fox: CampPet = { id: 'fox', name: 'Saffran', species: 'dune-fox', foundAt:
 
 const kid = (patch: Partial<ChildProfile['petProgress']> = {}, id = 'a'): ChildProfile => ({
   id, name: id.toUpperCase(), color: '#446633', birthYear: 2018, schoolYear: '2', createdAt: at.toISOString(),
-  skills: {}, answers: [], diagnosis: { done: true, passesDone: 1, passesTotal: 1, probes: [] },
-  // Dagens mattetid är gjord — lägret är öppet.
+  // Dagens mattetid OCH dagens uppgifter är gjorda — lägret är öppet.
+  skills: {}, answers: Array.from({ length: 8 }, (_, i) => ({
+    at: new Date(at.getTime() + i * 1000).toISOString(), momentId: 'm', taskRef: { generatorId: 'g', level: 1, seed: i },
+    correct: true, elapsedMs: 9000, context: 'ovning' as const,
+  })), diagnosis: { done: true, passesDone: 1, passesTotal: 1, probes: [] },
   dailyLimitMinutes: 20, usageSeconds: { [at.toISOString().slice(0, 10)]: 20 * 60 }, chatEnabled: false, streak: { days: 0, lastActiveDate: '' },
   seenWorlds: ['monsterskogen'],
   petProgress: { ...emptyPetProgress(), coins: 200, lastPracticeDay: today, pets: [frog], ...patch },

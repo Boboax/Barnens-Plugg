@@ -1,3 +1,4 @@
+import { grantWork, WORK_WATCH_S } from '../workPulse'
 import { useEffect, useMemo, useState } from 'react'
 import type { DifficultyLevel, Task } from '../../domain/types'
 import { momentById } from '../../domain/curriculum'
@@ -69,6 +70,10 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
 
   const [stage, setStage] = useState<Stage>(intro || lesson ? 'idea' : 'examples')
   const [step, setStep] = useState(0)
+  // Varje nytt exempel/steg i genomgången räknas som arbete en stund
+  // (workPulse.ts) — genomgången ska inte stoppa klockan, men kan inte stå
+  // och ticka heller.
+  useEffect(() => { grantWork(WORK_WATCH_S) }, [stage, step])
 
   // Kantfall: moment utan generator kan inte visas — hoppa över introt.
   useEffect(() => {

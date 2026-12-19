@@ -1,3 +1,4 @@
+import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MisconceptionTag, Task } from '../../domain/types'
 import { columnarLayout, type ColumnarCheck } from '../../engine/columnar'
@@ -226,6 +227,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       utpekade steget pekas nästa ut; fastnar det på samma steg visas facit. */
   const submitColumnar = (check: Exclude<ColumnarCheck, { status: 'ofullstandig' }>): void => {
     if (answered) return
+    grantWork(WORK_ANSWER_S) // varje rättad uppställning är arbete, även omförsöken
     if (check.status === 'ratt') {
       columnarRecorded.current = true
       return finish(true, check.given)

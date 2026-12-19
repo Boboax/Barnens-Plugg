@@ -1,5 +1,6 @@
+import { dayWorkCount, dayWorkGoal } from './daywork'
 import { describe, expect, it } from 'vitest'
-import type { ChildProfile } from '../domain/types'
+import type { AnswerRecord, ChildProfile } from '../domain/types'
 import { DAILY_PET_COINS, HOME_PEEK_SECONDS, HOME_VISIT_SECONDS, emptyPetProgress } from '../domain/pet-home'
 import {
   adoptPet, completePetPractice, friendsEarned, homeSecondsLeft, markPetGrowthSeen, nextFriendSpecies, petDay,
@@ -102,7 +103,16 @@ describe('Kvällslägret: dagsmynt och upptäckt', () => {
 })
 
 /** Hela dagens mattetid gjord — det är den som öppnar lägret (okt 2026). */
+/** Ärliga försök den dagen (rätt/fel spelar ingen roll — engine/daywork.ts). */
+const answersOn = (when: Date, n: number, elapsedMs = 9000, correct = true): AnswerRecord[] =>
+  Array.from({ length: n }, (_, i) => ({
+    at: new Date(when.getTime() + i * 1000).toISOString(), momentId: 'm', taskRef: { generatorId: 'g', level: 1, seed: i },
+    correct, elapsedMs, context: 'ovning' as const,
+  }))
+/** Dagens mattetid gjord — med dagens uppgifter, som lägret numera kräver. */
 const timeDone = (c: ChildProfile, when = at): ChildProfile =>
+  ({ ...timeOnly(c, when), answers: [...c.answers, ...answersOn(when, dayWorkGoal(c))] })
+const timeOnly = (c: ChildProfile, when = at): ChildProfile =>
   ({ ...c, usageSeconds: { ...c.usageSeconds, [when.toISOString().slice(0, 10)]: c.dailyLimitMinutes * 60 } })
 
 describe('Kvällslägret: lägertid', () => {
@@ -387,5 +397,29 @@ describe('Tidsmaskinen: se vännen som liten igen', () => {
     const more: ChildProfile = { ...small, skills: mastered(30) }
     expect(petStage(more, more.petProgress.pets[0])).toBe(4)
     expect(displayStage(more, more.petProgress.pets[0])).toBe(1)
+  })
+})
+
+describe('Kvällslägret: dagens uppgifter (dec 2026)', () => {
+  it('minuter utan uppgifter öppnar inte lägret', () => {
+    const c = timeOnly(withFrog())
+    expect(homeSecondsLeft(c, at)).toBe(0)
+    expect(campAccess(c, at)).toBe('closed-work')
+  })
+  it('ärliga försök räknas oavsett rätt eller fel — snabba gissningar räknas inte', () => {
+    const goal = dayWorkGoal(withFrog())
+    const wrongButHonest = { ...timeOnly(withFrog()), answers: answersOn(at, goal, 9000, false) }
+    expect(dayWorkCount(wrongButHonest, at)).toBe(goal)
+    expect(campAccess(wrongButHonest, at)).toBe('open')
+    const guessing = { ...timeOnly(withFrog()), answers: answersOn(at, goal * 3, 800, false) }
+    expect(dayWorkCount(guessing, at)).toBe(0)
+    expect(campAccess(guessing, at)).toBe('closed-work')
+  })
+  it('gårdagens uppgifter räknas inte i dag, och målet följer dagens tid', () => {
+    const c = { ...withFrog(), answers: answersOn(at, 30) }
+    expect(dayWorkCount(c, nextDay)).toBe(0)
+    expect(dayWorkGoal({ ...c, dailyLimitMinutes: 20 })).toBe(8)
+    expect(dayWorkGoal({ ...c, dailyLimitMinutes: 60 })).toBe(24)
+    expect(dayWorkGoal({ ...c, dailyLimitMinutes: 10 })).toBe(5)
   })
 })

@@ -368,6 +368,9 @@ export interface ChildProfile {
       pekning på 90 s (klockan stod still). Föräldrarapportens fokusmått —
       skiljer "satt av tiden" från "tränade". Optionellt = bakåtkompatibelt. */
   idleSeconds?: Record<string, number>
+  /** Tid utan arbete per dag: skärmen rördes men ingen uppgift besvarades
+      på över tre minuter (klockan stod still — ui/workPulse.ts). Optionellt. */
+  stallSeconds?: Record<string, number>
   /** Tid i Kvällslägret per dag (räknas inte som mattetid). Optionellt. */
   campSeconds?: Record<string, number>
 

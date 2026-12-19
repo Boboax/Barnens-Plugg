@@ -433,7 +433,7 @@ function CampGoodbye({ petName, beforePass, onLeave }: { petName?: string; befor
         <p className="camp-eyebrow">{beforePass ? 'Snabbtitten är slut' : 'Lägertiden är slut'}</p>
         <h2>{beforePass ? `${who} vinkar!` : 'Hej då för idag!'}</h2>
         <p>{beforePass
-          ? `Träna klart dagens mattetid, så ses ni i lägret och kan leka i 15 minuter.`
+          ? `Träna klart dagens mattetid och gör dagens uppgifter, så ses ni i lägret och kan leka i 15 minuter.`
           : `${who} ska vila nu. Vi ses i lägret i morgon efter mattetiden!`}</p>
         <div className="camp-growth__actions">
           <button className="btn btn-primary" onClick={onLeave}>Till kartan</button>
