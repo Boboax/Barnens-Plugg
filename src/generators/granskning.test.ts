@@ -211,4 +211,47 @@ describe('granskning av uppgifterna', () => {
       expect(olika, id).toBeGreaterThan(0)
     }
   })
+
+  /* Specialpedagogens granskning (dec 2026). */
+  it('klockan erbjuder timmen visaren just lämnat, med egen ledtråd', () => {
+    let halv = 0
+    for (const seed of seeds) {
+      const t = generateTask('gen.klockan-hel-halv', 5, seed)
+      const v = t.visual as { hours: number; minutes: number }
+      if (v.minutes !== 30 || t.answer.kind !== 'choice') continue
+      halv++
+      const names = ['tolv', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva']
+      const fel = t.answer.choices.find((c) => c.text === `halv ${names[v.hours % 12]}`)
+      expect(fel?.misconception, `${v.hours}:30`).toBe('klocka-timme')
+    }
+    expect(halv).toBeGreaterThan(0)
+  })
+
+  it('skriftlig multiplikation känner igen den glömda minnessiffran', () => {
+    for (const seed of seeds) {
+      const t = generateTask('gen.skriftlig-mult', 3, seed)
+      const m = /^(\d)(\d) × (\d)/.exec(t.prompt)
+      if (!m) continue
+      const [tio, en, b] = [Number(m[1]), Number(m[2]), Number(m[3])]
+      const utanMinne = tio * b * 10 + ((en * b) % 10)
+      if (utanMinne !== (tio * 10 + en) * b) expect(t.misconceptionMap?.[utanMinne]).toBe('glomd-minnessiffra')
+    }
+  })
+
+  it('subtraktion 0–20 räknar i talområdet 11–20 från mittnivån', () => {
+    for (const level of [4, 5, 6, 7] as const) for (const seed of seeds) {
+      const t = generateTask('gen.subtraktion-0-20', level, seed)
+      const m = /(\d+) − (\d+)/.exec(t.prompt)
+      if (m) expect(Number(m[1]), t.prompt).toBeGreaterThanOrEqual(11)
+    }
+  })
+
+  it('förklaringar kallar inte hundratal för tiotal, och ekvationer får inga negativa högerled', () => {
+    for (const level of [4, 5, 6, 7] as const) for (const seed of seeds) {
+      const t = generateTask('gen.add-sub-0-1000', level, seed)
+      const m = /^Tiotal för sig: (\d+)/.exec(t.explanation)
+      if (m) expect(Number(m[1]), t.explanation).toBeLessThan(100)
+      expect(generateTask('gen.enkla-ekvationer', level, seed).prompt).not.toMatch(/= -/)
+    }
+  })
 })

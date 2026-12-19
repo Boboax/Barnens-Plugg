@@ -154,7 +154,10 @@ export function migrate(data: Household): Household {
       // skills finns ju redan.
       .map((c) => ({
         ...c,
-        answers: (Array.isArray(c.answers) ? c.answers : []).filter((a) => a && typeof a === 'object' && typeof a.at === 'string'),
+        answers: (Array.isArray(c.answers) ? c.answers : []).filter((a) => a && typeof a === 'object' && typeof a.at === 'string' && a.taskRef && typeof a.taskRef === 'object'),
+        ...(c.blixt && typeof c.blixt === 'object'
+          ? { blixt: Object.fromEntries(Object.entries(c.blixt).filter(([, v]) => v && typeof v === 'object')) }
+          : {}),
         usageSeconds: c.usageSeconds && typeof c.usageSeconds === 'object' ? c.usageSeconds : {},
         diagnosis: c.diagnosis && typeof c.diagnosis === 'object' && Array.isArray(c.diagnosis.probes)
           ? c.diagnosis
@@ -184,8 +187,13 @@ export function migrate(data: Household): Household {
         usageSeconds: pruneDays(c.usageSeconds) ?? {},
         extraSeconds: pruneDays(c.extraSeconds),
       })),
-    rewards: Array.isArray(data.rewards) ? data.rewards : [],
-    chatLog: Array.isArray(data.chatLog) ? data.chatLog : [],
+    // Även POSTERNA kontrolleras: en kopia med "rewards": [null] gav vit
+    // skärm vid varje start, med föräldraläget bakom kraschen.
+    rewards: (Array.isArray(data.rewards) ? data.rewards : []).filter((r) =>
+      r && typeof r === 'object' && typeof r.id === 'string' && typeof r.childId === 'string'
+      && r.target && typeof r.target === 'object' && r.baseline && typeof r.baseline === 'object' && typeof r.createdAt === 'string'),
+    chatLog: (Array.isArray(data.chatLog) ? data.chatLog : []).filter((e) =>
+      e && typeof e === 'object' && typeof e.at === 'string' && typeof e.childId === 'string' && typeof e.text === 'string'),
   }
   if (base.schemaVersion === PROFILE_SCHEMA_VERSION) return base
   // Schema-migreringar kedjas här (v1→v2→v3 …).

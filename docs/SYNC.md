@@ -101,3 +101,8 @@ familjen bara när föräldern själv skickar en fil (princip 6).
 - **Inläst kopia och borttagna barn** (`reviveRemoved`): ett barn som
   tagits bort får ett nytt id när det läses in från en kopia — annars tog
   synken bort det igen.
+- **Förälderns ingrepp följer med** (`parentEdit`): "träna om" och "backa
+  årskurs" stämplas och spelas upp på barnets nyaste version i `carryOver`,
+  så att ingreppet inte försvinner för att barnet räknade på en annan platta.
+- **Framtidsdaterade svar vinner inte** (`lastAnswerAt`): en platta med
+  framflyttat datum kan inte skriva över verkliga, senare pass.

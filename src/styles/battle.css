@@ -200,6 +200,9 @@
   .battle-solo-layout .battle-side-panel { flex-wrap: nowrap; }
   .battle-solo-layout .battle-side-panel > .battle-note { display: none; }
   .battle-solo-layout .battle-side-panel > .card { flex: 1 1 0; min-width: 0; }
+  /* Figur och stjärnrad får inte tryckas ihop över varandra. */
+  .battle-solo-layout .battle-side-panel > div:not(.card) { flex-shrink: 0; }
+  .battle-solo-layout .battle-side-panel > .battle-shields { max-width: 170px !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

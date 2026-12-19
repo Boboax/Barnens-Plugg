@@ -351,10 +351,11 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
               : <span className={flash === 'hit' ? 'shake-hard' : flash === 'miss' ? 'pop-big' : 'float-soft'} style={{ display: 'inline-block', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,.45))' }}><Icon name="kristall" size={92} /></span>}
         </div>
         {/* Framsteg: stjärnor för kollen, sköldar för boss/diamant. */}
-        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 200 }}>
+        {/* Egen mörk platta: tomma stjärnor/sköldar är grå och försvann mot ljus himmel. */}
+        <div className="battle-shields" style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 200, background: 'rgba(22, 17, 28, .62)', padding: '6px 10px', borderRadius: 14 }}>
           {Array.from({ length: needed }).map((_, i) => (
             <Icon key={i} name={friendly ? 'stjarna' : 'skold'} size={22}
-              style={{ opacity: friendly ? (i < filled ? 1 : 0.28) : (i < needed - filled ? 1 : 0.25), filter: (friendly ? i < filled : i < needed - filled) ? undefined : 'grayscale(1)', transition: 'opacity .3s, filter .3s' }} />
+              style={{ opacity: friendly ? (i < filled ? 1 : 0.5) : (i < needed - filled ? 1 : 0.45), filter: (friendly ? i < filled : i < needed - filled) ? undefined : 'grayscale(1)', transition: 'opacity .3s, filter .3s' }} />
           ))}
         </div>
         <div className="battle-note" style={{ maxWidth: 220, borderRadius: 12 }}>

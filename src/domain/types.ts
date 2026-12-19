@@ -108,6 +108,7 @@ export type MisconceptionTag =
   | 'storleksordning' // överslag i fel storleksordning (130 där det ska vara 1 300)
   | 'halvvags' // stannar efter första steget (summan utan att dela, glömt sista ledet)
   | 'area-omkrets' // blandar ihop area (ytan) och omkrets (vägen runt)
+  | 'klocka-timme' // läser timmen visaren lämnat: "halv nio" när klockan är halv tio
   | 'jamfor-storlek' // jämför stora tal på första siffran i stället för antal siffror
   | 'okand' // fritextsvar som inte matchar känd feltyp
 
@@ -383,6 +384,10 @@ export interface ChildProfile {
       när den andra plattan har nyare svar — en sänkt tidsgräns eller en
       avstängd chatt får aldrig försvinna för att barnet räknat vidare. */
   settingsUpdatedAt?: string
+  /** Förälderns senaste ingrepp i framstegen ("träna om", "backa årskurs").
+      Följer med i synken och spelas upp på den vinnande versionen, så att
+      ingreppet inte försvinner för att barnet räknade på en annan platta. */
+  parentEdit?: { at: string; kind: 'retrain'; momentIds: string[] } | { at: string; kind: 'back'; year: SchoolYear }
 
   streak: { days: number; lastActiveDate: string; freezes?: number }
   /** Högsta streak-milstolpe (3/7/14/30 …) som redan firats — så firandet

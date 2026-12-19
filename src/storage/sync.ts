@@ -3,6 +3,7 @@ import { PROFILE_SCHEMA_VERSION } from '../domain/types'
 import { migrate } from './db'
 import { grantedYears, recomputeAvailability } from '../engine/progress'
 import { blixtBlockedMoments } from '../engine/blixt'
+import { backToYear, retrainMoments } from '../engine/retrain'
 
 /* ============================================================
    Familjesynk via förälderns EGEN Cloudflare Worker.
@@ -67,8 +68,19 @@ export function keepDeviceSecrets(device: Household, incoming: Household): House
 const childStamp = (c: ChildProfile): string =>
   c.updatedAt ?? c.answers[c.answers.length - 1]?.at ?? c.createdAt
 
-/** Senaste SVARET — det som faktiskt är framsteg. */
-const lastAnswerAt = (c: ChildProfile): string => c.answers?.[c.answers.length - 1]?.at ?? ''
+/** Senaste SVARET — det som faktiskt är framsteg. Svar daterade i
+    FRAMTIDEN räknas inte: en platta med framflyttat datum (eller fel
+    klocka) vann annars över verkliga, senare pass från andra plattor ända
+    tills det riktiga datumet hunnit ikapp. En timmes marginal för klockor
+    som går lite olika. */
+const lastAnswerAt = (c: ChildProfile): string => {
+  const limit = new Date(Date.now() + 3_600_000).toISOString()
+  for (let i = (c.answers?.length ?? 0) - 1; i >= 0; i--) {
+    const at = c.answers[i]?.at
+    if (typeof at === 'string' && at <= limit) return at
+  }
+  return ''
+}
 
 /**
  * Är `a` en nyare version av barnet än `b`? Senaste svaret avgör först,
@@ -143,6 +155,15 @@ function carryOver(winner: ChildProfile, other: ChildProfile): ChildProfile {
     if (other.schoolYear !== winner.schoolYear) {
       next = { ...next, skills: recomputeAvailability(next.skills, grantedYears(next), blixtBlockedMoments(next)) }
     }
+  }
+  // Förälderns ingrepp i framstegen spelas upp på vinnaren om den inte
+  // redan sett det: "träna om" på förälderns platta försvann annars tyst
+  // när barnet samtidigt räknade på en annan.
+  const edit = other.parentEdit
+  if (edit && edit.at > (next.parentEdit?.at ?? '')) {
+    const day = edit.at.slice(0, 10)
+    const applied = edit.kind === 'retrain' ? retrainMoments(next, edit.momentIds, day) : backToYear(next, edit.year, day)
+    next = { ...applied, parentEdit: edit }
   }
   const usageSeconds = maxPerDay(next.usageSeconds, other.usageSeconds) ?? next.usageSeconds
   const extraSeconds = maxPerDay(next.extraSeconds, other.extraSeconds)

@@ -54,3 +54,18 @@ describe('okända moment från en nyare appversion', () => {
     expect(() => weakMoments(medSkill)).not.toThrow()
   })
 })
+
+describe('kunskapskollen', () => {
+  it('ställer inte samma fråga två gånger och har högst två tvåvalsfrågor', async () => {
+    const { composeCheckTasks } = await import('./session')
+    for (const moment of ['addition-0-10', 'dela-upp-tal', 'former-3d', 'matning-langd', 'stora-tal']) {
+      for (let i = 0; i < 30; i++) {
+        const tasks = composeCheckTasks(moment, 550)
+        const nycklar = tasks.map((t) => `${t.prompt}|${JSON.stringify(t.visual)}|${t.answer.kind === 'numeric' ? t.answer.value : t.answer.kind === 'choice' ? t.answer.choices.find((c) => c.correct)?.text : ''}`)
+        // Moment med mycket få varianter kan inte alltid fylla åtta olika — men nästan.
+        expect(new Set(nycklar).size, moment).toBeGreaterThanOrEqual(6)
+        expect(tasks.filter((t) => t.answer.kind === 'choice' && t.answer.choices.length === 2).length, moment).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+})

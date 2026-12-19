@@ -191,7 +191,8 @@ const sorteraTabeller = g('sortera-tabeller', (level, seed, rng) => {
   const id = 'gen.sortera-tabeller'
   const n = level <= 3 ? rng.int(2, 3) : 4
   // Piktogramrader ≤ 8 på de lägsta nivåerna (räknebart med finger).
-  const maxVal = level <= 3 ? 6 : 10
+  // Åk 1 räknar inom 0–20: fyra olika värden upp till 6 ger summan högst 18.
+  const maxVal = level <= 7 ? 6 : 10
   const saker = rng.shuffle(TABELL_SAKER).slice(0, n)
   const values = distinctValues(rng, n, maxVal)
   const cats = saker.map(([label, icon], i) => ({ label, icon, value: values[i] }))

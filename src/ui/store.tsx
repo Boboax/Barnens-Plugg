@@ -335,7 +335,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const due = household.rewards.filter((r) => {
       if (r.earnedAt) return false
       const child = household.children.find((c) => c.id === r.childId)
-      return child ? rewardProgress(r, child).earned : false
+      try { return child ? rewardProgress(r, child).earned : false } catch { return false }
     })
     if (due.length === 0) return
     const ids = new Set(due.map((r) => r.id))
@@ -748,8 +748,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     releasePet: (id, petId) => patchChild(id, (c) => releasePet(c, petId)),
-    retrainMoments: (id, momentIds) => patchChild(id, (c) => retrainMoments(c, momentIds, todayISO())),
-    backToYear: (id, year) => patchChild(id, (c) => backToYear(c, year, todayISO())),
+    // parentEdit: ingreppet följer med i synken (se carryOver i storage/sync).
+    retrainMoments: (id, momentIds) => patchChild(id, (c) => {
+      const next = retrainMoments(c, momentIds, todayISO())
+      return next === c ? c : { ...next, parentEdit: { at: nowISO(), kind: 'retrain', momentIds } }
+    }),
+    backToYear: (id, year) => patchChild(id, (c) => {
+      const next = backToYear(c, year, todayISO())
+      return next === c ? c : { ...next, parentEdit: { at: nowISO(), kind: 'back', year } }
+    }),
 
     redoDiagnosis: (id) => patchChild(id, (c) => {
       // Färska färdigheter så gammal placering rensas helt; profil/namn/

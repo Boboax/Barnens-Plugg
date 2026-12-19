@@ -132,7 +132,13 @@ function makeKlocka(momentId: string, minutePool: (level: DifficultyLevel, rng: 
       }
       const correct = klockText(h, m)
       // Distraktorer: klassiska avläsningsfel.
+      // Det vanligaste felet i svenskan: barnet läser timmen visaren just
+      // lämnat ("halv nio" när klockan är halv tio). Tider som räknar mot
+      // NÄSTA timme får därför alltid den distraktorn, med egen ledtråd.
+      const motNasta = m >= 25
+      const forraTimmen = motNasta ? klockText(((h + 10) % 12) + 1, m) : null
       const wrongs = [
+        ...(forraTimmen ? [forraTimmen] : []),
         klockText(h, (m + 30) % 60), // halv/hel förväxlat
         klockText((h + 1) % 12 || 12, m), // fel timme
         klockText(h, (60 - m) % 60), // "över" och "i" förväxlat
@@ -141,7 +147,7 @@ function makeKlocka(momentId: string, minutePool: (level: DifficultyLevel, rng: 
         generatorId: id, level, seed, rng,
         prompt: 'Vad är klockan?',
         correct,
-        distractors: [...new Set(wrongs)].slice(0, 3).map((w) => [w, null] as [string, null]),
+        distractors: [...new Set(wrongs)].slice(0, 3).map((w) => [w, w === forraTimmen ? 'klocka-timme' : null] as [string, 'klocka-timme' | null]),
         visual: { kind: 'klocka', hours: h, minutes: m },
         explanation: klockForklaring(h, m),
       })
@@ -310,7 +316,7 @@ const omkrets = g('omkrets', (level, seed, rng) => {
     unit: 'cm',
     visual: { kind: 'rektangel', w, h, unit: 'cm' },
     explanation: `Runt hela: ${w} + ${h} + ${w} + ${h} = ${2 * (w + h)} cm.`,
-    misconceptions: { [w * h]: 'fel-raknesatt', [w + h]: 'fel-raknesatt' },
+    misconceptions: { [w * h]: 'area-omkrets', [w + h]: 'halvvags' },
   })
 })
 

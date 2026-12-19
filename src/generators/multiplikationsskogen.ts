@@ -194,9 +194,14 @@ const skriftligMult = g('skriftlig-mult', (level, seed, rng) => {
   const b = level <= 6 ? rng.int(2, 9) : rng.int(3, 9)
   const value = a * b
   // Glömd minnessiffra: multiplicera siffervis utan minne.
+  // Varje delprodukt skrivs utan att minnet förs vidare — men den HÖGSTA
+  // platsens produkt skrivs ut hel (34 × 5: "15" och "0" → 150). Förr
+  // kortades även den av, så det verkliga felsvaret aldrig kändes igen.
   const ones = (a % 10) * b
   const tensDigit = Math.floor((a % 100) / 10) * b
-  const noCarry = Math.floor(a / 100) * b * 100 + (tensDigit % 10) * 10 + (ones % 10)
+  const noCarry = a >= 100
+    ? Math.floor(a / 100) * b * 100 + (tensDigit % 10) * 10 + (ones % 10)
+    : tensDigit * 10 + (ones % 10)
   // Stjärnnivå: samma räkning inbäddad i en text med ett tal som INTE ska
   // användas — barnet måste välja ut vad som hör till frågan.
   const somText = level >= 8 && rng.chance(0.5)

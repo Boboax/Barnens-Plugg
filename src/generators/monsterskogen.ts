@@ -220,7 +220,8 @@ const enklaEkvationer = g('enkla-ekvationer', (level, seed, rng) => {
   }
   const x = rng.int(5, lerpInt(level, 20, 60))
   const a = rng.int(3, lerpInt(level, 15, 40))
-  const plus = rng.chance(0.6)
+  // Minus bara när högerledet blir positivt — negativa tal är ingen förkunskap här.
+  const plus = rng.chance(0.6) || x <= a
   if (level >= 8) {
     // Stjärnnivå: tvåstegsekvation (försmak av åk 6).
     const k = rng.int(2, 5)
@@ -286,7 +287,7 @@ const ekvationerTvaSteg = g('ekvationer-tva-steg', (level, seed, rng) => {
     const c = plus ? a * x + b : a * x - b
     // a·x är mellanledet: barnet räknade ut ax men GLÖMDE dela med a → räknesätts-
     // fel. Det är svaret c (talet till höger) som är "likhetstecken = resultat".
-    const mis: Record<number, 'likhetstecken-resultat' | 'fel-raknesatt'> = { [a * x]: 'fel-raknesatt', [c]: 'likhetstecken-resultat' }
+    const mis: Record<number, 'likhetstecken-resultat' | 'fel-raknesatt' | 'halvvags'> = { [a * x]: 'halvvags', [c]: 'likhetstecken-resultat' }
     const added = plus ? (c + b) / a : (c - b) / a // om barnet gjorde motsatt räknesätt
     if (Number.isInteger(added) && added !== x) mis[added] = 'fel-raknesatt'
     return numericTask({

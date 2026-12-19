@@ -351,7 +351,7 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
     if (aOnes + bOnes === 10) {
       // Entalen är tiokamrater — "sedan 0 till" förklarade ingenting.
       if (aTens === 0 && bTens === 0) return `${a} och ${b} är tiokamrater: tillsammans blir de precis 10.`
-      return `Entalen ${aOnes} och ${bOnes} är tiokamrater och blir 10. Tiotalen: ${aTens} + ${bTens} = ${aTens + bTens}. Tillsammans ${aTens + bTens} + 10 = ${value}.`
+      return `Entalen ${aOnes} och ${bOnes} är tiokamrater och blir 10. ${a >= 100 || b >= 100 ? 'Hundratalen och tiotalen' : 'Tiotalen'}: ${aTens} + ${bTens} = ${aTens + bTens}. Tillsammans ${aTens + bTens} + 10 = ${value}.`
     }
     if (aOnes + bOnes > 10) {
       // Samma väg som tallinjen under förklaringen ritar: från första talet
@@ -360,7 +360,7 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
       return `Gå via tian: ${a} + ${up} = ${a + up}, sedan ${b - up} till = ${value}.`
     }
     if (a >= 10 && bTens > 0) {
-      return `Tiotal för sig: ${aTens} + ${bTens} = ${aTens + bTens}. Ental för sig: ${aOnes} + ${bOnes} = ${aOnes + bOnes}. Tillsammans ${value}.`
+      return `${a >= 100 || b >= 100 ? 'Hundratal och tiotal' : 'Tiotal'} för sig: ${aTens} + ${bTens} = ${aTens + bTens}. Ental för sig: ${aOnes} + ${bOnes} = ${aOnes + bOnes}. Tillsammans ${value}.`
     }
     // Lektionen lär ut "börja med det största talet" — förklaringen gör likadant.
     const big = Math.max(a, b)
@@ -381,7 +381,7 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
     return `Entalen räcker inte — gå via tian. ${first}Sedan ner till tian: ${x} − ${down} = ${x - down}, sedan ${bOnes - down} till: ${x - down} − ${bOnes - down} = ${value}.`
   }
   if (a >= 10 && bTens > 0) {
-    return `Tiotal för sig: ${a - (a % 10)} − ${bTens} = ${a - (a % 10) - bTens}. Ental för sig: ${a % 10} − ${bOnes} = ${(a % 10) - bOnes}. Tillsammans ${value}.`
+    return `${a >= 100 ? 'Hundratal och tiotal' : 'Tiotal'} för sig: ${a - (a % 10)} − ${bTens} = ${a - (a % 10) - bTens}. Ental för sig: ${a % 10} − ${bOnes} = ${(a % 10) - bOnes}. Tillsammans ${value}.`
   }
   return `Räkna bakåt från ${a}: ${b} steg blir ${value}.`
 }
@@ -397,14 +397,21 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
       const isAdd = cfg.op === 'add' ? true : cfg.op === 'sub' ? false : rng.chance(0.5)
 
       // Dra termer tills övergångskravet uppfylls.
+      // Från momentets mittnivå ska talen ligga I momentets talområde: förr
+      // drogs termerna från 1–2 och uppåt, och med kravet "ingen övergång"
+      // blev tre av fyra uppgifter i "Subtraktion 0–20" ensiffriga (9 − 9,
+      // 5 − 3) — kunskapskollen mätte 0–10. Likadant i 0–1000 ("4 − 3").
+      const teen = max >= 12 && max <= 20 && level >= 4
+      const lowA = teen ? 11 : max >= 100 ? Math.round(max / 5) : 2
+      const lowB = max >= 100 ? Math.round(max / 20) : 1
       let a = 0, b = 0
       for (let i = 0; i < 60; i++) {
         if (isAdd) {
-          a = rng.int(Math.min(2, max), max)
-          b = rng.int(1, Math.max(1, max - a))
+          a = rng.int(Math.min(teen ? 10 : lowA, max), teen || max >= 100 ? max - lowB : max)
+          b = rng.int(Math.min(lowB, Math.max(1, max - a)), Math.max(1, max - a))
         } else {
-          a = rng.int(2, max)
-          b = rng.int(1, a)
+          a = rng.int(Math.min(lowA, max), max)
+          b = rng.int(Math.min(lowB, a), a)
         }
         if (cfg.carry === undefined) break
         const crosses = isAdd ? (a % 10) + (b % 10) >= 10 : a % 10 < b % 10

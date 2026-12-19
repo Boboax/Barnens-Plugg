@@ -1494,6 +1494,12 @@ function SyncCard() {
         style={inputStyle} type="password" placeholder="Familjekod"
         value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off"
       />
+      {secret.trim().length > 0 && secret.trim().length < 12 && (
+        <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#B4552E' }}>
+          Familjekoden är kort. Den är det enda som skyddar barnens data i molnet — välj gärna minst 12 tecken
+          (ändras i Cloudflare-panelen, SYNC_SECRET, och sedan här på varje platta).
+        </p>
+      )}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button
           className="btn btn-primary"

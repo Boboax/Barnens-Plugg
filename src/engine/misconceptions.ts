@@ -66,6 +66,10 @@ export const MISCONCEPTIONS: Record<MisconceptionTag, MisconceptionInfo> = {
     childHint: 'Du är på god väg! Läs frågan en gång till — finns det ett steg kvar att göra?',
     parentNote: 'Stannar efter första steget (t.ex. lägger ihop talen men glömmer att dela i medelvärdet). Be barnet säga med egna ord vad frågan gäller innan svaret skrivs.',
   },
+  'klocka-timme': {
+    childHint: 'Titta på den korta visaren — vilken timme är den på väg MOT? Halv och "i" räknar mot nästa timme.',
+    parentNote: 'Läser timmen visaren just lämnat ("halv nio" när klockan är halv tio). Säg tiden högt i vardagen: "halv tio — halvvägs till tio".',
+  },
   'jamfor-storlek': {
     childHint: 'Räkna siffrorna först — talet med flest siffror är störst. Lika många? Jämför från vänster.',
     parentNote: 'Jämför stora tal på första siffran (tror att 839 är större än 4 378). Skriv talen under varandra, högerställda, så syns antalet siffror.',
@@ -83,7 +87,7 @@ export const MISCONCEPTIONS: Record<MisconceptionTag, MisconceptionInfo> = {
     parentNote: 'Lägger till i stället för att multiplicera när något växer i samma takt (3 bullar 39 kr, 9 bullar?). Rita en tabell och fråga "hur många gånger fler?".',
   },
   'adderar-namnare': {
-    childHint: 'Nämnaren säger hur stora bitarna är — den ändras inte. Lägg bara ihop hur MÅNGA bitar det är.',
+    childHint: 'Nämnaren säger hur stora bitarna är — den ändras inte. Räkna bara med hur MÅNGA bitar det är.',
     parentNote: 'Lägger ihop både täljare och nämnare (3/8 + 4/8 blir 7/16). Visa med en pizza i åttondelar: tre bitar och fyra bitar är sju bitar — fortfarande åttondelar.',
   },
   'kommafel': {
