@@ -5,6 +5,10 @@
    PIN-rutan och extratiden på "tiden är slut" tog emot hur många försök
    som helst — en tioåring kunde prova födelseår och 1234 i lugn och ro.
 
+   UR BRUK (dec 2026): föräldern ville inte ha någon väntetid på PIN-rutan,
+   så store.tsx anropar inte längre spärren. Modulen står kvar om beslutet
+   ändras.
+
    Fem fel i rad → rutan vilar i fem minuter. Rätt kod nollställer.
    Läget bor i localStorage på enheten: det ska varken exporteras eller
    synkas, och det ska överleva att appen laddas om (annars räcker det att

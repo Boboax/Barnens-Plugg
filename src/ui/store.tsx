@@ -16,7 +16,6 @@ import { emptyPetProgress } from '../domain/pet-home'
 import { emptyHousehold, loadHousehold, requestPersistentStorage, saveHousehold } from '../storage/db'
 import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, remoteLacks, reviveRemoved, syncRound, type SyncConfig } from '../storage/sync'
 import { hashPin, verifyPin } from '../storage/pin'
-import { loadPinThrottle, pinLockedMs, pinRegisterWrong, savePinThrottle } from '../storage/pinThrottle'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
 import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
 import { changeCamp, type CampAction } from '../engine/camp'
@@ -374,19 +373,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }))
   }
 
-  // PIN-kontroll med gissningsspärr (storage/pinThrottle.ts): fem fel i rad
-  // → vila. Under vilan prövas koden inte alls, så ingen gissning "går igenom".
+  // PIN-kontroll UTAN väntetid. Gissningsspärren (storage/pinThrottle.ts,
+  // fem fel → fem minuters vila) togs ur bruk på förälderns begäran dec 2026.
+  // Återställningens egen spärr (pinReset.ts) står kvar.
   const checkPin = async (pin: string): Promise<boolean> => {
     if (!household.parentPinHash) return false
-    const state = loadPinThrottle()
-    if (pinLockedMs(state, Date.now()) > 0) return false
-    const ok = await verifyPin(pin, household.parentPinHash)
-    // Läs läget IGEN efter väntan: många försök i samma ögonblick räknades
-    // annars alla från samma gamla läge — som ett enda fel.
-    const now = loadPinThrottle()
-    if (pinLockedMs(now, Date.now()) > 0) return false
-    savePinThrottle(ok ? { wrong: 0 } : pinRegisterWrong(now, Date.now()))
-    return ok
+    return verifyPin(pin, household.parentPinHash)
   }
 
   // "Inget nytt startas efter noll" (App.tsx, GRACE_SCREENS): pass och
@@ -849,7 +841,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     verifyParentPin: (pin) => checkPin(pin),
-    pinLockedMinutes: () => Math.ceil(pinLockedMs(loadPinThrottle(), Date.now()) / 60_000),
+    pinLockedMinutes: () => 0,
 
     tryUnlockParent: async (pin) => {
       const ok = await checkPin(pin)

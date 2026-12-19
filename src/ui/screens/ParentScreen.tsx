@@ -7,7 +7,7 @@ import { LESSONS, sceneSpoken } from '../../domain/lessons'
 import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
-import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
+import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, cloudTtsConfigured, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
 import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
 import {
   currentResetState, hashRecoveryAnswer, isLocked, loadResetState, registerWrong, resetResponseFor, saveResetState,
@@ -508,6 +508,7 @@ function DuplicateProfiles({ children }: { children: ChildProfile[] }) {
 function VoicePicker() {
   const [voices, setVoices] = useState(swedishVoices())
   const [selected, setSelected] = useState(preferredVoiceURI() ?? '')
+  const [cloudOn, setCloudOn] = useState(cloudVoiceEnabled())
 
   // Röstlistan kan ladda asynkront — och Safari lämnar den TOM tills
   // något faktiskt talat. Väck den och håll utkik så länge fliken visas.
@@ -542,6 +543,23 @@ function VoicePicker() {
         Inställningar → Tillgänglighet → Talat innehåll → Röster → Svenska, och starta om appen.
         Röstvalet sparas per enhet.
       </p>
+      {cloudTtsConfigured() && (
+        <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, lineHeight: 1.45, color: '#35302E' }}>
+          <input
+            type="checkbox"
+            checked={cloudOn}
+            onChange={(e) => { setCloudVoiceEnabled(e.target.checked); setCloudOn(e.target.checked) }}
+            style={{ width: 22, height: 22, marginTop: 1, flexShrink: 0 }}
+          />
+          <span>
+            Använd Googles röst (Pi:s molnröst).
+            <span style={{ display: 'block', fontWeight: 600, color: '#5E6070' }}>
+              När den är på skickas texten i uppgifterna till Google för uppläsning — i textuppgifter kan barnens
+              förnamn stå med. Av: Pi läser med iPadens egen röst och ingen text lämnar enheten.
+            </span>
+          </span>
+        </label>
+      )}
       {/* Väljaren visas alltid när något finns att välja — molnrösten får
           aldrig gömmas bara för att de lokala rösterna inte laddat än. */}
       {(voices.length > 0 || cloudTtsAvailable()) && (
@@ -1536,7 +1554,7 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
           All data bor lokalt på enheten. Undantag: när AI-chatten Pi är PÅ skickas barnets förnamn, ålder,
           uppgiftstexten, det barnet skriver och eventuella kladdbilder till den valda AI-leverantören — inget annat,
           och aldrig framsteg, tider eller belöningar. Finns en Gemini-nyckel inlagd används dessutom Googles röst
-          för uppläsningen, för alla barn: då skickas texten i varje uppgift som visas dit (rösten förbereds innan
+          för uppläsningen, för alla barn (kan stängas av under Uppläsningsröst): då skickas texten i varje uppgift som visas dit (rösten förbereds innan
           barnet trycker på Lyssna), och i textuppgifter kan barnens förnamn stå med. Och om familjesynk är PÅ speglas speldatat till din
           egen synktjänst hos Cloudflare (din lagring, din kod — se Säkerhet ovan).
         </p>
