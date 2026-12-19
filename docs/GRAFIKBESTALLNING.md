@@ -1508,6 +1508,23 @@ Gåvorna från världarna visas i dag som emoji. En målad bild per gåva,
 | `gift-samband-spokboll.png` | A pale, slightly translucent white ball with a faint friendly smile. |
 | `gift-samband-spoklykta.png` | A slim silver lantern with a soft bluish-white flame. |
 
+### G. Ett bredare läger att rulla i (1 bild)
+
+Lägret är i dag EN målad bild (3:2) och allt barnet köper ska få plats på
+den. Platserna är omlagda så att inget täcker varandra (dec 2026), men ytan
+är full: tolv platser, inga fler ryms. Med en dubbelt så bred bild kan
+barnet dra lägret i sidled och få en ny halva att inreda (fler sovplatser,
+lekplats, plats för leksakerna i avsnitt A). Appen byggs om för rullning
+först när bilden finns.
+
+Bifoga nuvarande lägerbild som exakt förlaga för vänstra halvan:
+https://boboax.github.io/Barnens-Plugg/art/camp/evening-camp.webp
+
+#### `evening-camp-wide.png` — 3072×1024
+```
+Extend the attached camp painting to the right into one seamless panorama, 3072×1024. The LEFT half (the first 1536 pixels) must be the attached picture unchanged: same tent, campfire, lake, chest, lanterns, same style and lighting. The RIGHT half continues the same clearing: the grass opens into a second, quieter glade by the lake shore with a small wooden jetty in the background, a fallen mossy tree along the back, and one more lantern post at the far right edge. Keep a wide area of open, evenly lit grass in the lower two thirds of the right half — empty, with nothing on it — because objects will be placed there. Same evening sky continuing to the right, same warm campfire light fading with distance and cool moonlight taking over. No characters, no animals, no text, no frame, no visible seam between the halves.
+```
+
 ### Fler hjältefigurer
 
 Beställs inte här: en ny hjälte behöver helfigur, porträtt och stridsposer

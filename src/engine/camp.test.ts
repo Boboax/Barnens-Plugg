@@ -282,3 +282,31 @@ describe('Kvällslägret: längsta tittut och ljusplatser (dec 2026)', () => {
     expect(CAMP_POINTS.filter((p) => p.kind === 'light').length).toBeGreaterThanOrEqual(lights)
   })
 })
+
+describe('lägrets platser', () => {
+  // Rutan en sak tar på marken: bredden i procent, höjden uppskattad till
+  // 0,9 × bredden (scenen är 3:2, sakerna ungefär 5:3), förankrad som i
+  // camp.css (85 % ovanför punkten). Ljusen hänger och räknas inte.
+  const box = (p: (typeof CAMP_POINTS)[number]) => {
+    const h = p.width * 0.9
+    return { x0: p.x - p.width / 2, x1: p.x + p.width / 2, y0: p.y - h * 0.85, y1: p.y + h * 0.15 }
+  }
+  it('inga två saker på marken täcker varandra', () => {
+    const ground = CAMP_POINTS.filter((p) => p.kind !== 'light')
+    for (const a of ground) for (const b of ground) {
+      if (a.id >= b.id) continue
+      const A = box(a), B = box(b)
+      const w = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0)
+      const h = Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0)
+      expect(w > 1.5 && h > 1.5, `${a.id} och ${b.id} överlappar`).toBe(false)
+    }
+  })
+  it('ingen sak står under hjälten', () => {
+    // Hjälten: 55–66 % i sidled, fötterna vid 72 % (camp.css .camp-player).
+    for (const p of CAMP_POINTS.filter((q) => q.kind !== 'light')) {
+      const B = box(p)
+      const w = Math.min(B.x1, 66) - Math.max(B.x0, 55)
+      expect(w > 1.5 && B.y0 < 70, `${p.id} står under hjälten`).toBe(false)
+    }
+  })
+})

@@ -172,7 +172,7 @@ export function CampView(props: Props) {
           const joins = !!target && !pet.care?.resting && (act!.kind === 'rug' || act!.petId === pet.id)
           // På mattan sitter vännerna i rad; vid lekstocken står vännen intill.
           const point = !joins || !target ? home
-            : act!.kind === 'rug' ? { x: target.x + (i - (Math.min(pets.length, 4) - 1) / 2) * 9, y: target.y + 2 }
+            : act!.kind === 'rug' ? { x: target.x + (i - (Math.min(pets.length, 4) - 1) / 2) * 8, y: target.y + 2 }
               : { x: target.x - 7, y: target.y + 4 }
           return (
             <button
