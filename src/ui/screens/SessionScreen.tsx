@@ -396,8 +396,8 @@ export function SessionScreen() {
           : `Träna ${trainedMoment.title} lite till, så visar du snart Pi vad du kan!`
       } else {
         nextStep = isFK
-          ? 'Bra jobbat! 🌟'
-          : 'Bra jobbat! Tryck på en nod på kartan när du vill visa Pi vad du kan.'
+          ? (strong ? 'Bra jobbat! 🌟' : 'Bra kämpat! 💪')
+          : `${strong ? 'Bra jobbat' : 'Bra kämpat'}! Tryck på en nod på kartan när du vill visa Pi vad du kan.`
       }
     } else {
       nextStep = isFK
@@ -520,7 +520,7 @@ export function SessionScreen() {
           boxShadow: '0 4px 14px rgba(0,0,0,.35)',
         }}>
           <Pi mood="glad" size={34} />
-          <span>Vi tar en lite lugnare — du bestämmer takten! 💛</span>
+          <span>Vi tar det lite lugnare — du bestämmer takten! 💛</span>
         </div>
       )}
 

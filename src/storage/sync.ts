@@ -1,4 +1,5 @@
 import type { ChatLogEntry, ChildProfile, Household, Reward } from '../domain/types'
+import { PROFILE_SCHEMA_VERSION } from '../domain/types'
 import { migrate } from './db'
 import { grantedYears, recomputeAvailability } from '../engine/progress'
 import { blixtBlockedMoments } from '../engine/blixt'
@@ -207,6 +208,37 @@ export function mergeHouseholds(local: Household, remote: Household | null): Hou
   }
 }
 
+/**
+ * Saknar molnet något som den här plattan har? Två plattor som synkar i
+ * samma ögonblick kan skriva över varandra (hämta–slå ihop–ladda upp är
+ * inte odelbart), och den som laddade upp först märkte det förr aldrig.
+ * Används för en kontrollhämtning strax efter varje uppladdning.
+ */
+export function remoteLacks(local: Household, remote: Household | null): boolean {
+  if (!remote) return true
+  return mergeHouseholds(remote, stripDeviceSecrets(local)) !== remote
+}
+
+/**
+ * Inläst kopia: ett barn som tagits bort (och därför står i
+ * removedChildIds på plattor och i molnet) får ett NYTT id, med belöningar
+ * och chattlogg omflyttade. Annars tog familjesynken bort barnet igen vid
+ * första rundan — kopian gick inte att ångra med (granskningen dec 2026).
+ */
+export function reviveRemoved(current: Household, incoming: Household, newId: (old: string) => string): Household {
+  const gone = new Set(current.removedChildIds ?? [])
+  const map = new Map<string, string>()
+  for (const c of incoming.children) if (gone.has(c.id)) map.set(c.id, newId(c.id))
+  if (map.size === 0) return incoming
+  const id = (old: string): string => map.get(old) ?? old
+  return {
+    ...incoming,
+    children: incoming.children.map((c) => (map.has(c.id) ? { ...c, id: id(c.id) } : c)),
+    rewards: (incoming.rewards ?? []).map((r) => (map.has(r.childId) ? { ...r, childId: id(r.childId) } : r)),
+    chatLog: (incoming.chatLog ?? []).map((e) => (map.has(e.childId) ? { ...e, childId: id(e.childId) } : e)),
+  }
+}
+
 /** Hämta molnets hushåll. null = molnet är tomt (första synken). */
 export async function pullRemote(cfg: SyncConfig): Promise<Household | null> {
   // Timeout: appstarten får aldrig hänga på ett dött nät (iPad offline).
@@ -222,6 +254,12 @@ export async function pullRemote(cfg: SyncConfig): Promise<Household | null> {
     const data = (await res.json()) as Household | null
     if (data === null) return null
     if (!Array.isArray(data.children)) throw new Error('Oväntat svar från synktjänsten.')
+    // Samma spärr som för exportfilen: ett moln från en NYARE appversion
+    // kan bära fält den här versionen inte förstår — och migrate stämplade
+    // förr ner versionen och laddade upp den igen.
+    if ((data.schemaVersion ?? 1) > PROFILE_SCHEMA_VERSION) {
+      throw new Error('En annan platta har en nyare version av appen. Uppdatera appen här, så fungerar synken igen.')
+    }
     // Molnet kan bära en äldre schemaversion (annan enhet, äldre app).
     return migrate(data)
   } finally {

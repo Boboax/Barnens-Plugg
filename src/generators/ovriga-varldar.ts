@@ -51,7 +51,7 @@ const medelvarde = g('medelvarde', (level, seed, rng) => {
     prompt: `${pickName(rng)} fick ${numbers.join(', ')} poäng i ${count} spel. Vad är medelvärdet?`,
     value: mean,
     explanation: `Lägg ihop allt: ${numbers.join(' + ')} = ${numbers.reduce((a, b) => a + b, 0)}. Dela med ${count}: ${mean}.`,
-    misconceptions: { [numbers.reduce((a, b) => a + b, 0)]: 'fel-raknesatt' },
+    misconceptions: { [numbers.reduce((a, b) => a + b, 0)]: 'halvvags' },
   })
 })
 
@@ -113,7 +113,9 @@ const dubbeltHalften = g('dubbelt-halften', (level, seed, rng) => {
   const id = 'gen.dubbelt-halften'
   const double = rng.chance(0.5)
   if (double) {
-    const n = rng.int(3, lerpInt(level, 20, 250))
+    // Åk 2 räknar inom 0–100: dubbelt blir högst 100 på årskursnivån.
+    // Större tal hör till stjärnnivån (förr fick kunskapskollen 116 / 2).
+    const n = rng.int(3, level <= 7 ? lerpInt(level, 10, 60) : lerpInt(level, 20, 250))
     return numericTask({
       generatorId: id, level, seed,
       prompt: `Vad är dubbelt så mycket som ${n}?`,
@@ -122,7 +124,7 @@ const dubbeltHalften = g('dubbelt-halften', (level, seed, rng) => {
       misconceptions: { [n + 2]: 'fel-raknesatt', [n * 2 + 1]: 'en-fel', [n * 2 - 1]: 'en-fel' },
     })
   }
-  const half = rng.int(2, lerpInt(level, 15, 200))
+  const half = rng.int(2, level <= 7 ? lerpInt(level, 10, 60) : lerpInt(level, 15, 200))
   return numericTask({
     generatorId: id, level, seed,
     prompt: `Vad är hälften av ${half * 2}?`,
@@ -516,8 +518,8 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
       prompt: `Vad är ${askX ? 'x' : 'y'}-koordinaten för punkt ${L.label}?`,
       value: askX ? L.x : L.y,
       explanation: askX
-        ? `Punkt ${L.label} ligger ${fmtN(L.x)} steg åt sidan — x = ${fmtN(L.x)}.`
-        : `Punkt ${L.label} ligger ${fmtN(L.y)} steg upp — y = ${fmtN(L.y)}.`,
+        ? `Från mitten ligger punkt ${L.label} ${sidled(L.x)} — x = ${fmtN(L.x)}.`
+        : `Från mitten ligger punkt ${L.label} ${hojdled(L.y)} — y = ${fmtN(L.y)}.`,
       // Att svara med den ANDRA koordinaten = x/y-förväxling.
       misconceptions: { [askX ? L.y : L.x]: 'byter-x-y' },
     })

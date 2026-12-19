@@ -216,6 +216,23 @@ const brakRakna = g('brak-rakna', (level, seed, rng) => {
   // x0+1 ≤ d-1 så bråket förblir äkta.
   const x = !isAdd && x0 <= y ? y + 1 : x0
   const n = isAdd ? a + b : x - y
+  if (level >= 8 && rng.chance(0.5)) {
+    // Stjärnnivå: en HEL minus ett bråk — barnet måste själv skriva om 1 som d/d.
+    const kvar = d - y
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: `1 − ${frac(y, d)} = ?`,
+      spokenPrompt: `Vad är en hel minus ${y} ${d}-delar?`,
+      correct: frac(kvar, d),
+      distractors: ([
+        [frac(y, d), null],
+        [frac(Math.max(1, kvar - 1), d), 'en-fel'],
+        [frac(Math.min(d - 1, kvar + 1), d), 'en-fel'],
+      ] as [string, 'en-fel' | null][]).filter(([t]) => t !== frac(kvar, d)),
+      visual: { kind: 'brak', parts: d, filled: d },
+      explanation: `En hel är ${frac(d, d)}. Ta bort ${frac(y, d)}: ${d} − ${y} = ${kvar}. Kvar blir ${frac(kvar, d)}.`,
+    })
+  }
   return choiceTask({
     generatorId: id, level, seed, rng,
     prompt: `${frac(x, d)} ${isAdd ? '+' : '−'} ${frac(y, d)} = ?`,

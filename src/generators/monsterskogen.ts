@@ -34,13 +34,21 @@ const monsterEnkla = g('monster-enkla', (level, seed, rng) => {
   const unit =
     level <= 3 ? [pool[0], pool[1]]
     : level <= 6 ? rng.pick([[pool[0], pool[0], pool[1]], [pool[0], pool[1], pool[1]]])
-    : [pool[0], pool[1], pool[2] ?? pool[0], pool[1]]
+    : level <= 7 ? [pool[0], pool[1], pool[2] ?? pool[0], pool[1]]
+    // Stjärnnivå: längre runda där samma figur står två gånger i rad.
+    : [pool[0], pool[1], pool[1], pool[2] ?? pool[0]]
   const repeats = 2
   const seq: string[] = []
   for (let i = 0; i < repeats; i++) seq.push(...unit)
-  const answerIndex = seq.length % unit.length
-  const correct = unit[answerIndex]
-  const wrong = pool.filter((p) => p !== correct)
+  // Bryt mönstret mitt i en runda: förr slutade raden alltid på en hel
+  // runda, så svaret var ALLTID rundans första figur — barnet kunde svara
+  // rätt utan att läsa mönstret, och varje koll ställde samma fråga.
+  const extra = rng.int(0, unit.length - 1)
+  seq.push(...unit.slice(0, extra))
+  const correct = unit[extra]
+  // Tvåfigursmönster får en tredje figur att välja bland — annars är det 50/50.
+  const utfyllnad = ['kotte', 'mane', 'anka', 'ruta-gul'].filter((k) => !(pool as readonly string[]).includes(k))
+  const wrong = [...pool.filter((p) => p !== correct), ...utfyllnad]
   return choiceTask({
     generatorId: id, level, seed, rng,
     prompt: 'Vilken figur kommer härnäst i mönstret?',
@@ -223,7 +231,7 @@ const enklaEkvationer = g('enkla-ekvationer', (level, seed, rng) => {
       spokenPrompt: `${k} gånger x plus ${m} är ${k * x + m}. Vad är x?`,
       value: x,
       explanation: `Ta bort ${m} från båda sidor: ${k}x = ${k * x}. Dela med ${k}: x = ${x}.`,
-      misconceptions: { [k * x]: 'fel-raknesatt' },
+      misconceptions: { [k * x]: 'halvvags' },
     })
   }
   return numericTask({

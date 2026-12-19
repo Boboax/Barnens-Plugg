@@ -440,10 +440,23 @@ const byId = new Map(MOMENTS.map((m) => [m.id, m]))
     helt vit tills alla plattor uppdaterats (granskningen dec 2026). */
 export const findMoment = (id: string): Moment | undefined => byId.get(id)
 
-export const momentById = (id: string): Moment => {
-  const m = byId.get(id)
-  if (!m) throw new Error(`Okänt moment: ${id}`)
-  return m
+/**
+ * Slår upp ett moment. Ett OKÄNT id (ett moment från en nyare appversion
+ * som kommit in via familjesynken, eller en handredigerad kopia) ger en
+ * tom platshållare i stället för ett kastat fel: utan generator, så att
+ * pass, "Du är här" och rapporten hoppar över det — och barnets framsteg
+ * på momentet ligger orört kvar tills plattan uppdaterats. Förr kraschade
+ * hela passet (granskningen dec 2026).
+ */
+export const momentById = (id: string): Moment => byId.get(id) ?? {
+  id,
+  title: 'Nytt moment',
+  description: 'Det här momentet finns i en nyare version av appen.',
+  area: MOMENTS[0].area,
+  year: '6',
+  term: { year: '6', term: 'VT', half: 2 },
+  prerequisites: [],
+  worldId: MOMENTS[0].worldId,
 }
 
 export const YEAR_ORDER: SchoolYear[] = ['F', '1', '2', '3', '4', '5', '6']

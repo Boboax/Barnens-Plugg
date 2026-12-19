@@ -125,12 +125,14 @@ export function migrate(data: Household): Household {
   // 'boss-ready' (→ hela kartan blev bossar). Körs vid varje inläsning/import
   // och är idempotent.
   const now = new Date().toISOString().slice(0, 10)
-  // Beskär tidsbokföringen till senaste 60 dagarna (rapporten behöver 7) —
-  // annars växer usageSeconds/extraSeconds obegränsat, en post per aktiv dag.
+  // Beskär tidsbokföringen till drygt ett år — annars växer
+  // usageSeconds/extraSeconds obegränsat, en post per aktiv dag. (Förr 60
+  // dagar; belöningar för träningsdagar räknar posterna och får inte tappa
+  // dagar mitt i en termin. En post är ett tal — 400 dagar väger ingenting.)
   const pruneDays = (rec: Record<string, number> | undefined): Record<string, number> | undefined => {
     if (!rec) return rec
     const cutoff = new Date(now)
-    cutoff.setDate(cutoff.getDate() - 60)
+    cutoff.setDate(cutoff.getDate() - 400)
     const lim = cutoff.toISOString().slice(0, 10)
     return Object.fromEntries(Object.entries(rec).filter(([d]) => d >= lim))
   }
@@ -145,10 +147,22 @@ export function migrate(data: Household): Household {
       .filter((c) => !(data.removedChildIds ?? []).includes(c.id))
       // Handredigerade/gamla filer kan sakna listorna som motorn läser rakt
       // av (c.answers.length) — då kraschade synken och nästa svar.
+      // Samma sak för fälten startskärmen läser direkt (child.diagnosis.done,
+      // child.streak.days): en kopia utan dem gjorde appen omöjlig att starta,
+      // och föräldraläget — vägen till en bättre kopia — satt bakom kraschen.
+      // Ett barn utan diagnos räknas som färdigdiagnostiserat: framstegen i
+      // skills finns ju redan.
       .map((c) => ({
         ...c,
-        answers: Array.isArray(c.answers) ? c.answers : [],
+        answers: (Array.isArray(c.answers) ? c.answers : []).filter((a) => a && typeof a === 'object' && typeof a.at === 'string'),
         usageSeconds: c.usageSeconds && typeof c.usageSeconds === 'object' ? c.usageSeconds : {},
+        diagnosis: c.diagnosis && typeof c.diagnosis === 'object' && Array.isArray(c.diagnosis.probes)
+          ? c.diagnosis
+          : { passesDone: 1, passesTotal: 1, done: true, probes: [] },
+        streak: c.streak && typeof c.streak === 'object' && typeof c.streak.days === 'number'
+          ? c.streak
+          : { days: 0, lastActiveDate: '' },
+        createdAt: typeof c.createdAt === 'string' ? c.createdAt : new Date().toISOString(),
       }))
       .map(withPetProgress)
       .map((c) => ({

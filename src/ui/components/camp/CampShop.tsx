@@ -92,6 +92,8 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
                 <button className="btn btn-primary" disabled={!canInteract || coins < chosen.price} onClick={() => onBuy(chosen)}>
                   {coins < chosen.price ? `Kostar ${chosen.price} mynt` : `Köp · ${chosen.price} mynt`}
                 </button>
+                {/* Säg VARFÖR knappen är avstängd — förr stod skälet bara i sidfoten. */}
+                {!canInteract && <p style={{ fontWeight: 800 }}>Du kan handla när dagens matte är klar. Nu kan du titta!</p>}
                 <button className="chip" onClick={() => onSelect('')}>Avbryt</button>
               </div>
             </div>

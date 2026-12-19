@@ -152,7 +152,11 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
     // Inte "räkna en gång till" här: alla bilder går inte att räkna i
     // (en kropp att namnge, en klocka att läsa av).
-    if (task.visual.kind !== 'ingen') return 'Titta noga på bilden en gång till — den hjälper dig.'
+    if (task.visual.kind !== 'ingen') {
+      return task.answer.kind === 'numeric'
+        ? 'Ta hjälp av bilden och räkna en gång till, lugnt och fint.'
+        : 'Titta noga på bilden en gång till — den hjälper dig.'
+    }
     if (task.answer.kind === 'choice') return 'Läs alla svaren en gång till innan du väljer.'
     return 'Räkna en gång till, lugnt och fint. Du klarar det!'
   }

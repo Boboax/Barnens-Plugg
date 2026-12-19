@@ -411,7 +411,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         {/* Explicit color krävs: `color` ärvs som BERÄKNAT värde från body
             (mörk ink) — att sätta --ink på behållaren räcker inte. Utan den
             blev rubriken mörk-på-mörk över väktarens valvsal. */}
-        <span style={{ fontWeight: 900, fontSize: 16, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink)' }}>
+        <span style={{ fontWeight: 900, fontSize: 16, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink)', background: 'rgba(22, 17, 28, .78)', padding: '4px 14px', borderRadius: 999 }}>
           <Icon name={epic ? 'svards' : kind === 'star' ? 'kristall' : 'stjarna'} size={18} />
           {kind === 'guardian' && guardian && year ? `${guardian.name} — ${yearLabel(year)}`
             : kind === 'boss' ? boss!.name

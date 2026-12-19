@@ -484,3 +484,18 @@ button:active > .map-node { transform: scale(0.96) translateY(2px); }
     grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
   }
 }
+
+/* Rubrikfontens gemena siffror gjorde att "0 rätt" lästes som bokstaven o
+   (granskningen dec 2026). Barn som just lärt sig siffrorna ska se dem i
+   full höjd överallt. */
+.display, h1, h2, h3 { font-variant-numeric: lining-nums; }
+
+/* Tryckbara chips ("✕ Avsluta", "Avbryt") var 30 px höga — för litet för
+   ett barnfinger på iPad. Statuschips (span) behåller sin storlek. */
+button.chip { min-height: 44px; }
+
+/* Stående iPad: knappraden når in under världsskylten. Skylten hängs lägre
+   så att "Kvällslägret" inte hamnar bakom den. */
+@media (orientation: portrait) and (max-width: 900px) {
+  .home-plaque { top: 36px !important; }
+}

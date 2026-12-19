@@ -191,6 +191,15 @@
   /* Sidopanelen läggs på bredden så att den inte tar halva höjden. */
   .battle-solo-layout .battle-side-panel { flex-direction: row; flex-wrap: wrap; gap: 10px; }
   .battle-solo-layout .battle-side-panel svg.pi, .battle-solo-layout .battle-side-panel img { max-height: 120px; }
+  /* Årsväktaren är en 228 px hög teckning: med replik, sköldar och regeltext
+     tog panelen 440 px och knappsatsens sista rad (⌫ 0 ✓) hamnade utanför
+     skärmen vid uppgifter med bild (granskningen dec 2026). Stående får
+     figuren vara liten, och regeltexten — som barnet redan läst i liggande
+     läge eller på introt — ger plats åt uppgiften. */
+  .battle-solo-layout .battle-side-panel svg { max-height: 104px; width: auto; }
+  .battle-solo-layout .battle-side-panel { flex-wrap: nowrap; }
+  .battle-solo-layout .battle-side-panel > .battle-note { display: none; }
+  .battle-solo-layout .battle-side-panel > .card { flex: 1 1 0; min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

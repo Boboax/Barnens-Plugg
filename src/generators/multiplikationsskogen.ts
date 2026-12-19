@@ -197,12 +197,19 @@ const skriftligMult = g('skriftlig-mult', (level, seed, rng) => {
   const ones = (a % 10) * b
   const tensDigit = Math.floor((a % 100) / 10) * b
   const noCarry = Math.floor(a / 100) * b * 100 + (tensDigit % 10) * 10 + (ones % 10)
+  // Stjärnnivå: samma räkning inbäddad i en text med ett tal som INTE ska
+  // användas — barnet måste välja ut vad som hör till frågan.
+  const somText = level >= 8 && rng.chance(0.5)
+  const timmar = rng.int(2, 9)
   return numericTask({
     generatorId: id, level, seed,
-    prompt: `${a} × ${b} = ?`,
-    spokenPrompt: `Vad är ${a} gånger ${b}? ${level >= COLUMNAR_FROM_LEVEL ? 'Räkna med uppställning.' : 'Använd gärna kladdytan för uppställning.'}`,
+    prompt: somText
+      ? `Ett tåg har ${a} sittplatser. En dag går ${b} fulla tåg, och varje resa tar ${timmar} timmar. Hur många resenärer åker den dagen?`
+      : `${a} × ${b} = ?`,
+    spokenPrompt: somText ? undefined : `Vad är ${a} gånger ${b}? ${level >= COLUMNAR_FROM_LEVEL ? 'Räkna med uppställning.' : 'Använd gärna kladdytan för uppställning.'}`,
     value,
-    ...(level >= COLUMNAR_FROM_LEVEL ? { columnar: { op: 'mul' as const, a, b } } : {}),
+    // Textuppgiften får ingen uppställning: rutnätet hade valt talen åt barnet.
+    ...(level >= COLUMNAR_FROM_LEVEL && !somText ? { columnar: { op: 'mul' as const, a, b } } : {}),
     explanation: (() => {
       // Dela efter platsvärde (689 = 600 + 80 + 9), inte "680 + 9" som
       // bara flyttar problemet.
@@ -213,10 +220,12 @@ const skriftligMult = g('skriftlig-mult', (level, seed, rng) => {
         const kind = a / lead === 10 ? 'tiotal' : 'hundratal'
         return `${a} är ${lead} ${kind}. Räkna ${lead} × ${b} = ${lead * b} — då blir det ${lead * b} ${kind}: ${value}.`
       }
-      return `Dela upp: ${a} = ${parts.join(' + ')}. Gånger ${b} var för sig: ${parts.map((p) => p * b).join(' + ')} = ${value}.`
+      const lead = somText ? `${b} tåg med ${a} platser är ${a} × ${b} — restiden behövs inte. ` : ''
+      return `${lead}Dela upp: ${a} = ${parts.join(' + ')}. Gånger ${b} var för sig: ${parts.map((p) => p * b).join(' + ')} = ${value}.`
     })(),
     misconceptions: {
       ...(noCarry !== value ? { [noCarry]: 'glomd-minnessiffra' as const } : {}),
+      ...(somText ? { [a * timmar]: 'fel-raknesatt' as const, [a * b * timmar]: 'fel-raknesatt' as const } : {}),
       [a * b - b]: 'grupp-fel',
       [a + b]: 'fel-raknesatt',
     },
@@ -337,7 +346,7 @@ const problemFlersteg = g('problemlosning-flerstegs', (level, seed, rng) => {
       visual: support ? model(false) : { kind: 'ingen' },
       solution: model(true),
       explanation: `Rita ${other} som en ruta och ${name} som ${k} lika rutor: ${k + 1} rutor är ${total} kr. En ruta: ${total} / ${k + 1} = ${unit} kr.`,
-      misconceptions: { [total / k]: 'fel-raknesatt', [k * unit]: 'fel-raknesatt' },
+      misconceptions: { [total / k]: 'fel-raknesatt', [k * unit]: 'halvvags' },
     })
   }
   if (kind === 'skillnad') {
@@ -358,7 +367,7 @@ const problemFlersteg = g('problemlosning-flerstegs', (level, seed, rng) => {
       visual: support ? model(false) : { kind: 'ingen' },
       solution: model(true),
       explanation: `Ta bort de ${d} extra: ${total} − ${d} = ${total - d}. Då är staplarna lika långa: ${total - d} / 2 = ${small}.`,
-      misconceptions: { [(total) / 2]: 'fel-raknesatt', [small + d]: 'fel-raknesatt', [total - d]: 'fel-raknesatt' },
+      misconceptions: { [(total) / 2]: 'fel-raknesatt', [small + d]: 'halvvags', [total - d]: 'halvvags' },
     })
   }
   if (kind === 'kop') {
@@ -380,7 +389,7 @@ const problemFlersteg = g('problemlosning-flerstegs', (level, seed, rng) => {
         total: { row: 0, text: `${betalt} kr` },
       },
       explanation: `Steg 1: ${antal} × ${pris} = ${kostnad} kr. Steg 2: ${betalt} − ${kostnad} = ${back} kr.`,
-      misconceptions: { [kostnad]: 'fel-raknesatt', [betalt - pris]: 'fel-raknesatt' },
+      misconceptions: { [kostnad]: 'halvvags', [betalt - pris]: 'halvvags' },
     })
   }
   if (kind === 'biljetter') {

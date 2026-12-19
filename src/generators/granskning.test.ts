@@ -77,7 +77,9 @@ describe('granskning av uppgifterna', () => {
   it('skriftlig multiplikation delas efter platsvärde', () => {
     for (const seed of seeds) {
       const t = generateTask('gen.skriftlig-mult', 9, seed)
-      const a = Number(/^(\d+) ×/.exec(t.prompt)![1])
+      const m = /^(\d+) ×/.exec(t.prompt)
+      if (!m) continue // stjärnnivåns textvariant
+      const a = Number(m[1])
       const h = Math.floor(a / 100) * 100
       // Jämna hundratal delas inte upp ("400 = 400" förklarade ingenting).
       if (a % 100 === 0) expect(t.explanation).toMatch(/hundratal/)
@@ -156,6 +158,57 @@ describe('granskning av uppgifterna', () => {
   it('temperaturskillnad från 0 grader förklaras utan nollsteg', () => {
     for (const level of levels) for (const seed of seeds) {
       expect(generateTask('gen.negativa-tal', level, seed).explanation).not.toMatch(/är det 0 steg/)
+    }
+  })
+
+  /* Lärargranskningen varv 3 (dec 2026). */
+  it('åk 2-momenten håller sig i åk 2:s talområde på årskursnivå', () => {
+    for (const level of [1, 3, 4, 5, 6, 7] as const) for (const seed of seeds) {
+      for (const id of ['gen.rimlighet', 'gen.dubbelt-halften']) {
+        const t = generateTask(id, level, seed)
+        const tal = (t.prompt.match(/\d+/g) ?? []).map(Number)
+        expect(Math.max(...tal), `${id} n${level}: ${t.prompt}`).toBeLessThanOrEqual(100)
+      }
+    }
+  })
+
+  it('glömd minnessiffra känns igen vid tiotalsövergång', () => {
+    let hittade = 0
+    for (const seed of seeds) {
+      const t = generateTask('gen.vaxling-0-100', 3, seed)
+      const m = /(\d+) \+ (\d+)/.exec(t.prompt)
+      if (!m || t.prompt.length > 20 || t.answer.kind !== 'numeric') continue
+      const [a, b] = [Number(m[1]), Number(m[2])]
+      if ((a % 10) + (b % 10) < 10) continue
+      hittade++
+      expect(t.misconceptionMap?.[a + b - 10]).toBe('glomd-minnessiffra')
+    }
+    expect(hittade).toBeGreaterThan(0)
+  })
+
+  it('längdmätningen har variation och enkla mönster har inte alltid samma svar', () => {
+    const fragor = new Set<string>()
+    for (const seed of seeds) fragor.add(generateTask('gen.matning-langd', 4, seed).prompt)
+    expect(fragor.size).toBeGreaterThan(15)
+    const svar = new Set<string>()
+    for (const seed of seeds) {
+      const t = generateTask('gen.monster-enkla', 2, seed)
+      if (t.answer.kind !== 'choice') continue
+      expect(t.answer.choices.length).toBeGreaterThanOrEqual(3)
+      const v = t.visual as { items: string[] }
+      svar.add(String(v.items.length))
+    }
+    expect(svar.size).toBeGreaterThan(1)
+  })
+
+  it('stjärnnivån skiljer sig från årskursnivån', () => {
+    for (const id of ['gen.monster-enkla', 'gen.klockan-kvart', 'gen.klockan-hel-halv', 'gen.klockan-minuter', 'gen.matning-langd', 'gen.brak-rakna', 'gen.skriftlig-mult']) {
+      let olika = 0
+      for (const seed of seeds) {
+        const [a, b] = [generateTask(id, 7, seed), generateTask(id, 9, seed)]
+        if (a.prompt !== b.prompt || JSON.stringify(a.visual) !== JSON.stringify(b.visual)) olika++
+      }
+      expect(olika, id).toBeGreaterThan(0)
     }
   })
 })

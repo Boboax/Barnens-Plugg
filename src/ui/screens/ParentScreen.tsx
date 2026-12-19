@@ -1529,8 +1529,8 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
           All data bor lokalt på enheten. Undantag: när AI-chatten Pi är PÅ skickas barnets förnamn, ålder,
           uppgiftstexten, det barnet skriver och eventuella kladdbilder till den valda AI-leverantören — inget annat,
           och aldrig framsteg, tider eller belöningar. Finns en Gemini-nyckel inlagd används dessutom Googles röst
-          för uppläsningen, för alla barn: då skickas texten som ska läsas upp dit, och i textuppgifter kan barnens
-          förnamn stå med. Och om familjesynk är PÅ speglas speldatat till din
+          för uppläsningen, för alla barn: då skickas texten i varje uppgift som visas dit (rösten förbereds innan
+          barnet trycker på Lyssna), och i textuppgifter kan barnens förnamn stå med. Och om familjesynk är PÅ speglas speldatat till din
           egen synktjänst hos Cloudflare (din lagring, din kod — se Säkerhet ovan).
         </p>
         <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>

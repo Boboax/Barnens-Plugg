@@ -10,11 +10,11 @@ import {
 } from '../engine/progress'
 import { applyDiagnosisResult, diagnosisPassesForAge } from '../engine/diagnosis'
 import { blixtMaxTier, blixtBlockedMoments } from '../engine/blixt'
-import { activeDayCount, masteredCount, updateStreak } from '../engine/rewards'
+import { activeDayCount, masteredCount, rewardProgress, updateStreak } from '../engine/rewards'
 import { resetNamePool, setNamePool } from '../generators/helpers'
 import { emptyPetProgress } from '../domain/pet-home'
 import { emptyHousehold, loadHousehold, requestPersistentStorage, saveHousehold } from '../storage/db'
-import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, syncRound, type SyncConfig } from '../storage/sync'
+import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, remoteLacks, reviveRemoved, syncRound, type SyncConfig } from '../storage/sync'
 import { hashPin, verifyPin } from '../storage/pin'
 import { loadPinThrottle, pinLockedMs, pinRegisterWrong, savePinThrottle } from '../storage/pinThrottle'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
@@ -214,6 +214,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [syncStatus, setSyncStatus] = useState<string>()
   const syncPushTimer = useRef<number>()
   const syncBusy = useRef(false)
+  const syncVerifyTimer = useRef<number>()
 
   useEffect(() => {
     void loadHousehold().then(async (data) => {
@@ -270,11 +271,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!household.sync) return
     const cfg = household.sync
     window.clearTimeout(syncPushTimer.current)
-    const run = (): void => {
+    const run = (attempt = 0): void => {
       // En runda i taget: två överlappande rundor kunde landa i fel ordning
       // och lämna en ÄLDRE version i molnet. Pågår en redan körs den här om
       // strax, med det tillstånd som gäller då.
-      if (syncBusy.current) { syncPushTimer.current = window.setTimeout(run, 2000); return }
+      if (syncBusy.current) { syncPushTimer.current = window.setTimeout(() => run(attempt), 2000); return }
       syncBusy.current = true
       syncRound(cfg, latest.current)
         .then(({ remote }) => {
@@ -283,11 +284,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // ny sparning och ingen ny runda.
           setHousehold((cur) => mergeHouseholds(cur, remote))
           setSyncStatus(`Synkad ${new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}`)
+          // Kontrollhämtning: synkade en annan platta i samma ögonblick kan
+          // den ha skrivit över det vi nyss laddade upp (syskon som tränar
+          // samtidigt). Saknar molnet något vi har → en runda till. Högst
+          // två gånger, så två plattor aldrig kan jaga varandra i evighet.
+          if (attempt < 2) {
+            window.clearTimeout(syncVerifyTimer.current)
+            syncVerifyTimer.current = window.setTimeout(() => {
+              pullRemote(cfg)
+                .then((seen) => { if (remoteLacks(latest.current, seen)) run(attempt + 1) })
+                .catch(() => undefined)
+            }, 4000 + Math.floor(Math.random() * 3000))
+          }
         })
         .catch(() => setSyncStatus('Synken misslyckades — försöker igen vid nästa ändring.'))
         .finally(() => { syncBusy.current = false })
     }
-    syncPushTimer.current = window.setTimeout(run, 5000)
+    syncPushTimer.current = window.setTimeout(() => run(), 5000)
   }, [household, loaded])
 
   // Hämta molnet när appen kommer FRAM igen. En hemskärmsapp på iPad ligger
@@ -301,9 +314,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const cfg = syncCfg.current
     if (!cfg) return
     pullRemote(cfg)
-      .then((remote) => setHousehold((cur) => mergeHouseholds(cur, remote)))
+      .then((remote) => {
+        setHousehold((cur) => {
+          const merged = mergeHouseholds(cur, remote)
+          // Har plattan något molnet saknar (en tappad uppladdning, eller en
+          // överskriven) räcker det inte att hämta: ett nytt objekt startar
+          // en vanlig synkrunda via autosparningen.
+          return merged === cur && remoteLacks(cur, remote) ? { ...cur } : merged
+        })
+      })
       .catch(() => undefined) // offline: barnet spelar lokalt, nästa runda försöker igen
   })
+
+  // En uppnådd belöning låses som uppnådd (earnedAt). Framsteget räknas
+  // live, så utan stämpeln kunde en belöning barnet redan firat backa till
+  // "2 av 3" — efter förälderns "träna om" eller när gamla dagar beskärs —
+  // och förälderns kvitteringsknapp försvann (granskningen dec 2026).
+  useEffect(() => {
+    if (!loaded) return
+    const due = household.rewards.filter((r) => {
+      if (r.earnedAt) return false
+      const child = household.children.find((c) => c.id === r.childId)
+      return child ? rewardProgress(r, child).earned : false
+    })
+    if (due.length === 0) return
+    const ids = new Set(due.map((r) => r.id))
+    const at = nowISO()
+    setHousehold((h) => ({ ...h, rewards: h.rewards.map((r) => (ids.has(r.id) && !r.earnedAt ? { ...r, earnedAt: at } : r)) }))
+  }, [household.rewards, household.children, loaded])
   useEffect(() => {
     if (!loaded) return
     let hiddenAt = 0
@@ -798,7 +836,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     tryUnlockParent: async (pin) => {
       const ok = await checkPin(pin)
-      if (ok) setParentUnlocked(true)
+      if (ok) {
+        setParentUnlocked(true)
+        // Färskt läge från molnet innan föräldern ändrar något: "träna om"
+        // på en gammal bild av barnet försvann annars tyst vid nästa synk.
+        pullNow.current()
+      }
       return ok
     },
 
@@ -874,7 +917,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     replaceHousehold: (next) => {
       // Enhetens PIN-kod och AI-nyckel står kvar; se keepDeviceSecrets.
-      setHousehold((h) => keepDeviceSecrets(h, next))
+      setHousehold((h) => keepDeviceSecrets(h, reviveRemoved(h, next, (old) => `${old}-ater-${Date.now().toString(36)}`)))
       setActiveChildId(undefined)
       setScreen('profiles')
     },

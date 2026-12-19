@@ -86,3 +86,18 @@ familjen bara när föräldern själv skickar en fil (princip 6).
 - **Chattloggen slås ihop rad för rad**, och bara en synkrunda går åt gången.
 - Kvar att känna till: två plattor som BÅDA räknat nya uppgifter utan nät
   emellan slås inte ihop — den med senaste svaret vinner för det barnet.
+- **Kontrollhämtning efter uppladdning** (`remoteLacks`): hämta–slå ihop–
+  ladda upp är inte odelbart, så två plattor som synkar i samma ögonblick
+  kan skriva över varandra. Några sekunder efter varje uppladdning hämtar
+  appen därför molnet igen, och saknas något plattan har görs en runda
+  till (högst två). Samma kontroll körs när appen kommer fram igen.
+  Kvar att känna till: läggs plattan undan inom de sekunderna dröjer
+  lagningen tills den öppnas nästa gång.
+- **Föräldraläget hämtar molnet när det låses upp**, så att "träna om" och
+  andra ändringar görs på barnets senaste läge.
+- **Nyare appversion i molnet** (högre `schemaVersion`) vägras, precis som
+  en sådan exportfil: plattan ber om att appen uppdateras i stället för att
+  ladda upp en nedstämplad version.
+- **Inläst kopia och borttagna barn** (`reviveRemoved`): ett barn som
+  tagits bort får ett nytt id när det läses in från en kopia — annars tog
+  synken bort det igen.

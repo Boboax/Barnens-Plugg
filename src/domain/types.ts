@@ -106,6 +106,9 @@ export type MisconceptionTag =
   | 'kommafel' // decimalkommat tappat eller felplacerat (1,6 + 1,3 = 29)
   | 'byter-x-y' // koordinater i fel ordning: (5, −1) blir (−1, 5)
   | 'storleksordning' // överslag i fel storleksordning (130 där det ska vara 1 300)
+  | 'halvvags' // stannar efter första steget (summan utan att dela, glömt sista ledet)
+  | 'area-omkrets' // blandar ihop area (ytan) och omkrets (vägen runt)
+  | 'jamfor-storlek' // jämför stora tal på första siffran i stället för antal siffror
   | 'okand' // fritextsvar som inte matchar känd feltyp
 
 /** Visuellt stöd enligt CRA-principen (konkret → representation → abstrakt). */
