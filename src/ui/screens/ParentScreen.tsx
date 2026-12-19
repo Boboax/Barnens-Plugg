@@ -7,7 +7,7 @@ import { LESSONS, sceneSpoken } from '../../domain/lessons'
 import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
-import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, cloudTtsConfigured, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
+import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
 import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
 import {
   currentResetState, hashRecoveryAnswer, isLocked, loadResetState, registerWrong, resetResponseFor, saveResetState,
@@ -18,6 +18,7 @@ import { KID_COLORS, nowISO, useStore } from '../store'
 import { weakMoments, type WeakReason } from '../../engine/retrain'
 import { useAppUpdate } from '../useAppUpdate'
 import { ParentGuide } from '../components/ParentGuide'
+import { AiKeyHowTo, InviteCard, SyncHowTo } from '../components/SetupHelp'
 import { YEAR_ORDER } from '../../domain/curriculum'
 import { yearLabel } from '../../domain/guardians'
 
@@ -506,6 +507,9 @@ function DuplicateProfiles({ children }: { children: ChildProfile[] }) {
 /* ---------- Uppläsningsrösten (per enhet) ---------- */
 
 function VoicePicker() {
+  // Nyckeln läses ur hushållet: tts-modulen får den först i en effekt EFTER
+  // den här renderingen, så kryssrutan syntes annars inte förrän nästa besök.
+  const hasGeminiKey = useStore().household.chat?.provider === 'gemini'
   const [voices, setVoices] = useState(swedishVoices())
   const [selected, setSelected] = useState(preferredVoiceURI() ?? '')
   const [cloudOn, setCloudOn] = useState(cloudVoiceEnabled())
@@ -543,7 +547,7 @@ function VoicePicker() {
         Inställningar → Tillgänglighet → Talat innehåll → Röster → Svenska, och starta om appen.
         Röstvalet sparas per enhet.
       </p>
-      {cloudTtsConfigured() && (
+      {hasGeminiKey && (
         <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, lineHeight: 1.45, color: '#35302E' }}>
           <input
             type="checkbox"
@@ -683,6 +687,7 @@ function ChatConfig() {
         server eller i backupfiler. Gemini har en gratis nivå (skaffa nyckel på aistudio.google.com);
         Claude-nyckel skapas på console.anthropic.com.
       </p>
+      <AiKeyHowTo />
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
         <button className="chip" onClick={() => setProvider('gemini')} style={provider === 'gemini' ? activeChip : {}}>Gemini (gratis nivå)</button>
         <button className="chip" onClick={() => setProvider('claude')} style={provider === 'claude' ? activeChip : {}}>Claude</button>
@@ -1362,6 +1367,7 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
       </div>
 
       <SyncCard />
+      <InviteCard />
 
       <ChatLogCard />
 
@@ -1500,10 +1506,10 @@ function SyncCard() {
       <h4 style={h4}>☁️ Familjesynk (mellan enheter)</h4>
       <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
         Låter barnen fortsätta på en annan enhet. Kräver en egen liten synktjänst hos Cloudflare
-        (en engångsuppsättning som kräver lite teknikvana — den som satte upp appen åt familjen har en
-        steg-för-steg-guide). Utan synk fungerar appen precis som vanligt på varje enhet. Senaste träningen
+        (en engångsuppsättning på cirka tio minuter — stegen står här nedanför). Utan synk fungerar appen precis som vanligt på varje enhet. Senaste träningen
         för varje barn vinner; PIN och AI-nyckel synkas aldrig. Familjekoden sparas bara på den här enheten.
       </p>
+      <SyncHowTo />
       <input
         style={inputStyle} type="url" placeholder="Synktjänstens adress (https://…workers.dev)"
         value={endpoint} onChange={(e) => setEndpoint(e.target.value)} autoComplete="off"
