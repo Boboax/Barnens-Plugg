@@ -38,7 +38,7 @@ describe('familjesynk: sammanslagning per barn', () => {
     expect(merged.children.map((c) => c.id).sort()).toEqual(['a', 'c'])
   })
 
-  it('belöningar och chattlogg följer sitt barns vinnande sida', () => {
+  it('chattloggen följer barnets vinnande sida, belöningarna slås ihop', () => {
     const reward = (id: string, childId: string, title: string) =>
       ({ id, childId, title, emoji: 'bok', target: { type: 'sessions' as const, count: 3 },
         createdAt: '2026-08-01', baseline: { momentsMastered: 0, activeDays: 0 } })
@@ -49,7 +49,7 @@ describe('familjesynk: sammanslagning per barn', () => {
       rewards: [reward('r2', 'a', 'ny')], chatLog: [{ at: '2', childId: 'a', role: 'child', text: 'moln' }],
     })
     const merged = mergeHouseholds(local, remote)
-    expect(merged.rewards.map((r) => r.id)).toEqual(['r2'])
+    expect(merged.rewards.map((r) => r.id).sort()).toEqual(['r1', 'r2'])
     expect(merged.chatLog.map((e) => e.text)).toEqual(['moln'])
   })
 
@@ -61,9 +61,54 @@ describe('familjesynk: sammanslagning per barn', () => {
 
   it('gamla profiler utan updatedAt jämförs via senaste svar/skapelse', () => {
     const oldLocal = { ...kid('a', ''), updatedAt: undefined, answers: [{ at: '2026-08-04T10:00:00Z' } as never] }
-    const newerRemote = kid('a', '2026-08-05T10:00:00Z', 'moln')
+    const newerRemote = { ...kid('a', '2026-08-05T10:00:00Z', 'moln'), answers: [{ at: '2026-08-05T09:00:00Z' } as never] }
     const merged = mergeHouseholds(home([oldLocal]), home([newerRemote]))
     expect(merged.children[0].name).toBe('moln')
+  })
+
+  /* Granskningen dec 2026: en platta som legat öppen sedan i söndags
+     stämplade sin gamla version med dagens tid (tidsbokföringen) och skrev
+     över måndagens pass från den andra plattan. */
+  it('en gammal version med färsk tidsstämpel skriver inte över nyare svar', () => {
+    const svar = (at: string) => ({ at } as never)
+    const mandag = { ...kid('a', '2026-12-14T17:00:00Z', 'måndagens pass'), answers: [svar('2026-12-13T16:00:00Z'), svar('2026-12-14T16:59:00Z')] }
+    const gammalPlatta = { ...kid('a', '2026-12-15T16:00:05Z', 'söndagens läge'), answers: [svar('2026-12-13T16:00:00Z')] }
+    expect(mergeHouseholds(home([gammalPlatta]), home([mandag])).children[0].name).toBe('måndagens pass')
+    expect(mergeHouseholds(home([mandag]), home([gammalPlatta])).children[0].name).toBe('måndagens pass')
+    // Samma svar på båda sidor → senaste ändringen (t.ex. ett köp i lägret) vinner som förut.
+    const kop = { ...mandag, updatedAt: '2026-12-14T18:00:00Z', name: 'köp i lägret' }
+    expect(mergeHouseholds(home([mandag]), home([kop])).children[0].name).toBe('köp i lägret')
+  })
+
+  it('förälderns belöning överlever att barnet tränat på en annan platta', () => {
+    const reward = (id: string, extra: object = {}) =>
+      ({ id, childId: 'a', title: id, emoji: 'bok', target: { type: 'sessions' as const, count: 3 },
+        createdAt: '2026-08-01', baseline: { momentsMastered: 0, activeDays: 0 }, ...extra })
+    const foralder = home([kid('a', '2026-08-01T10:00:00Z')], { rewards: [reward('bio'), reward('glass', { redeemedAt: 'x' })] })
+    const barn = home([kid('a', '2026-08-02T10:00:00Z')], { rewards: [reward('glass', { earnedAt: 'y' })] })
+    for (const [l, r] of [[foralder, barn], [barn, foralder]]) {
+      const m = mergeHouseholds(l, r)
+      expect(m.rewards.map((x) => x.id).sort()).toEqual(['bio', 'glass'])
+      expect(m.rewards.find((x) => x.id === 'glass')).toMatchObject({ redeemedAt: 'x', earnedAt: 'y' })
+    }
+  })
+
+  it('en borttagen belöning kommer inte tillbaka från den andra plattan', () => {
+    const r = { id: 'bio', childId: 'a', title: 'Bio', emoji: 'bok', target: { type: 'sessions' as const, count: 3 },
+      createdAt: '2026-08-01', baseline: { momentsMastered: 0, activeDays: 0 } }
+    const tagitBort = home([kid('a', '2026-08-01T10:00:00Z')], { removedRewardIds: ['bio'] })
+    const harKvar = home([kid('a', '2026-08-01T10:00:00Z')], { rewards: [r] })
+    expect(mergeHouseholds(tagitBort, harKvar).rewards).toEqual([])
+    const m = mergeHouseholds(harKvar, tagitBort)
+    expect(m.rewards).toEqual([])
+    expect(m.removedRewardIds).toEqual(['bio'])
+  })
+
+  it('inget nytt i molnet ger samma objekt tillbaka (ingen ny synkrunda)', () => {
+    const r = { id: 'bio', childId: 'a', title: 'Bio', emoji: 'bok', target: { type: 'sessions' as const, count: 3 },
+      createdAt: '2026-08-01', baseline: { momentsMastered: 0, activeDays: 0 } }
+    const local = home([kid('a', '2026-08-01T10:00:00Z')], { rewards: [r] })
+    expect(mergeHouseholds(local, home([kid('a', '2026-08-01T10:00:00Z')], { rewards: [{ ...r }] }))).toBe(local)
   })
 
   it('enhetsfält behålls lokalt och strippas ur synkdatat', () => {

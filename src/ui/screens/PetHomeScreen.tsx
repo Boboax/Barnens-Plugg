@@ -123,6 +123,7 @@ function Camp({ child }: { child: ChildProfile }) {
   }, [greetingPetId])
 
   const leave = (): void => store.go(store.secondsLeftToday(child) <= 0 ? 'time-up' : 'home')
+  const shopRef = useRef<HTMLDivElement>(null)
   const open = (next: View): void => {
     setView(next)
     setPlacingId('')
@@ -237,6 +238,15 @@ function Camp({ child }: { child: ChildProfile }) {
           <h2 className="display camp-view-heading" tabIndex={-1} ref={heading}>
             {view === 'camp' ? 'En stund tillsammans' : view === 'shop' ? 'Handelsboden' : stationName(view, child)}
           </h2>
+          {/* I boden ligger lägerbilden överst (sakerna ställs ut i den) och
+              varorna under — på iPad syntes bara bilden, och fliken såg ut
+              att inte göra något. Knappen rullar ner till hyllorna. */}
+          {view === 'shop' && (
+            <button className="chip" style={{ alignSelf: 'flex-start', marginBottom: 8 }}
+              onClick={() => shopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              Se varorna ↓
+            </button>
+          )}
           {encounter && (
             <button className="camp-discovery-call" onClick={() => setFinding(true)}>
               Någon följde dina fotspår … Upptäck en ny vän
@@ -259,6 +269,7 @@ function Camp({ child }: { child: ChildProfile }) {
             />
           )}
           {view === 'shop' && (
+            <div ref={shopRef}>
             <CampShop
               child={child}
               canInteract={canInteract}
@@ -269,6 +280,7 @@ function Camp({ child }: { child: ChildProfile }) {
               onBuy={buy}
               onStartPlacing={startPlacing}
             />
+            </div>
           )}
           {view !== 'camp' && view !== 'shop' && (
             <CampStations

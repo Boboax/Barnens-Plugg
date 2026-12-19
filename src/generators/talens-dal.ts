@@ -21,7 +21,7 @@ const g = (
 
 const antal010 = g('antal-0-10', (level, seed, rng) => {
   const id = 'gen.antal-0-10'
-  const [, plural, emoji] = pickThing(rng)
+  const [singular, plural, emoji] = pickThing(rng)
   if (level >= 8) {
     // Stjärnnivå: två grupper tillsammans — försmak av addition.
     const a = rng.int(3, 6)
@@ -43,7 +43,7 @@ const antal010 = g('antal-0-10', (level, seed, rng) => {
     prompt: `Hur många ${plural} ser du?`,
     value: n,
     visual: { kind: 'grupper', groupCount: 1, itemsPerGroup: n, emoji },
-    explanation: `Peka och räkna en i taget: det är ${n} ${plural}.`,
+    explanation: `Peka och räkna en i taget: det är ${n} ${n === 1 ? singular : plural}.`,
     misconceptions: { [n - 1]: 'en-fel', [n + 1]: 'en-fel' },
   })
 })
@@ -344,14 +344,26 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
   const bTens = b - (b % 10)
   const bOnes = b % 10
   if (isAdd) {
-    if ((a % 10) + bOnes >= 10) {
-      const up = 10 - (a % 10)
-      return `Gå via tian: ${a} + ${up} = ${a + up}, sedan ${b - up} till = ${value}.`
+    const aTens = a - (a % 10)
+    const aOnes = a % 10
+    if (aOnes + bOnes === 10) {
+      // Entalen är tiokamrater — "sedan 0 till" förklarade ingenting.
+      if (aTens === 0 && bTens === 0) return `${a} och ${b} är tiokamrater: tillsammans blir de precis 10.`
+      return `Entalen ${aOnes} och ${bOnes} är tiokamrater och blir 10. Tiotalen: ${aTens} + ${bTens} = ${aTens + bTens}. Tillsammans ${aTens + bTens} + 10 = ${value}.`
+    }
+    if (aOnes + bOnes > 10) {
+      // Börja på det största talet när båda är ental — färre steg att hålla i huvudet.
+      const [x, y] = a < 10 && b < 10 && b > a ? [b, a] : [a, b]
+      const up = 10 - (x % 10)
+      return `Gå via tian: ${x} + ${up} = ${x + up}, sedan ${y - up} till = ${value}.`
     }
     if (a >= 10 && bTens > 0) {
-      return `Tiotal för sig: ${a - (a % 10)} + ${bTens} = ${a - (a % 10) + bTens}. Ental för sig: ${a % 10} + ${bOnes} = ${(a % 10) + bOnes}. Tillsammans ${value}.`
+      return `Tiotal för sig: ${aTens} + ${bTens} = ${aTens + bTens}. Ental för sig: ${aOnes} + ${bOnes} = ${aOnes + bOnes}. Tillsammans ${value}.`
     }
-    return `Räkna vidare från ${a}: ${b} steg till blir ${value}.`
+    // Lektionen lär ut "börja med det största talet" — förklaringen gör likadant.
+    const big = Math.max(a, b)
+    const small = Math.min(a, b)
+    return `Börja på det största talet, ${big}, och räkna ${small} steg till: ${value}.`
   }
   if (a % 10 < bOnes) {
     // Tiotalen först, sedan entalen ner till tian och vidare — det är
@@ -359,10 +371,12 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
     const x = a - bTens
     const first = bTens > 0 ? `Ta först bort tiotalen: ${a} − ${bTens} = ${x}. ` : ''
     const down = x % 10
-    const rest = down === 0
-      ? `Sedan ${x} − ${bOnes} = ${value}.`
-      : `Sedan ner till tian: ${x} − ${down} = ${x - down}, och ${bOnes - down} till: ${value}.`
-    return `Entalen räcker inte — gå via tian. ${first}${rest}`
+    if (down === 0) {
+      // Jämnt tiotal: tiokamraterna ÄR strategin ("10 − 4 = 6" rakt av
+      // upprepade bara uppgiften).
+      return `${first}Tänk tiokamrater: ${bOnes} + ${10 - bOnes} = 10. Därför är ${x} − ${bOnes} = ${value}.`
+    }
+    return `Entalen räcker inte — gå via tian. ${first}Sedan ner till tian: ${x} − ${down} = ${x - down}, och ${bOnes - down} steg till ner: ${value}.`
   }
   if (a >= 10 && bTens > 0) {
     return `Tiotal för sig: ${a - (a % 10)} − ${bTens} = ${a - (a % 10) - bTens}. Ental för sig: ${a % 10} − ${bOnes} = ${(a % 10) - bOnes}. Tillsammans ${value}.`

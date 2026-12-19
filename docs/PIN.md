@@ -51,3 +51,10 @@ PIN-koden — den behövs inte och ska aldrig skrivas i en chatt.
   inte mot en vuxen som kan läsa kod. Det är ett medvetet val (dec 2026).
 - Kontrollfrågan, PIN-kontrollsumman och återställningsspåret lämnar aldrig
   enheten (`stripDeviceSecrets`): varje enhet har sin egen kod.
+
+## Spärr mot gissningar och automatiskt lås (dec 2026)
+
+Fem fel PIN-försök i rad — i föräldraläget eller på "tiden är slut" — låser
+rutan i fem minuter (`storage/pinThrottle.ts`, läget bor i enhetens
+localStorage). Föräldraläget låser sig dessutom självt när appen varit
+undanlagd i två minuter. "Glömt koden?" fungerar som förut under spärren.

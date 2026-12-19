@@ -20,7 +20,7 @@ export const WORLDS: World[] = [
       taunts: ['Grrr … du växlar ju som en riktig bankir!', 'Nej! Mina tior … mina fina tior!'],
     },
     chapters: [
-      'Pi landar i Talens dal, där talen växer på träden.',
+      'Pi landar i Urtalens dal, där talen växer på träden.',
       'Tiofloden porlar — men något stort trampar på bron …',
       'Växlartrollet har tagit bron över Tiofloden! Lär dig växlingens hemlighet för att ta dig förbi.',
       'Trollet besegrat — hela dalen firar sin nya räknemästare!',

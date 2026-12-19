@@ -79,8 +79,40 @@ describe('granskning av uppgifterna', () => {
       const t = generateTask('gen.skriftlig-mult', 9, seed)
       const a = Number(/^(\d+) ×/.exec(t.prompt)![1])
       const h = Math.floor(a / 100) * 100
-      expect(t.explanation).toContain(`${a} = ${h}`)
+      // Jämna hundratal delas inte upp ("400 = 400" förklarade ingenting).
+      if (a % 100 === 0) expect(t.explanation).toMatch(/hundratal/)
+      else expect(t.explanation).toContain(`${a} = ${h}`)
     }
+  })
+
+  /* Lärargranskningen (dec 2026): förklaringsmallar som inte förklarade,
+     språkfel i singular och missuppfattningar som aldrig kändes igen. */
+  const ALLA = ['gen.addition-0-10', 'gen.subtraktion-0-10', 'gen.addition-0-20', 'gen.tiotalsovergang-20', 'gen.vaxling-0-100', 'gen.add-sub-0-1000', 'gen.tabeller-alla', 'gen.skriftlig-mult', 'gen.mult-div-stora', 'gen.koordinatsystem', 'gen.brak-intro', 'gen.antal-0-10']
+  it('förklaringarna saknar de tomma mallarna', () => {
+    for (const id of ALLA) for (const level of levels) for (const seed of seeds) {
+      const e = generateTask(id, level, seed).explanation
+      expect(e, `${id} ${level} ${seed}`).not.toMatch(/sedan 0 till|Kommutativt|× 0 |−\d+ uppåt|\b1 är målade|det är 1 [a-zåäö]+(ar|or|er)\./)
+      expect(e, `${id} ${level} ${seed}`).not.toMatch(/Dela upp: (\d+) = \1\./)
+    }
+  })
+
+  it('addition räknar vidare från det största talet', () => {
+    for (const level of levels) for (const seed of seeds) {
+      const m = /Börja på det största talet, (\d+), och räkna (\d+) steg/.exec(generateTask('gen.addition-0-20', level, seed).explanation)
+      if (m) expect(Number(m[1])).toBeGreaterThanOrEqual(Number(m[2]))
+    }
+  })
+
+  it('decimalfel känns igen trots flyttalsbrus', () => {
+    let kollade = 0
+    for (const level of levels) for (const seed of seeds) {
+      const t = generateTask('gen.decimal-rakna', level, seed)
+      for (const key of Object.keys(t.misconceptionMap ?? {})) {
+        expect(key.length, `${level}/${seed}: ${key}`).toBeLessThan(12)
+        kollade++
+      }
+    }
+    expect(kollade).toBeGreaterThan(100)
   })
 
   it('inga "1 tiondelar"', () => {

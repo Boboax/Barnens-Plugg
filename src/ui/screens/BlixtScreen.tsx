@@ -88,6 +88,9 @@ export function BlixtScreen() {
   const alreadyCleared = child.blixt?.[kind]?.cleared ?? false
 
   const start = (): void => {
+    // Omförsök räknas som en NY omgång: inget nytt startas när dagens tid är
+    // slut. Första starten (från introt) släpps igenom — barnet är redan inne.
+    if (phase !== 'intro' && store.outOfTime()) return
     clearedBefore.current = child.blixt?.[kind]?.cleared ?? false
     bestBefore.current = child.blixt?.[kind]?.best ?? 0
     resultSaved.current = false

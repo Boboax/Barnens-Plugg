@@ -1,4 +1,4 @@
-import type { ChildProfile, Household } from '../domain/types'
+import type { ChildProfile, Household, Reward } from '../domain/types'
 import { migrate } from './db'
 
 /* ============================================================
@@ -64,6 +64,49 @@ export function keepDeviceSecrets(device: Household, incoming: Household): House
 const childStamp = (c: ChildProfile): string =>
   c.updatedAt ?? c.answers[c.answers.length - 1]?.at ?? c.createdAt
 
+/** Senaste SVARET — det som faktiskt är framsteg. */
+const lastAnswerAt = (c: ChildProfile): string => c.answers?.[c.answers.length - 1]?.at ?? ''
+
+/**
+ * Är `a` en nyare version av barnet än `b`? Senaste svaret avgör först,
+ * updatedAt bara när svaren är desamma.
+ *
+ * Bakgrund (dec 2026): en platta som legat öppen sedan i söndags stämplade
+ * sin gamla version med dagens klockslag så fort tiden började ticka — och
+ * skrev då över måndagens pass från den andra plattan. Tidsbokföring och
+ * andra småändringar får aldrig väga tyngre än räknade uppgifter.
+ */
+const isNewer = (a: ChildProfile, b: ChildProfile): boolean => {
+  const [aa, ba] = [lastAnswerAt(a), lastAnswerAt(b)]
+  return aa !== ba ? aa > ba : childStamp(a) > childStamp(b)
+}
+
+/** Belöningarna slås ihop per belöning (inte per barn): förälderns nya
+    belöning på en platta får inte försvinna för att barnet tränat på en
+    annan. Tidsstämplarna (uppnådd/inlöst/firad) behålls från den sida som
+    har dem; borttagna belöningar stannar borta via removedRewardIds. */
+function mergeRewards(local: Reward[], remote: Reward[], gone: Set<string>, childKept: (id: string) => boolean): Reward[] {
+  const out = new Map<string, Reward>()
+  let changed = false
+  for (const r of local) {
+    if (gone.has(r.id) || !childKept(r.childId)) { changed = true; continue }
+    out.set(r.id, r)
+  }
+  for (const r of remote) {
+    if (gone.has(r.id) || !childKept(r.childId)) continue
+    const l = out.get(r.id)
+    if (!l) { out.set(r.id, r); changed = true; continue }
+    const earnedAt = l.earnedAt ?? r.earnedAt
+    const redeemedAt = l.redeemedAt ?? r.redeemedAt
+    const celebratedAt = l.celebratedAt ?? r.celebratedAt
+    if (earnedAt !== l.earnedAt || redeemedAt !== l.redeemedAt || celebratedAt !== l.celebratedAt) {
+      out.set(r.id, { ...l, earnedAt, redeemedAt, celebratedAt })
+      changed = true
+    }
+  }
+  return changed ? [...out.values()] : local
+}
+
 /**
  * Slå ihop lokalt och hämtat hushåll, barn för barn: den nyaste versionen
  * av varje barn vinner, och barnets belöningar + chattlogg följer med sin
@@ -83,7 +126,7 @@ export function mergeHouseholds(local: Household, remote: Household | null): Hou
   for (const rc of remote.children) {
     if (removed.has(rc.id)) continue
     const lc = byId.get(rc.id)
-    if (!lc || childStamp(rc) > childStamp(lc)) {
+    if (!lc || isNewer(rc, lc)) {
       byId.set(rc.id, rc)
       fromRemote.add(rc.id)
     }
@@ -91,15 +134,17 @@ export function mergeHouseholds(local: Household, remote: Household | null): Hou
   // Inget nyare i molnet → samma objekt tillbaka. Då kan UI:t slå ihop med
   // en funktionell uppdatering utan att trigga en ny sparning/uppladdning.
   const schemaVersion = Math.max(local.schemaVersion ?? 1, remote.schemaVersion ?? 1)
-  if (fromRemote.size === 0 && !newlyRemoved && schemaVersion === local.schemaVersion) return local
+  const localGone = local.removedRewardIds ?? []
+  const goneRewards = new Set([...localGone, ...(remote.removedRewardIds ?? [])])
+  const rewards = mergeRewards(local.rewards ?? [], remote.rewards ?? [], goneRewards, (id) => byId.has(id))
+  const rewardsSame = rewards === local.rewards && goneRewards.size === localGone.length
+  if (fromRemote.size === 0 && !newlyRemoved && rewardsSame && schemaVersion === local.schemaVersion) return local
   const kept = (childId: string): boolean => !removed.has(childId)
   return {
     ...local,
     children: [...byId.values()],
-    rewards: [
-      ...(local.rewards ?? []).filter((r) => !fromRemote.has(r.childId) && kept(r.childId)),
-      ...(remote.rewards ?? []).filter((r) => fromRemote.has(r.childId)),
-    ],
+    rewards,
+    removedRewardIds: goneRewards.size > 0 ? [...goneRewards] : undefined,
     chatLog: [
       ...(local.chatLog ?? []).filter((e) => !fromRemote.has(e.childId) && kept(e.childId)),
       ...(remote.chatLog ?? []).filter((e) => fromRemote.has(e.childId)),

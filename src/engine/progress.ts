@@ -364,7 +364,8 @@ export function matchMisconception(task: Task, givenAnswer: number | string): Mi
   }
   const numeric = typeof givenAnswer === 'number' ? givenAnswer : Number(String(givenAnswer).replace(',', '.'))
   if (Number.isNaN(numeric)) return 'okand'
-  return task.misconceptionMap?.[numeric] ?? 'okand'
+  // Samma avrundning som numericTask ger nycklarna (flyttalsbrus).
+  return task.misconceptionMap?.[Math.round(numeric * 1000) / 1000] ?? 'okand'
 }
 
 export interface AnswerOutcome {

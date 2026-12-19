@@ -34,7 +34,7 @@
   --bg: #EFE6D1;
   --card: #F8F1E0;
   --ink: #35302E;
-  --muted: #837A66;
+  --muted: #6B6353; /* mörkare än förr (#837A66 gav 3,4:1 mot pergament) */
   --line: #D8C8A4;
   --frame: #6B5B40; /* mörk ramlinje runt paneler */
 

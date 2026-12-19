@@ -67,8 +67,8 @@ const sannolikhet = g('sannolikhet-intro', (level, seed, rng) => {
       correct: '1/6',
       distractors: [
         ['1/2', null],
-        [`${target}/6`, 'storre-namnare-storre-brak'],
-        ['6/1', 'storre-namnare-storre-brak'],
+        [`${target}/6`, null],
+        ['6/1', null],
       ],
       explanation: `Tärningen har 6 sidor och bara 1 visar rätt tal: chansen är 1 av 6, alltså 1/6.`,
     })
@@ -415,6 +415,9 @@ const diagramLasa = g('diagram-lasa', (level, seed, rng) => {
 
 /** Formatera tal med matematiskt minustecken; koordinatpar och uppläsning. */
 const fmtN = (n: number): string => (n < 0 ? `−${Math.abs(n)}` : `${n}`)
+/** Riktning i ord: "−3 uppåt" var en motsägelse — minus på y är NEDÅT. */
+const sidled = (x: number): string => (x < 0 ? `${-x} steg åt vänster` : `${x} steg åt höger`)
+const hojdled = (y: number): string => (y < 0 ? `${-y} steg nedåt` : `${y} steg uppåt`)
 const coord = (x: number, y: number): string => `(${fmtN(x)}, ${fmtN(y)})`
 const spN = (n: number): string => (n < 0 ? `minus ${Math.abs(n)}` : `${n}`)
 const coordSpoken = (x: number, y: number): string => `punkten ${spN(x)}, ${spN(y)}`
@@ -487,7 +490,7 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
       spokenPrompt: `Vilken punkt ligger på ${coordSpoken(tx, ty)}?`,
       correct: labelAt(tx, ty),
       distractors: pts.filter((p) => !(p.x === tx && p.y === ty)).map((p) => [p.label, p.x === ty && p.y === tx ? 'positionsfel' : null]),
-      explanation: `Gå först ${fmtN(tx)} åt sidan (x), sedan ${fmtN(ty)} uppåt (y) — som att gå in i ett rum innan man klättrar på stegen. Där ligger ${labelAt(tx, ty)}.`,
+      explanation: `Gå först ${sidled(tx)} (x är ${fmtN(tx)}), sedan ${hojdled(ty)} (y är ${fmtN(ty)}) — som att gå in i ett rum innan man klättrar på stegen. Där ligger ${labelAt(tx, ty)}.`,
     })
   }
   if (variant === 'koord') {
@@ -511,7 +514,7 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
     prompt: `Vilka koordinater har punkt ${L.label}?`,
     correct: coord(L.x, L.y),
     distractors: [[coord(L.y, L.x), L.x !== L.y ? 'positionsfel' : null], ...others.slice(0, 2).map((p) => [coord(p.x, p.y), null] as [string, null])],
-    explanation: `Gå ${fmtN(L.x)} åt sidan (x) och ${fmtN(L.y)} uppåt (y): ${coord(L.x, L.y)}.`,
+    explanation: `Gå ${sidled(L.x)} (x) och ${hojdled(L.y)} (y): ${coord(L.x, L.y)}.`,
   })
 })
 

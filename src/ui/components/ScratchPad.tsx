@@ -143,10 +143,12 @@ export function ScratchPad({ onReady, onDraw }: {
     }}>
       <div style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        padding: '6px 12px', borderBottom: '2px dashed var(--line)', fontSize: 13, fontWeight: 800, color: '#6E6656',
+        // Smal kladdyta (koll/boss): raden bryts i stället för att klippa "Sudda allt".
+        flexWrap: 'wrap', gap: '4px 8px',
+        padding: '6px 12px', borderBottom: '2px dashed var(--line)', fontSize: 13, fontWeight: 800, color: '#5A5345',
       }}>
-        <span>Min uträkning</span>
-        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <span style={{ whiteSpace: 'nowrap' }}>Min uträkning</span>
+        <span style={{ display: 'flex', gap: 8, alignItems: 'center', whiteSpace: 'nowrap' }}>
           {COLORS.map((c) => (
             <button
               key={c}

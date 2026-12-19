@@ -66,3 +66,17 @@ avskalad (`engine/analysis.ts`): barnen heter Barn A/B/C, och bara årskurs,
 kladdbilder, chattloggar eller koder. Nyckeln "Barn A = …" visas bara på
 enheten. Medvetet ingen stående fjärråtkomst till synkdatan: data lämnar
 familjen bara när föräldern själv skickar en fil (princip 6).
+
+## Krockregeln, skärpt dec 2026
+
+- **Senaste svaret avgör vilket barn som är nyast** — `updatedAt` används
+  bara när båda sidor har samma svar. En platta som legat öppen i flera
+  dagar stämplade annars sin gamla version med dagens tid (tidsbokföringen)
+  och skrev över nyare pass från en annan platta.
+- **Appen hämtar molnet när den kommer fram igen** (`visibilitychange`) och
+  när ett barn väljs — inte bara vid appstart.
+- **Belöningar slås ihop per belöning**, inte per barn: en belöning föräldern
+  lägger till på sin platta finns kvar även om barnet tränat på en annan.
+  Borttagna belöningar hålls borta med `removedRewardIds`.
+- Kvar att känna till: två plattor som BÅDA räknat nya uppgifter utan nät
+  emellan slås inte ihop — den med senaste svaret vinner för det barnet.

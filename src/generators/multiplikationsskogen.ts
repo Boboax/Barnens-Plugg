@@ -103,6 +103,20 @@ const divIntro = g('div-intro', (level, seed, rng) => {
 
 // ---------- Alla tabeller (åk 3) ----------
 
+/** En VÄG till svaret, inte bara facit: knep barnet kan använda nästa gång
+    (dubbelt, hälften av tio gånger, niansknepet, en granne man redan kan).
+    "Kommutativt" sa en nioåring ingenting. */
+function tableTip(a: number, b: number): string {
+  const v = a * b
+  const other = (n: number) => (a === n ? b : a)
+  if (a === 1 || b === 1) return `Ett gånger ett tal är talet självt: ${a} × ${b} = ${v}.`
+  if (a === 10 || b === 10) return `10 × ${other(10)} är ${other(10)} tiotal: ${v}.`
+  if (a === 2 || b === 2) return `Gånger 2 är dubbelt: ${other(2)} + ${other(2)} = ${v}.`
+  if (a === 9 || b === 9) return `Niansknepet: ${other(9)} × 10 − ${other(9)} = ${v}.`
+  if (a === 5 || b === 5) return `5 × ${other(5)} är hälften av 10 × ${other(5)}: hälften av ${10 * other(5)} är ${v}.`
+  return `Ta hjälp av en granne du kan: ${a} × ${b - 1} = ${a * (b - 1)}. Lägg till ${a} till, så får du ${a} × ${b} = ${v}. (Du får vända på talen: ${b} × ${a} är lika mycket.)`
+}
+
 const tabellerAlla = g('tabeller-alla', (level, seed, rng) => {
   const id = 'gen.tabeller-alla'
   // Nivåtrappan följer hur svåra tabellerna faktiskt är, inte talens ordning.
@@ -128,9 +142,7 @@ const tabellerAlla = g('tabeller-alla', (level, seed, rng) => {
     prompt: `${a} × ${b} = ?`,
     spokenPrompt: `Vad är ${a} gånger ${b}?`,
     value: a * b,
-    explanation: a === 9
-      ? `Niansknepet: ${b} × 10 − ${b} = ${a * b}.`
-      : `${a} × ${b} = ${a * b}. Kommutativt: samma som ${b} × ${a}.`,
+    explanation: tableTip(a, b),
     misconceptions: multMisconceptions(a, b),
   })
 })
@@ -193,6 +205,12 @@ const skriftligMult = g('skriftlig-mult', (level, seed, rng) => {
       // Dela efter platsvärde (689 = 600 + 80 + 9), inte "680 + 9" som
       // bara flyttar problemet.
       const parts = placeParts(a)
+      if (parts.length === 1) {
+        // Jämna tiotal/hundratal: "Dela upp: 30 = 30" delade inte upp något.
+        const lead = Number(String(a)[0])
+        const kind = a / lead === 10 ? 'tiotal' : 'hundratal'
+        return `${a} är ${lead} ${kind}. Räkna ${lead} × ${b} = ${lead * b} — då blir det ${lead * b} ${kind}: ${value}.`
+      }
       return `Dela upp: ${a} = ${parts.join(' + ')}. Gånger ${b} var för sig: ${parts.map((p) => p * b).join(' + ')} = ${value}.`
     })(),
     misconceptions: {
@@ -279,7 +297,9 @@ const multDivStora = g('mult-div-stora', (level, seed, rng) => {
     prompt: `${a} × ${b} = ?`,
     spokenPrompt: `Vad är ${a} gånger ${b}? Använd kladdytan.`,
     value: a * b,
-    explanation: `Dela upp: ${a} × ${b} = ${a} × ${Math.floor(b / 10) * 10} + ${a} × ${b % 10} = ${a * Math.floor(b / 10) * 10} + ${a * (b % 10)} = ${a * b}.`,
+    explanation: b % 10 === 0
+      ? `Räkna först ${a} × ${b / 10} = ${(a * b) / 10}. ${b} är tio gånger mer än ${b / 10}, så svaret blir tio gånger större: ${a * b}.`
+      : `Dela upp: ${a} × ${b} = ${a} × ${Math.floor(b / 10) * 10} + ${a} × ${b % 10} = ${a * Math.floor(b / 10) * 10} + ${a * (b % 10)} = ${a * b}.`,
     misconceptions: { [a * (b % 10) + a * Math.floor(b / 10)]: 'positionsfel', [a + b]: 'fel-raknesatt' },
   })
 })

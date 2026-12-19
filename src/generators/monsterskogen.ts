@@ -166,7 +166,7 @@ const monsterRegler = g('monster-regler', (level, seed, rng) => {
       correct: `Öka med ${step}`,
       distractors: [
         [`Öka med ${step + 1}`, 'en-fel'],
-        [`Gångra med ${step}`, 'fel-raknesatt'],
+        [`Multiplicera med ${step}`, 'fel-raknesatt'],
         [`Öka med ${start}`, null],
       ],
       explanation: `Skillnaden mellan talen är alltid ${step}: ${seq[0]} → ${seq[1]} → ${seq[2]} …`,
@@ -318,7 +318,7 @@ const ekvationerTvaSteg = g('ekvationer-tva-steg', (level, seed, rng) => {
     prompt: `${namn} köper ${a} pennor och betalar ${b} kr för en påse. Allt kostar ${c} kr. Vad kostar en penna?`,
     value: penna, unit: 'kr',
     explanation: `Pennorna kostar ${c} − ${b} = ${a * penna} kr. En penna: ${a * penna} / ${a} = ${penna} kr.`,
-    misconceptions: { [a * penna]: 'likhetstecken-resultat', [c]: 'fel-raknesatt' },
+    misconceptions: { [c]: 'fel-raknesatt' },
   })
 })
 

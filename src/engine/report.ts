@@ -45,7 +45,11 @@ const daysAgo = (iso: string, now: string): number =>
   Math.floor((new Date(now).getTime() - new Date(iso).getTime()) / 86_400_000)
 
 export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
-  const week: AnswerRecord[] = profile.answers.filter((a) => daysAgo(a.at, now) < 7)
+  // Veckan räknas i KALENDERDAGAR (idag + sex dagar bakåt), precis som
+  // tidsbokföringen nedan och "Dag för dag". Rullande 7×24 timmar tog med en
+  // åttonde dags svar — översikten sa "6 dagar" där dagsvyn visade fem.
+  const today = now.slice(0, 10)
+  const week: AnswerRecord[] = profile.answers.filter((a) => daysAgo(a.at.slice(0, 10), today) < 7)
   // Träffsäkerhet/områdesstatistik räknas BARA på riktig träning. Diagnosen
   // (medvetet på oövat, ~50 % avsiktligt) och blixtpassen (fel "räknas inte")
   // skulle annars dra ned siffrorna och motsäga appens egen inramning.
@@ -58,7 +62,7 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   const activeDates = new Set(week.map((a) => a.at.slice(0, 10)))
   let totalSeconds = 0
   for (const [date, secs] of Object.entries(profile.usageSeconds)) {
-    if (daysAgo(date, now) < 7) totalSeconds += secs
+    if (daysAgo(date, today) < 7 && daysAgo(date, today) >= 0) totalSeconds += secs
   }
 
   // Missuppfattningar den här veckan.

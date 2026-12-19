@@ -474,6 +474,9 @@ export interface Household {
   pinResetAt?: string
   children: ChildProfile[]
   rewards: Reward[]
+  /** Borttagna belöningar — så att synken inte väcker dem till liv igen
+      från en annan platta (samma tanke som removedChildIds). */
+  removedRewardIds?: string[]
   chatLog: ChatLogEntry[]
   /** Chattkonfiguration (fas 5): leverantör + nyckel läggs in i föräldraläget. */
   chat?: { provider: 'gemini' | 'claude'; apiKey: string }

@@ -89,7 +89,7 @@ export function TimeUp() {
           />
           {error && (
             <div style={{ color: 'var(--coral)', fontWeight: 800, fontSize: 12.5, marginTop: 6 }}>
-              Fel PIN — försök igen.
+              {store.pinLockedMinutes() > 0 ? `För många försök — vänta ${store.pinLockedMinutes()} min.` : 'Fel PIN — försök igen.'}
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 10, justifyContent: 'center' }}>

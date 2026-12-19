@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export type LessonVisual = (props: { step: number }) => JSX.Element
 
 const INK = '#35302E'
-const MUTED = '#837A66'
+const MUTED = '#6B6353'
 const PAPER = '#FFFDF6'
 const LINE = '#D8C8A4'
 const PRIMARY = '#4A56C6'

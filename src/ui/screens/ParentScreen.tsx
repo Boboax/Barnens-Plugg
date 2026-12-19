@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChildProfile, SchoolYear } from '../../domain/types'
+import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
 import { areaName, weeklyReport } from '../../engine/report'
 import { DailyReport } from './DailyReport'
 import { petSpecies } from '../../domain/pet-home'
@@ -64,7 +64,8 @@ function PinGate({ onFirstPin }: { onFirstPin(): void }) {
       await store.setPin(pin)
     } else if (!(await store.tryUnlockParent(pin))) {
       setPin('')
-      return setError('Fel kod — prova igen.')
+      const wait = store.pinLockedMinutes()
+      return setError(wait > 0 ? `För många försök. Vänta ${wait} min och prova igen — eller välj "Glömt koden?".` : 'Fel kod — prova igen.')
     }
   }
 
@@ -93,7 +94,7 @@ function PinGate({ onFirstPin }: { onFirstPin(): void }) {
             onChange={(e) => { setConfirm(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
             onKeyDown={(e) => { if (e.key === 'Enter') void submit() }}
             style={inputStyle}
-            placeholder="Upprepa koden"
+            placeholder="Upprepa"
             aria-label="Upprepa PIN-kod"
           />
         )}
@@ -1148,7 +1149,7 @@ function RewardsTab() {
         <div style={{ display: 'grid', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {children.map((c) => (
-              <button key={c.id} className="chip" onClick={() => setChildId(c.id)} style={childId === c.id ? { borderColor: c.color, color: c.color } : {}}>
+              <button key={c.id} className="chip" onClick={() => setChildId(c.id)} style={childId === c.id ? { ...activeChip, borderColor: c.color, boxShadow: `0 0 0 2px ${c.color}` } : {}}>
                 {c.name}
               </button>
             ))}
@@ -1190,7 +1191,9 @@ function RewardsTab() {
   )
 }
 
-const activeChip: React.CSSProperties = { borderColor: '#4A56C6', color: '#4A56C6' }
+// Vald knapp: ljus platta med mörk text. Blå text på chipets mörkbruna
+// botten gav kontrast 2,2:1 — det valda alternativet var det svårast lästa.
+const activeChip: React.CSSProperties = { background: '#FBF4E2', borderColor: '#4A56C6', color: '#26307A', textShadow: 'none', boxShadow: '0 0 0 2px #4A56C6' }
 
 const currentTerm = (): 'HT' | 'VT' => (new Date().getMonth() >= 6 ? 'HT' : 'VT')
 const currentHalf = (): 1 | 2 => {
@@ -1252,6 +1255,14 @@ function ChatLogCard() {
 function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
   const store = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
+  const [pendingImport, setPendingImport] = useState<Household | null>(null)
+  const applyImport = (h: Household): void => {
+    const hadSync = Boolean(store.household.sync)
+    store.replaceHousehold(h)
+    setMessage(hadSync
+      ? 'Kopian är inläst. Familjesynken är avstängd på den här enheten, så att kopian inte skrivs över — slå på den igen under Familjesynk när du vill.'
+      : 'Kopian är inläst! ✔')
+  }
   const [message, setMessage] = useState('')
   const days = daysSinceBackup(store.household, nowISO())
 
@@ -1277,18 +1288,33 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
               const file = e.target.files?.[0]
               if (!file) return
               void importHousehold(file)
-                .then((h) => {
-                  const hadSync = Boolean(store.household.sync)
-                  store.replaceHousehold(h)
-                  setMessage(hadSync
-                    ? 'Kopian är inläst. Familjesynken är avstängd på den här enheten, så att kopian inte skrivs över — slå på den igen under Familjesynk när du vill.'
-                    : 'Kopian är inläst! ✔')
-                })
+                // Finns det redan barn här ersätts de — visa först vad kopian
+                // innehåller och låt föräldern bekräfta. En tom enhet har
+                // inget att förlora och läser in direkt.
+                .then((h) => (store.household.children.length > 0 ? setPendingImport(h) : applyImport(h)))
                 .catch((err: Error) => setMessage(err.message))
               e.target.value = ''
             }}
           />
         </div>
+        {pendingImport && (
+          <div data-testid="import-bekrafta" style={{ marginTop: 12, padding: 12, borderRadius: 12, background: '#FBF4E2', border: '2px solid #E2B33C', color: '#35302E' }}>
+            <p style={{ margin: '0 0 6px', fontWeight: 800, fontSize: 14 }}>Läsa in kopian och ersätta det som finns här?</p>
+            <p style={{ margin: '0 0 4px', fontSize: 13.5, lineHeight: 1.5 }}>
+              <strong>Kopian{pendingImport.lastBackupAt ? ` (gjord ${pendingImport.lastBackupAt.slice(0, 10)})` : ''}:</strong>{' '}
+              {pendingImport.children.length === 0 ? 'inga barn.' : pendingImport.children.map((c) => `${c.name} — ${c.answers.length} svar`).join(', ') + '.'}
+            </p>
+            <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.5 }}>
+              <strong>På den här enheten nu:</strong>{' '}
+              {store.household.children.map((c) => `${c.name} — ${c.answers.length} svar`).join(', ')}.
+              Det ersätts och går inte att få tillbaka — gör gärna en egen export först.
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button className="btn btn-quiet" onClick={() => setPendingImport(null)}>Avbryt</button>
+              <button className="btn btn-primary" onClick={() => { applyImport(pendingImport); setPendingImport(null) }}>Läs in och ersätt</button>
+            </div>
+          </div>
+        )}
         {message && <p style={{ margin: '10px 0 0', fontWeight: 700, fontSize: 13.5 }}>{message}</p>}
       </div>
 
@@ -1495,7 +1521,9 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
           (aldrig AI), svårigheten anpassas efter varje barn, och repetition schemaläggs med växande intervall.
           All data bor lokalt på enheten. Undantag: när AI-chatten Pi är PÅ skickas barnets förnamn, ålder,
           uppgiftstexten, det barnet skriver och eventuella kladdbilder till den valda AI-leverantören — inget annat,
-          och aldrig framsteg, tider eller belöningar. Och om familjesynk är PÅ speglas speldatat till din
+          och aldrig framsteg, tider eller belöningar. Finns en Gemini-nyckel inlagd används dessutom Googles röst
+          för uppläsningen, för alla barn: då skickas texten som ska läsas upp dit, och i textuppgifter kan barnens
+          förnamn stå med. Och om familjesynk är PÅ speglas speldatat till din
           egen synktjänst hos Cloudflare (din lagring, din kod — se Säkerhet ovan).
         </p>
         <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>

@@ -16,6 +16,7 @@ import { emptyPetProgress } from '../domain/pet-home'
 import { emptyHousehold, loadHousehold, requestPersistentStorage, saveHousehold } from '../storage/db'
 import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, syncRound, type SyncConfig } from '../storage/sync'
 import { hashPin, verifyPin } from '../storage/pin'
+import { loadPinThrottle, pinLockedMs, pinRegisterWrong, savePinThrottle } from '../storage/pinThrottle'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
 import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
 import { changeCamp, type CampAction } from '../engine/camp'
@@ -145,6 +146,9 @@ interface StoreValue {
 
   // Tid
   secondsLeftToday(child: ChildProfile): number
+  /** Är dagens tid slut? Då visas kvällsskärmen och true returneras —
+      anropas före varje NY omgång (omförsök på slutskärmar). */
+  outOfTime(): boolean
   addUsage(seconds: number): void
   /** Pausad tid (appen framme, ingen pekning) — bara för föräldrarapporten. */
   addIdle(seconds: number): void
@@ -152,6 +156,8 @@ interface StoreValue {
   grantExtraTime(childId: string, minutes: number): void
   /** Kollar PIN utan att låsa upp föräldraläget (extratid från barnets skärm). */
   verifyParentPin(pin: string): Promise<boolean>
+  /** Minuter kvar av spärren efter för många fel PIN-försök (0 = öppen). */
+  pinLockedMinutes(): number
 
   // Föräldraläge
   tryUnlockParent(pin: string): Promise<boolean>
@@ -273,6 +279,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }, 5000)
   }, [household, loaded])
 
+  // Hämta molnet när appen kommer FRAM igen. En hemskärmsapp på iPad ligger
+  // kvar i minnet i dagar — utan det här visade plattan söndagens läge på
+  // tisdagen, och barnet tränade vidare på en gammal version (dec 2026).
+  // Samtidigt: föräldraläget låser sig om appen varit undanlagd i två
+  // minuter, så att det inte står öppet för nästa som tar plattan.
+  const syncCfg = useRef<SyncConfig>()
+  syncCfg.current = household.sync
+  const pullNow = useRef((): void => {
+    const cfg = syncCfg.current
+    if (!cfg) return
+    pullRemote(cfg)
+      .then((remote) => setHousehold((cur) => mergeHouseholds(cur, remote)))
+      .catch(() => undefined) // offline: barnet spelar lokalt, nästa runda försöker igen
+  })
+  useEffect(() => {
+    if (!loaded) return
+    let hiddenAt = 0
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+      if (hiddenAt && Date.now() - hiddenAt > 120_000) setParentUnlocked(false)
+      pullNow.current()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [loaded])
+
   const activeChild = household.children.find((c) => c.id === activeChildId)
 
   const patchChild = (id: string, fn: (c: ChildProfile) => ChildProfile): void => {
@@ -285,6 +317,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return next === c ? c : { ...next, updatedAt: nowISO() }
       }),
     }))
+  }
+
+  // PIN-kontroll med gissningsspärr (storage/pinThrottle.ts): fem fel i rad
+  // → vila. Under vilan prövas koden inte alls, så ingen gissning "går igenom".
+  const checkPin = async (pin: string): Promise<boolean> => {
+    if (!household.parentPinHash) return false
+    const state = loadPinThrottle()
+    if (pinLockedMs(state, Date.now()) > 0) return false
+    const ok = await verifyPin(pin, household.parentPinHash)
+    savePinThrottle(ok ? { wrong: 0 } : pinRegisterWrong(state, Date.now()))
+    return ok
+  }
+
+  // "Inget nytt startas efter noll" (App.tsx, GRACE_SCREENS): pass och
+  // strider får spelas KLART när tiden tar slut, men "Försök igen" och
+  // "Träna lite till" på slutskärmarna startade nya — en slinga utan slut.
+  // Grinden sitter här så att ingen knapp kan gå förbi den.
+  const outOfTime = (): boolean => {
+    const c = household.children.find((x) => x.id === activeChildId)
+    if (!c) return false
+    const used = c.usageSeconds[todayISO()] ?? 0
+    const extra = c.extraSeconds?.[todayISO()] ?? 0
+    if (c.dailyLimitMinutes * 60 + extra - used > 0) return false
+    setScreen('time-up')
+    return true
   }
 
   // Barn som redan mött sin väntande första vän i den här app-sessionen.
@@ -313,9 +370,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const child = household.children.find((c) => c.id === id)
       if (!child) return
       // Personalisera textuppgifterna med barnets eget namn (+ syskonens),
-      // hämtat från de lokala profilerna — lämnar aldrig enheten.
+      // hämtat från de lokala profilerna. OBS: med AI-nyckel inlagd läses
+      // uppgiftstexten upp av molnrösten — då följer namnen med texten dit
+      // (står i "Om appen").
       const siblings = household.children.filter((c) => c.id !== id).map((c) => c.name)
       setNamePool(child.name, siblings)
+      pullNow.current() // färskt läge från molnet innan barnet börjar (om synk är på)
       setActiveChildId(id)
       setScreen(child.diagnosis.done ? 'home' : 'diagnosis')
     },
@@ -334,15 +394,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     battleMomentId,
     battleWorldId,
     battleYear,
+    outOfTime,
     startBattle: (momentId, kind) => {
+      if (outOfTime()) return
       setBattleMomentId(momentId)
       setScreen(kind)
     },
     startWorldBoss: (worldId) => {
+      if (outOfTime()) return
       setBattleWorldId(worldId)
       setScreen('boss')
     },
     startGuardian: (year) => {
+      if (outOfTime()) return
       setBattleYear(year)
       setScreen('guardian')
     },
@@ -360,6 +424,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sessionMomentId,
     sessionFocused,
     startSession: (momentId, focused = false) => {
+      if (outOfTime()) return
       setSessionMomentId(momentId)
       setSessionFocused(focused)
       setScreen('session')
@@ -367,6 +432,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     blixtKind,
     startBlixt: (kind) => {
+      if (outOfTime()) return
       setBlixtKind(kind)
       setScreen('blixt')
     },
@@ -714,14 +780,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }))
     },
 
-    verifyParentPin: async (pin) => {
-      if (!household.parentPinHash) return false
-      return verifyPin(pin, household.parentPinHash)
-    },
+    verifyParentPin: (pin) => checkPin(pin),
+    pinLockedMinutes: () => Math.ceil(pinLockedMs(loadPinThrottle(), Date.now()) / 60_000),
 
     tryUnlockParent: async (pin) => {
-      if (!household.parentPinHash) return false
-      const ok = await verifyPin(pin, household.parentPinHash)
+      const ok = await checkPin(pin)
       if (ok) setParentUnlocked(true)
       return ok
     },
@@ -788,7 +851,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     deleteReward: (id) => {
-      setHousehold((h) => ({ ...h, rewards: h.rewards.filter((r) => r.id !== id) }))
+      // removedRewardIds: annars lägger synken tillbaka den från en annan platta.
+      setHousehold((h) => ({
+        ...h,
+        rewards: h.rewards.filter((r) => r.id !== id),
+        removedRewardIds: [...new Set([...(h.removedRewardIds ?? []), id])],
+      }))
     },
 
     replaceHousehold: (next) => {

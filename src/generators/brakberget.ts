@@ -46,11 +46,11 @@ const brakIntro = g('brak-intro', (level, seed, rng) => {
     correct: frac(n, d),
     distractors: [
       [frac(d - n, d), null],
-      [frac(d, n), 'storre-namnare-storre-brak'],
+      [frac(d, n), null],
       [frac(n, d + 1), null],
     ],
     visual: { kind: 'brak', parts: d, filled: n },
-    explanation: `Figuren har ${d} lika delar och ${n} är målade: ${frac(n, d)}. Nämnaren (under strecket) säger hur många delar helheten har.`,
+    explanation: `Figuren har ${d} lika delar och ${n} är ${n === 1 ? 'målad' : 'målade'}: ${frac(n, d)}. Täljaren (över strecket) är de målade delarna. Nämnaren (under strecket) säger hur många delar helheten har.`,
   })
 })
 
@@ -423,7 +423,7 @@ const brakDecimalProcent = g('brak-decimal-procent', (level, seed, rng) => {
     prompt: `Skriv ${from} som ${targetName}.`,
     correct,
     distractors: [
-      [wrong1, 'decimal-langd'],
+      [wrong1, null],
       ...(wrong2 ? ([[wrong2, null]] as [string, null][]) : []),
     ],
     explanation: `${brak} = ${dec} = ${pct} — tre sätt att skriva samma tal.`,

@@ -53,7 +53,10 @@ const former2d = g('former-2d', (level, seed, rng) => {
       .slice(0, 3)
       .map((s) => [s.name, null] as [string, null]),
     visual: { kind: 'form', shape: shape.shape },
-    explanation: `Formen på bilden är en ${shape.name}${shape.corners > 0 ? ` — den har ${shape.corners} hörn` : ' — den är helt rund, utan hörn'}.`,
+    explanation: `Formen på bilden är en ${shape.name}${
+      shape.name === 'kvadrat' ? ' — den har 4 hörn och fyra lika långa sidor'
+      : shape.name === 'rektangel' ? ' — den har 4 hörn, två långa sidor och två korta'
+      : shape.corners > 0 ? ` — den har ${shape.corners} hörn` : ' — den är helt rund, utan hörn'}.`,
   })
 })
 
@@ -232,7 +235,7 @@ const area = g('area', (level, seed, rng) => {
     value: w * h,
     unit: 'cm²',
     visual: { kind: 'rektangel', w, h, unit: 'cm' },
-    explanation: `Arean är ytan innanför: ${w} × ${h} = ${w * h} cm². (Omkretsen hade varit ${2 * (w + h)} cm — blanda inte ihop dem!)`,
+    explanation: `Arean är ytan innanför: ${w} × ${h} = ${w * h} cm².${2 * (w + h) === w * h ? '' : ` (Omkretsen, vägen runt, hade varit ${2 * (w + h)} cm — blanda inte ihop dem!)`}`,
     misconceptions: { [2 * (w + h)]: 'fel-raknesatt', [w + h]: 'fel-raknesatt' },
   })
 })

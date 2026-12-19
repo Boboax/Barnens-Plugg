@@ -30,6 +30,7 @@ function openDb(): Promise<IDBDatabase> {
 }
 
 export async function loadHousehold(): Promise<Household | null> {
+  let idb: Household | undefined
   try {
     const db = await openDb()
     const data = await new Promise<Household | undefined>((resolve, reject) => {
@@ -39,17 +40,21 @@ export async function loadHousehold(): Promise<Household | null> {
       req.onerror = () => reject(req.error)
     })
     db.close()
-    if (data) return migrate(data)
+    idb = data
   } catch {
     // IndexedDB otillgänglig (t.ex. privat läge) — prova localStorage.
   }
+  // Reservkopian i localStorage finns BARA när den senaste sparningen till
+  // IndexedDB misslyckades (en lyckad sparning tar bort den). Finns den är
+  // den alltså nyare än det som står i IndexedDB — förut lästes den gamla
+  // IndexedDB-posten, och allt som sparats under felet försvann tyst.
   try {
     const raw = localStorage.getItem(LS_KEY)
     if (raw) return migrate(JSON.parse(raw) as Household)
   } catch {
-    // Ingen lagring alls — appen startar tom.
+    // Trasig eller oläsbar reserv — använd IndexedDB om den finns.
   }
-  return null
+  return idb ? migrate(idb) : null
 }
 
 export async function saveHousehold(household: Household): Promise<void> {
@@ -60,8 +65,14 @@ export async function saveHousehold(household: Household): Promise<void> {
       tx.objectStore(STORE).put(household, KEY)
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error)
+      // Full lagringskvot avbryter transaktionen UTAN error-händelse — utan
+      // den här raden blev löftet aldrig klart och reserven användes aldrig.
+      tx.onabort = () => reject(tx.error ?? new Error('Sparningen avbröts.'))
     })
     db.close()
+    // Lyckad sparning: en äldre reservkopia får inte ligga kvar och vinna
+    // vid nästa start.
+    try { localStorage.removeItem(LS_KEY) } catch { /* ingen localStorage */ }
   } catch {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(household))
@@ -132,6 +143,13 @@ export function migrate(data: Household): Household {
       // Borttagna profiler (removedChildIds) kommer aldrig tillbaka, inte
       // heller via en äldre exportfil som läses in ovanpå.
       .filter((c) => !(data.removedChildIds ?? []).includes(c.id))
+      // Handredigerade/gamla filer kan sakna listorna som motorn läser rakt
+      // av (c.answers.length) — då kraschade synken och nästa svar.
+      .map((c) => ({
+        ...c,
+        answers: Array.isArray(c.answers) ? c.answers : [],
+        usageSeconds: c.usageSeconds && typeof c.usageSeconds === 'object' ? c.usageSeconds : {},
+      }))
       .map(withPetProgress)
       .map((c) => ({
         ...c,

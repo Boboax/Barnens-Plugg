@@ -632,7 +632,7 @@ export const LESSONS: Record<string, Lesson> = {
     scenes: [
       { text: 'Innan du räknar: gissa ungefär vad svaret blir.' },
       { text: '47 + 25: 47 är nästan 50.', say: 'Fyrtiosju plus tjugofem. Fyrtiosju är nästan femtio.', minMs: 3500 },
-      { text: '50 + 25 = 75. Svaret blir runt 70.', say: 'Femtio plus tjugofem är sjuttiofem. Svaret blir runt sjuttio.' },
+      { text: '50 + 25 = 75. Svaret blir ungefär 75.', say: 'Femtio plus tjugofem är sjuttiofem. Svaret blir ungefär sjuttiofem.' },
       { text: 'Räknar du och får 612? Då vet du direkt att något blev fel!', say: 'Räknar du och får sexhundratolv? Då vet du direkt att något blev fel!' },
       { text: 'Rätt svar är 72 — nära gissningen. Rimligt!', say: 'Rätt svar är sjuttiotvå. Nära gissningen. Rimligt!' },
     ],

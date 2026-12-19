@@ -193,6 +193,13 @@ publikt för Pages på gratisplanen.
   lager. Nytt moment med uppställning: sätt `columnar` i generatorn —
   `generators/uppstallning.test.ts` vaktar att uppställningens svar är
   uppgiftens facit. Se PEDAGOGIK → Uppställningen.
+- **Inget nytt startas när dagens tid är slut** (dec 2026): pass och strider
+  får spelas klart (`GRACE_SCREENS`), men varje NY omgång går via storens
+  `outOfTime()` — i `startSession/startBattle/startBlixt/startGuardian` och
+  i slutskärmarnas "Försök igen". Ny omstartsknapp: kalla `store.outOfTime()`.
+- **Stående iPad:** strids- och kollvyerna staplar figurerna över uppgiften
+  (`battle.css`, `orientation: portrait`). Prova nya layouter i 768×1024 —
+  tre kolumner i bredd klämde ihop knappsatsen till oanvändbar.
 - **Kladdbilder är stora**: ringbuffert på 20 per barn (`store.tsx`). Öka inte
   utan att tänka på iPadens lagringskvot.
 - **Animationer**: respektera `prefers-reduced-motion` (konfetti och CSS gör

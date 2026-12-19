@@ -126,12 +126,73 @@
 @keyframes battle-fly-left { 0% { left: 80%; opacity: 0; } 12% { opacity: 1; } 92% { opacity: 1; } 100% { left: 8%; opacity: 0; } }
 @keyframes battle-impact { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 
+/* Koll, diamant och väktare: uppgiften till vänster, motståndaren till höger. */
+.battle-solo-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(180px, 230px);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  z-index: 2;
+}
+.battle-side-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* Små upplysningar över den målade arenan sitter på en egen mörk platta —
+   aldrig bara textskugga (kontrastregeln i CLAUDE.md). */
+.battle-note {
+  align-self: center;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(22, 17, 28, .78);
+  color: #F6EFDF;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
 @media (max-width: 760px) {
   .battle-duel-layout { grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) minmax(110px, 150px); gap: 8px; }
   .battle-hero { height: 180px; }
   .battle-hero:not(.battle-hero--profile) { width: 190px; height: 190px; margin-inline: -35px; }
   .battle-boss { height: 160px; }
 }
+/* STÅENDE iPad (768×1024): tre kolumner i bredd klämde ihop uppgiften till
+   en fyrtio pixlar bred remsa — knappsatsen visade bara 1, 4, 7 (dec 2026).
+   Här ställs figurerna i en rad överst och uppgiften får hela bredden under. */
+@media (orientation: portrait) and (max-width: 900px) {
+  .battle-duel-layout {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .battle-duel-layout > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .battle-duel-layout > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .battle-duel-layout > :nth-child(3) { grid-column: 2; grid-row: 1; }
+  .battle-solo-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .battle-solo-layout > :nth-child(1) { grid-row: 2; }
+  .battle-solo-layout > :nth-child(2) { grid-row: 1; }
+  .battle-hero { height: 170px; }
+  .battle-hero:not(.battle-hero--profile) { width: 180px; height: 180px; }
+  .battle-boss { height: 150px; }
+  /* Sidopanelen läggs på bredden så att den inte tar halva höjden. */
+  .battle-solo-layout .battle-side-panel { flex-direction: row; flex-wrap: wrap; gap: 10px; }
+  .battle-solo-layout .battle-side-panel svg.pi, .battle-solo-layout .battle-side-panel img { max-height: 120px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .battle-hero, .battle-boss { animation: none !important; }
   .battle-projectile, .battle-impact { display: none; }
