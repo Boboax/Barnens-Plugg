@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { setMusicScene, pauseMusic, unlockAudio, installAudioLifecycle } from '../sound'
 import { Pi } from './components/Pi'
 import { Splash } from './components/Splash'
+import { ScreenBoundary } from './components/ScreenBoundary'
 import { CampArtGate } from './components/camp/CampArtGate'
 import { BattleScreen } from './screens/BattleScreen'
 import { BlixtScreen } from './screens/BlixtScreen'
@@ -119,6 +120,15 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeChild, screen])
 
+  // Barnet togs bort (på en annan platta, via synken) medan det satt i ett
+  // pass: skärmen blev ett tomt pergament utan knappar. Tillbaka till start.
+  useEffect(() => {
+    if (loaded && !activeChild && screen !== 'profiles' && screen !== 'parent') store.go('profiles')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, activeChild, screen])
+
+  if (store.loadError) return <RescueScreen />
+
   if (!loaded) {
     return (
       <div style={{ minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -153,7 +163,8 @@ export function App() {
 
   return (
     <>
-      {content}
+      {/* key={screen}: ett fel på en skärm följer inte med till nästa. */}
+      <ScreenBoundary key={screen} onStart={() => store.go('profiles')}>{content}</ScreenBoundary>
       {piSover && TIMED_SCREENS.has(screen) && (
         <div
           onPointerDown={() => {
@@ -177,5 +188,40 @@ export function App() {
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * Räddningsskärmen: den sparade datan gick inte att läsa (skadad post eller
+ * ett fel i en ny version). Inget skrivs över — föräldern kan spara ner
+ * datan som fil och sedan uppdatera appen eller läsa in en säkerhetskopia.
+ * Förr stod appen kvar på en evig laddning utan väg ut (granskningen dec 2026).
+ */
+function RescueScreen() {
+  const save = (): void => {
+    void import('../storage/db').then(({ loadRawForRescue }) => loadRawForRescue()).then((text) => {
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `barnens-plugg-radda-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+    })
+  }
+  return (
+    <div style={{ minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div className="card" style={{ maxWidth: 460, textAlign: 'center', color: '#35302E' }}>
+        <Pi mood="funderar" size={80} />
+        <h2 style={{ margin: '8px 0' }}>Appen kunde inte läsa sin sparade data</h2>
+        <p style={{ fontWeight: 600, lineHeight: 1.5 }}>
+          Inget har raderats. Be en vuxen spara ner datan som en fil, och ladda sedan om appen.
+          Hjälper inte det går filen att använda för att återställa barnens framsteg.
+        </p>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <button className="btn btn-primary" onClick={save}>Spara datan som fil</button>
+          <button className="btn btn-quiet" onClick={() => window.location.reload()}>Ladda om</button>
+        </div>
+      </div>
+    </div>
   )
 }

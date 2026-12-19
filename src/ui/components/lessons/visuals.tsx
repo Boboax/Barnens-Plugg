@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export type LessonVisual = (props: { step: number }) => JSX.Element
 
 const INK = '#35302E'
-const MUTED = '#837A66'
+const MUTED = '#6B6353'
 const PAPER = '#FFFDF6'
 const LINE = '#D8C8A4'
 const PRIMARY = '#4A56C6'
@@ -2216,14 +2216,14 @@ const Rimlighet: LessonVisual = ({ step }) => {
     <g>
       <NumLine min={0} max={100} y={130} every={10} labelEvery={10} />
       <circle className="ls" cx={RL(a)} cy={130} r={8} fill={PRIMARY} style={fade(step >= 1)} />
-      <Caption x={RL(38)} y={110} size={14} visible={step >= 1 && step < 4} color={PRIMARY}>47 ≈ 50</Caption>
-      <Arc x1={RL(50)} x2={RL(75)} y={124} h={52} color={MINT} label="+25" visible={step >= 2 && step < 4} />
-      <circle className="ls" cx={RL(75)} cy={130} r={8} fill={MINT} style={fade(step >= 2)} />
-      <Caption x={160} y={40} size={18} visible={step === 0} color={INK}>47 + 25 ≈ ?</Caption>
-      <Caption x={160} y={40} size={18} visible={step === 2} color={MINT}>runt 70–75</Caption>
+      <Caption x={RL(30)} y={110} size={14} visible={step >= 1 && step < 4} color={PRIMARY}>47 ≈ 50 · 28 ≈ 30</Caption>
+      <Arc x1={RL(50)} x2={RL(80)} y={124} h={52} color={MINT} label="+30" visible={step >= 2 && step < 4} />
+      <circle className="ls" cx={RL(80)} cy={130} r={8} fill={MINT} style={fade(step >= 2)} />
+      <Caption x={160} y={40} size={18} visible={step === 0} color={INK}>47 + 28 ≈ ?</Caption>
+      <Caption x={160} y={40} size={18} visible={step === 2} color={MINT}>ungefär 80</Caption>
       <Caption x={160} y={40} size={22} visible={step === 3} color={CORAL}>612? ✗ alldeles för stort</Caption>
-      <circle className="ls" cx={RL(72)} cy={130} r={9} fill={MINT} stroke={INK} strokeWidth={2} style={fade(step >= 4)} />
-      <Caption x={160} y={40} size={20} visible={step >= 4} color={MINT}>72 ✓ nära gissningen</Caption>
+      <circle className="ls" cx={RL(75)} cy={130} r={9} fill={MINT} stroke={INK} strokeWidth={2} style={fade(step >= 4)} />
+      <Caption x={160} y={40} size={20} visible={step >= 4} color={MINT}>75 ✓ nära gissningen</Caption>
     </g>
   )
 }

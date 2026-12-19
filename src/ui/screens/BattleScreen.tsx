@@ -150,6 +150,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
 
   // Direkt omförsök (obegränsade försök är kollens princip — som väktaren).
   const retry = (): void => {
+    if (store.outOfTime()) return // inget nytt startas när dagens tid är slut
     setIndex(0); setCorrect(0); setFlash(null); setFinished(false); setDuel(DUEL_IDLE)
     setRound((r) => r + 1)
   }
@@ -254,7 +255,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         ? <CheckWin moment={moment!} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
         // Två vägar efter förlust — barnet väljer själv (och orden krockar
         // aldrig med knapparna): direkt omförsök eller ett fokuserat pass.
-        : <EndCard title="Nästan!" text={`${correct} av ${total} rätt — du behövde ${needed}. Försök igen direkt, eller träna lite till först — du väljer!`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} />
+        : <EndCard title={correct * 2 >= needed ? 'Nästan!' : 'Bra kämpat!'} text={`${correct} av ${total} rätt — du behövde ${needed}. Försök igen direkt, eller träna lite till först — du väljer!`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} />
     }
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
@@ -308,7 +309,8 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
           }} />
         ))}
       </div>
-      <div style={{ textAlign: 'center', fontSize: 12.5, fontWeight: 800, color: 'var(--muted)', marginBottom: 4 }}>
+      {/* Egen platta: texten låg direkt på den målade arenan (kontrastregeln). */}
+      <div className="battle-note" style={{ marginBottom: 4 }}>
         Fråga {index + 1} av {total}
       </div>
       <TaskRunner key={`${index}-${tasks[index].ref.seed}`} task={tasks[index]} mode="prov" onComplete={handleComplete} />
@@ -317,7 +319,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   const sidePanel = (
     <>
       {/* Höger: Pi (kollen) eller bossen/kristallen. */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <div className="battle-side-panel">
         <div className="card" style={{ fontSize: 12.5, fontWeight: 800, textAlign: 'center', padding: '8px 12px', color: '#3A302A' }}>
           {friendly
             ? (flash === 'hit'
@@ -349,13 +351,14 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
               : <span className={flash === 'hit' ? 'shake-hard' : flash === 'miss' ? 'pop-big' : 'float-soft'} style={{ display: 'inline-block', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,.45))' }}><Icon name="kristall" size={92} /></span>}
         </div>
         {/* Framsteg: stjärnor för kollen, sköldar för boss/diamant. */}
-        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 200 }}>
+        {/* Egen mörk platta: tomma stjärnor/sköldar är grå och försvann mot ljus himmel. */}
+        <div className="battle-shields" style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 200, background: 'rgba(22, 17, 28, .62)', padding: '6px 10px', borderRadius: 14 }}>
           {Array.from({ length: needed }).map((_, i) => (
             <Icon key={i} name={friendly ? 'stjarna' : 'skold'} size={22}
-              style={{ opacity: friendly ? (i < filled ? 1 : 0.28) : (i < needed - filled ? 1 : 0.25), filter: (friendly ? i < filled : i < needed - filled) ? undefined : 'grayscale(1)', transition: 'opacity .3s, filter .3s' }} />
+              style={{ opacity: friendly ? (i < filled ? 1 : 0.5) : (i < needed - filled ? 1 : 0.45), filter: (friendly ? i < filled : i < needed - filled) ? undefined : 'grayscale(1)', transition: 'opacity .3s, filter .3s' }} />
           ))}
         </div>
-        <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--muted)', textAlign: 'center', maxWidth: 200 }}>
+        <div className="battle-note" style={{ maxWidth: 220, borderRadius: 12 }}>
           {friendly
             ? `Samla ${needed} stjärnor så är noden klar!`
             : `Varje rätt svar knäcker en sköld — knäck ${needed} så ${kind === 'boss' ? 'faller bossen' : kind === 'guardian' ? 'öppnar väktaren porten' : 'är diamanten din'}!`}
@@ -409,14 +412,14 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         {/* Explicit color krävs: `color` ärvs som BERÄKNAT värde från body
             (mörk ink) — att sätta --ink på behållaren räcker inte. Utan den
             blev rubriken mörk-på-mörk över väktarens valvsal. */}
-        <span style={{ fontWeight: 900, fontSize: 16, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink)' }}>
+        <span style={{ fontWeight: 900, fontSize: 16, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink)', background: 'rgba(22, 17, 28, .78)', padding: '4px 14px', borderRadius: 999 }}>
           <Icon name={epic ? 'svards' : kind === 'star' ? 'kristall' : 'stjarna'} size={18} />
           {kind === 'guardian' && guardian && year ? `${guardian.name} — ${yearLabel(year)}`
             : kind === 'boss' ? boss!.name
             : kind === 'star' ? `Diamant: ${moment!.title}`
             : `Visa vad du kan: ${moment!.title}`}
         </span>
-        <span className="chip" style={{ color: 'var(--muted)' }}>{friendly ? 'Pi hejar på dig!' : 'Pi vilar under striden'}</span>
+        <span className="chip" style={{ color: '#EADFC6' }}>{friendly ? 'Pi hejar på dig!' : 'Pi vilar under striden'}</span>
       </div>
 
       {kind === 'boss' && boss ? (
@@ -443,7 +446,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
           )}
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(180px, 230px)', gridAutoRows: 'minmax(0, 1fr)', gap: 12, flex: 1, minHeight: 0, position: 'relative', zIndex: 2 }}>
+        <div className="battle-solo-layout">
           {taskColumn}
           {sidePanel}
         </div>

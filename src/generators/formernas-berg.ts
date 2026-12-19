@@ -53,7 +53,10 @@ const former2d = g('former-2d', (level, seed, rng) => {
       .slice(0, 3)
       .map((s) => [s.name, null] as [string, null]),
     visual: { kind: 'form', shape: shape.shape },
-    explanation: `Formen på bilden är en ${shape.name}${shape.corners > 0 ? ` — den har ${shape.corners} hörn` : ' — den är helt rund, utan hörn'}.`,
+    explanation: `Formen på bilden är en ${shape.name}${
+      shape.name === 'kvadrat' ? ' — den har 4 hörn och fyra lika långa sidor'
+      : shape.name === 'rektangel' ? ' — den har 4 hörn, två långa sidor och två korta'
+      : shape.corners > 0 ? ` — den har ${shape.corners} hörn` : ' — den är helt rund, utan hörn'}.`,
   })
 })
 
@@ -107,9 +110,35 @@ function makeKlocka(momentId: string, minutePool: (level: DifficultyLevel, rng: 
       const rng = createRng(seed)
       const h = rng.int(1, 12)
       const m = minutePool(level, rng)
+      if (level >= 8 && rng.chance(0.6)) {
+        // Stjärnnivå: läs av klockan OCH räkna framåt i tiden.
+        const steg = momentId === 'klockan-hel-halv' ? ([30, 60] as const)
+          : momentId === 'klockan-kvart' ? ([15, 30, 60] as const) : ([10, 20, 30] as const)
+        const d = rng.pick(steg)
+        const om = d === 60 ? 'en timme' : d === 30 ? 'en halvtimme' : d === 15 ? 'en kvart' : `${d} minuter`
+        const at = (min: number): string => {
+          const t = (((h % 12) * 60 + m + min) % 720 + 720) % 720
+          return klockText(Math.floor(t / 60) || 12, t % 60)
+        }
+        const ratt = at(d)
+        return choiceTask({
+          generatorId: id, level, seed, rng,
+          prompt: `Vad är klockan om ${om}?`,
+          correct: ratt,
+          distractors: [...new Set([at(0), at(-d), at(d + 60), at(2 * d)])].filter((w) => w !== ratt).slice(0, 3).map((w) => [w, null] as [string, null]),
+          visual: { kind: 'klocka', hours: h, minutes: m },
+          explanation: `Klockan visar ${at(0)}. ${om[0].toUpperCase()}${om.slice(1)} senare är den ${ratt}.`,
+        })
+      }
       const correct = klockText(h, m)
       // Distraktorer: klassiska avläsningsfel.
+      // Det vanligaste felet i svenskan: barnet läser timmen visaren just
+      // lämnat ("halv nio" när klockan är halv tio). Tider som räknar mot
+      // NÄSTA timme får därför alltid den distraktorn, med egen ledtråd.
+      const motNasta = m >= 25
+      const forraTimmen = motNasta ? klockText(((h + 10) % 12) + 1, m) : null
       const wrongs = [
+        ...(forraTimmen ? [forraTimmen] : []),
         klockText(h, (m + 30) % 60), // halv/hel förväxlat
         klockText((h + 1) % 12 || 12, m), // fel timme
         klockText(h, (60 - m) % 60), // "över" och "i" förväxlat
@@ -118,7 +147,7 @@ function makeKlocka(momentId: string, minutePool: (level: DifficultyLevel, rng: 
         generatorId: id, level, seed, rng,
         prompt: 'Vad är klockan?',
         correct,
-        distractors: [...new Set(wrongs)].slice(0, 3).map((w) => [w, null] as [string, null]),
+        distractors: [...new Set(wrongs)].slice(0, 3).map((w) => [w, w === forraTimmen ? 'klocka-timme' : null] as [string, 'klocka-timme' | null]),
         visual: { kind: 'klocka', hours: h, minutes: m },
         explanation: klockForklaring(h, m),
       })
@@ -138,8 +167,36 @@ const klockanMinuter = makeKlocka('klockan-minuter', (level, rng) =>
 
 // ---------- Mäta längd (åk 2) ----------
 
+/** Vardagslängder för uppskattning: [frågans slut, tal, rätt enhet, fel enheter].
+    Talen är valda så att fel enhet blir orimlig (en dörr på 2 cm). */
+const LANGD_SAKER: readonly (readonly [string, number, string, readonly string[]])[] = [
+  ['hög är en dörr', 2, 'm', ['cm', 'mm']],
+  ['lång är en blyertspenna', 15, 'cm', ['m', 'mm']],
+  ['lång är en säng', 2, 'm', ['cm', 'mm']],
+  ['långt är ett suddgummi', 4, 'cm', ['m', 'mm']],
+  ['lång är en bil', 4, 'm', ['cm', 'mm']],
+  ['hög är en mjölkförpackning', 20, 'cm', ['m', 'mm']],
+  ['lång är en buss', 12, 'm', ['cm', 'mm']],
+  ['brett är ett finger', 1, 'cm', ['m', 'mm']],
+  ['hög är en flaggstång', 8, 'm', ['cm', 'mm']],
+  ['lång är en matsked', 20, 'cm', ['m', 'mm']],
+]
+
 const matningLangd = g('matning-langd', (level, seed, rng) => {
   const id = 'gen.matning-langd'
+  if (level >= 8 && rng.chance(0.6)) {
+    // Stjärnnivå: två steg — växla enhet OCH räkna.
+    const meter = rng.int(2, 5)
+    const klipp = rng.int(3, 18) * 5 + (level >= 9 ? 100 : 0)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Ett snöre är ${meter} m långt. Du klipper av ${klipp} cm. Hur många centimeter är kvar?`,
+      value: meter * 100 - klipp,
+      unit: 'cm',
+      explanation: `Gör först om till centimeter: ${meter} m = ${meter * 100} cm. Sedan ${meter * 100} − ${klipp} = ${meter * 100 - klipp} cm.`,
+      misconceptions: { [meter * 100]: 'halvvags', [meter * 10 - klipp]: 'enhet-fel', [meter * 100 + klipp]: 'fel-raknesatt' },
+    })
+  }
   if (level >= 6) {
     const mm = rng.pick([0, 5] as const)
     const cm = rng.int(2, 30)
@@ -161,8 +218,63 @@ const matningLangd = g('matning-langd', (level, seed, rng) => {
       prompt: `Ett rep är ${meters} m och ${extraCm} cm. Hur många centimeter är det?`,
       value: meters * 100 + extraCm,
       unit: 'cm',
-      explanation: `1 m = 100 cm: ${meters} m = ${meters * 100} cm, plus ${extraCm} cm = ${meters * 100 + extraCm} cm.`,
+      explanation: `En meter är 100 cm, så ${meters} m = ${meters * 100} cm. Plus ${extraCm} cm blir ${meters * 100 + extraCm} cm.`,
       misconceptions: { [meters * 10 + extraCm]: 'enhet-fel', [meters + extraCm]: 'enhet-fel' },
+    })
+  }
+  // Årskursnivån blandar fyra sorters frågor (dec 2026): förr fanns bara
+  // "N meter i centimeter" — tre till sex olika uppgifter per nivå, så
+  // kunskapskollen ställde samma fråga två gånger. Momentet lovar "mäta,
+  // jämföra, växla enhet": uppskattning och jämförelse hör hit.
+  const kinds = level <= 2
+    ? (['m-cm', 'm-cm', 'uppskatta'] as const)
+    : (['m-cm', 'cm-m', 'uppskatta', 'jamfor', ...(level >= 4 ? (['m-och-cm'] as const) : [])] as const)
+  const variant = rng.pick(kinds)
+  if (variant === 'uppskatta') {
+    const [sak, n, ratt, fel] = rng.pick(LANGD_SAKER)
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: `Ungefär hur ${sak}?`,
+      correct: `${n} ${ratt}`,
+      distractors: fel.map((u) => [`${n} ${u}`, 'enhet-fel'] as [string, 'enhet-fel']),
+      explanation: `En centimeter är som en fingerbredd och en meter som ett stort kliv. Därför är ${n} ${ratt} rimligast.`,
+    })
+  }
+  if (variant === 'jamfor') {
+    const meter = rng.int(1, 3)
+    const cms = rng.shuffle([50, 80, 90, 120, 150, 180, 250, 350].filter((c) => c !== meter * 100)).slice(0, 2)
+    const best = Math.max(meter * 100, ...cms)
+    const text = (c: number): string => (c === meter * 100 ? `${meter} m` : `${c} cm`)
+    const all = [meter * 100, ...cms]
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: 'Vilken är längst?',
+      correct: text(best),
+      distractors: all.filter((c) => c !== best).map((c) => [text(c), 'enhet-fel'] as [string, 'enhet-fel']),
+      explanation: `Gör om till samma enhet: ${meter} m = ${meter * 100} cm. Då ser du att ${text(best)} är längst.`,
+    })
+  }
+  if (variant === 'cm-m') {
+    const meter = rng.int(1, lerpInt(level, 3, 9))
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Hur många meter är ${meter * 100} cm?`,
+      value: meter,
+      unit: 'm',
+      explanation: `100 centimeter är 1 meter, så ${meter * 100} cm = ${meter} m.`,
+      misconceptions: { [meter * 10]: 'enhet-fel', [meter * 100]: 'enhet-fel' },
+    })
+  }
+  if (variant === 'm-och-cm') {
+    const meter = rng.int(1, 3)
+    const tio = rng.int(1, 9) * 10
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Hur många centimeter är ${meter} m och ${tio} cm?`,
+      value: meter * 100 + tio,
+      unit: 'cm',
+      explanation: `En meter är 100 cm, så ${meter} m = ${meter * 100} cm. Plus ${tio} cm blir ${meter * 100 + tio} cm.`,
+      misconceptions: { [meter * 10 + tio]: 'enhet-fel', [meter + tio]: 'enhet-fel' },
     })
   }
   const m = rng.int(1, lerpInt(level, 3, 9))
@@ -194,7 +306,7 @@ const omkrets = g('omkrets', (level, seed, rng) => {
       // båda sidorna hade avslöjat svaret. Stjärnnivå klarar sig utan stöd.
       visual: { kind: 'ingen' },
       explanation: `Två sidor à ${w} cm tar ${2 * w} cm. Kvar: ${o} − ${2 * w} = ${o - 2 * w} cm på två sidor, alltså ${h} cm var.`,
-      misconceptions: { [o - w]: 'fel-raknesatt', [o - 2 * w]: 'fel-raknesatt' },
+      misconceptions: { [o - w]: 'halvvags', [o - 2 * w]: 'halvvags' },
     })
   }
   return numericTask({
@@ -204,7 +316,7 @@ const omkrets = g('omkrets', (level, seed, rng) => {
     unit: 'cm',
     visual: { kind: 'rektangel', w, h, unit: 'cm' },
     explanation: `Runt hela: ${w} + ${h} + ${w} + ${h} = ${2 * (w + h)} cm.`,
-    misconceptions: { [w * h]: 'fel-raknesatt', [w + h]: 'fel-raknesatt' },
+    misconceptions: { [w * h]: 'area-omkrets', [w + h]: 'halvvags' },
   })
 })
 
@@ -223,7 +335,7 @@ const area = g('area', (level, seed, rng) => {
       value: (base * h) / 2,
       unit: 'cm²',
       explanation: `Triangeln är en halv rektangel: ${base} × ${h} / 2 = ${(base * h) / 2} cm².`,
-      misconceptions: { [base * h]: 'fel-raknesatt', [base + h]: 'fel-raknesatt' },
+      misconceptions: { [base * h]: 'halvvags', [base + h]: 'area-omkrets' },
     })
   }
   return numericTask({
@@ -232,8 +344,8 @@ const area = g('area', (level, seed, rng) => {
     value: w * h,
     unit: 'cm²',
     visual: { kind: 'rektangel', w, h, unit: 'cm' },
-    explanation: `Arean är ytan innanför: ${w} × ${h} = ${w * h} cm². (Omkretsen hade varit ${2 * (w + h)} cm — blanda inte ihop dem!)`,
-    misconceptions: { [2 * (w + h)]: 'fel-raknesatt', [w + h]: 'fel-raknesatt' },
+    explanation: `Arean är ytan innanför: ${w} × ${h} = ${w * h} cm².${2 * (w + h) === w * h ? '' : ` (Omkretsen, vägen runt, hade varit ${2 * (w + h)} cm — blanda inte ihop dem!)`}`,
+    misconceptions: { [2 * (w + h)]: 'area-omkrets', [w + h]: 'area-omkrets' },
   })
 })
 
@@ -411,9 +523,11 @@ const symmetri = g('symmetri', (level, seed, rng) => {
     const more = rng.pick(['kvadrat', 'triangel'] as const) // 4 resp 3 > rektangelns 2
     return choiceTask({
       generatorId: id, level, seed, rng,
-      prompt: 'Vilken figur har FLER spegellinjer än en rektangel?',
-      correct: more === 'kvadrat' ? 'Kvadrat' : 'Triangel',
-      distractors: [['Rektangel', 'fel-raknesatt'], ['Hjärta', null]],
+      // "Liksidig" står i frågan: en vanlig triangel kan ha noll spegellinjer.
+      // "Rektangel" är borta ur alternativen — en kvadrat ÄR en rektangel.
+      prompt: 'Vilken figur har FLER spegellinjer än en rektangel (som inte är en kvadrat)?',
+      correct: more === 'kvadrat' ? 'Kvadrat' : 'Liksidig triangel',
+      distractors: [['Hjärta', null], ['Bokstaven A', null]],
       explanation: `En rektangel har 2 spegellinjer. En ${more === 'kvadrat' ? 'kvadrat har 4' : 'liksidig triangel har 3'} — fler.`,
     })
   }

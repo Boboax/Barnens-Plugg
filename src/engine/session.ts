@@ -167,11 +167,37 @@ export function composeCheckTasks(momentId: string, rating?: number): Task[] {
   const lo = Math.max(1, base - 1) as DifficultyLevel
   const hi = Math.min(10, base + 1) as DifficultyLevel
   const levels: DifficultyLevel[] = [lo, base, base, hi, base]
+  // Ingen fråga två gånger, och högst två tvåvalsfrågor (50 % gissning):
+  // i moment med få varianter kom samma uppgift förr tillbaka i tre av fyra
+  // kollar, och kravet 6 av 8 gick att nå på Ja/Nej-gissningar. Några nya
+  // försök per plats; finns det verkligen inte fler varianter tas dubbletten.
   const tasks: Task[] = []
+  const seen = new Set<string>()
+  let twoChoice = 0
   for (let i = 0; i < CHECK_TASK_COUNT; i++) {
-    tasks.push(generateTask(moment.generatorId, rng.pick(levels), freshSeed()))
+    let pick: Task | undefined
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const t = generateTask(moment.generatorId, rng.pick(levels), freshSeed())
+      const isTwo = t.answer.kind === 'choice' && t.answer.choices.length === 2
+      const overTwo = isTwo && twoChoice >= 2
+      // Reserv om inget nytt finns: hellre en dubblett än en tredje gissningsfråga.
+      if (!pick || (!overTwo && pick.answer.kind === 'choice' && pick.answer.choices.length === 2)) pick = t
+      if (seen.has(taskKey(t)) || overTwo) continue
+      pick = t
+      break
+    }
+    const chosen = pick!
+    seen.add(taskKey(chosen))
+    if (chosen.answer.kind === 'choice' && chosen.answer.choices.length === 2) twoChoice++
+    tasks.push(chosen)
   }
   return tasks
+}
+
+/** Samma uppgift = samma fråga, bild och facit (fröet får skilja). */
+const taskKey = (t: Task): string => {
+  const facit = t.answer.kind === 'numeric' ? t.answer.value : t.answer.kind === 'choice' ? t.answer.choices.find((c) => c.correct)?.text : ''
+  return `${t.prompt}|${JSON.stringify(t.visual)}|${facit}`
 }
 
 /**

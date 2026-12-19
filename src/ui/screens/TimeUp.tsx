@@ -51,7 +51,7 @@ export function TimeUp() {
       })}
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <Pi mood="sover" size={110} />
-      <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0 }}>Bra jobbat idag{child ? `, ${child.name}` : ''}!</h2>
+      <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0, color: '#FFF4D6' }}>Bra jobbat idag{child ? `, ${child.name}` : ''}!</h2>
       <p style={{ color: 'var(--muted)', fontWeight: 700, maxWidth: 420, margin: 0 }}>
         Dagens mattetid är slut — hjärnan lär sig som bäst när den får vila emellan.
         Vi ses imorgon, då väntar äventyret igen!
@@ -89,7 +89,7 @@ export function TimeUp() {
           />
           {error && (
             <div style={{ color: 'var(--coral)', fontWeight: 800, fontSize: 12.5, marginTop: 6 }}>
-              Fel PIN — försök igen.
+              {store.pinLockedMinutes() > 0 ? `För många försök — vänta ${store.pinLockedMinutes()} min.` : 'Fel PIN — försök igen.'}
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 10, justifyContent: 'center' }}>
@@ -100,7 +100,7 @@ export function TimeUp() {
               +20 min
             </button>
           </div>
-          <div style={{ color: 'var(--muted)', fontWeight: 700, fontSize: 11.5, marginTop: 8 }}>
+          <div style={{ color: '#35302E', fontWeight: 700, fontSize: 13, marginTop: 8 }}>
             Gäller bara idag — imorgon räknas den vanliga tiden igen.
           </div>
         </div>

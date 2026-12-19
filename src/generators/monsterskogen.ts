@@ -34,13 +34,21 @@ const monsterEnkla = g('monster-enkla', (level, seed, rng) => {
   const unit =
     level <= 3 ? [pool[0], pool[1]]
     : level <= 6 ? rng.pick([[pool[0], pool[0], pool[1]], [pool[0], pool[1], pool[1]]])
-    : [pool[0], pool[1], pool[2] ?? pool[0], pool[1]]
+    : level <= 7 ? [pool[0], pool[1], pool[2] ?? pool[0], pool[1]]
+    // Stjärnnivå: längre runda där samma figur står två gånger i rad.
+    : [pool[0], pool[1], pool[1], pool[2] ?? pool[0]]
   const repeats = 2
   const seq: string[] = []
   for (let i = 0; i < repeats; i++) seq.push(...unit)
-  const answerIndex = seq.length % unit.length
-  const correct = unit[answerIndex]
-  const wrong = pool.filter((p) => p !== correct)
+  // Bryt mönstret mitt i en runda: förr slutade raden alltid på en hel
+  // runda, så svaret var ALLTID rundans första figur — barnet kunde svara
+  // rätt utan att läsa mönstret, och varje koll ställde samma fråga.
+  const extra = rng.int(0, unit.length - 1)
+  seq.push(...unit.slice(0, extra))
+  const correct = unit[extra]
+  // Tvåfigursmönster får en tredje figur att välja bland — annars är det 50/50.
+  const utfyllnad = ['kotte', 'mane', 'anka', 'ruta-gul'].filter((k) => !(pool as readonly string[]).includes(k))
+  const wrong = [...pool.filter((p) => p !== correct), ...utfyllnad]
   return choiceTask({
     generatorId: id, level, seed, rng,
     prompt: 'Vilken figur kommer härnäst i mönstret?',
@@ -166,7 +174,7 @@ const monsterRegler = g('monster-regler', (level, seed, rng) => {
       correct: `Öka med ${step}`,
       distractors: [
         [`Öka med ${step + 1}`, 'en-fel'],
-        [`Gångra med ${step}`, 'fel-raknesatt'],
+        [`Multiplicera med ${step}`, 'fel-raknesatt'],
         [`Öka med ${start}`, null],
       ],
       explanation: `Skillnaden mellan talen är alltid ${step}: ${seq[0]} → ${seq[1]} → ${seq[2]} …`,
@@ -212,7 +220,8 @@ const enklaEkvationer = g('enkla-ekvationer', (level, seed, rng) => {
   }
   const x = rng.int(5, lerpInt(level, 20, 60))
   const a = rng.int(3, lerpInt(level, 15, 40))
-  const plus = rng.chance(0.6)
+  // Minus bara när högerledet blir positivt — negativa tal är ingen förkunskap här.
+  const plus = rng.chance(0.6) || x <= a
   if (level >= 8) {
     // Stjärnnivå: tvåstegsekvation (försmak av åk 6).
     const k = rng.int(2, 5)
@@ -223,7 +232,7 @@ const enklaEkvationer = g('enkla-ekvationer', (level, seed, rng) => {
       spokenPrompt: `${k} gånger x plus ${m} är ${k * x + m}. Vad är x?`,
       value: x,
       explanation: `Ta bort ${m} från båda sidor: ${k}x = ${k * x}. Dela med ${k}: x = ${x}.`,
-      misconceptions: { [k * x]: 'fel-raknesatt' },
+      misconceptions: { [k * x]: 'halvvags' },
     })
   }
   return numericTask({
@@ -278,7 +287,7 @@ const ekvationerTvaSteg = g('ekvationer-tva-steg', (level, seed, rng) => {
     const c = plus ? a * x + b : a * x - b
     // a·x är mellanledet: barnet räknade ut ax men GLÖMDE dela med a → räknesätts-
     // fel. Det är svaret c (talet till höger) som är "likhetstecken = resultat".
-    const mis: Record<number, 'likhetstecken-resultat' | 'fel-raknesatt'> = { [a * x]: 'fel-raknesatt', [c]: 'likhetstecken-resultat' }
+    const mis: Record<number, 'likhetstecken-resultat' | 'fel-raknesatt' | 'halvvags'> = { [a * x]: 'halvvags', [c]: 'likhetstecken-resultat' }
     const added = plus ? (c + b) / a : (c - b) / a // om barnet gjorde motsatt räknesätt
     if (Number.isInteger(added) && added !== x) mis[added] = 'fel-raknesatt'
     return numericTask({
@@ -318,7 +327,7 @@ const ekvationerTvaSteg = g('ekvationer-tva-steg', (level, seed, rng) => {
     prompt: `${namn} köper ${a} pennor och betalar ${b} kr för en påse. Allt kostar ${c} kr. Vad kostar en penna?`,
     value: penna, unit: 'kr',
     explanation: `Pennorna kostar ${c} − ${b} = ${a * penna} kr. En penna: ${a * penna} / ${a} = ${penna} kr.`,
-    misconceptions: { [a * penna]: 'likhetstecken-resultat', [c]: 'fel-raknesatt' },
+    misconceptions: { [c]: 'fel-raknesatt' },
   })
 })
 

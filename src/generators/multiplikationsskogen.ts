@@ -15,12 +15,14 @@ const g = (
 })
 
 /** Missuppfattningar kring en produkt a×b. */
-const multMisconceptions = (a: number, b: number): Record<number, 'fel-raknesatt' | 'en-fel' | 'nolla-multiplikation'> => {
+const multMisconceptions = (a: number, b: number): Record<number, 'fel-raknesatt' | 'grupp-fel' | 'nolla-multiplikation'> => {
   const value = a * b
-  const mis: Record<number, 'fel-raknesatt' | 'en-fel' | 'nolla-multiplikation'> = {
+  const mis: Record<number, 'fel-raknesatt' | 'grupp-fel' | 'nolla-multiplikation'> = {
     [a + b]: 'fel-raknesatt',
-    [value - a]: 'en-fel',
-    [value + a]: 'en-fel',
+    // En grupp för lite eller för mycket — inte "nästan rätt", utan ett
+    // räknefel i antalet grupper.
+    [value - a]: 'grupp-fel',
+    [value + a]: 'grupp-fel',
   }
   // Nolla-felet: 30 × 4 "blir" 12 när nollan tappas.
   if (a % 10 === 0 && a >= 10) mis[(a / 10) * b] = 'nolla-multiplikation'
@@ -44,7 +46,7 @@ const multIntro = g('mult-intro', (level, seed, rng) => {
       visual: { kind: 'grupper', groupCount: n, itemsPerGroup: table, emoji },
       // Stapelmodellen: n lika långa delar — samma bild som i åk 5:s problemlösning.
       solution: { kind: 'stapelmodell', rows: [{ label: 'Högarna', parts: equalParts(n, table, `${table}`) }], total: { row: 0, text: `${n * table}` } },
-      explanation: `${n} × ${table} betyder ${Array(Math.min(n, 5)).fill(table).join(' + ')}${n > 5 ? ' + …' : ''} = ${n * table}.`,
+      explanation: `${n} × ${table} betyder ${n <= 6 ? Array(n).fill(table).join(' + ') : `${table} + ${table} + … (${n} stycken ${table}:or)`} = ${n * table}.`,
       misconceptions: multMisconceptions(n, table),
     })
   }
@@ -103,6 +105,20 @@ const divIntro = g('div-intro', (level, seed, rng) => {
 
 // ---------- Alla tabeller (åk 3) ----------
 
+/** En VÄG till svaret, inte bara facit: knep barnet kan använda nästa gång
+    (dubbelt, hälften av tio gånger, niansknepet, en granne man redan kan).
+    "Kommutativt" sa en nioåring ingenting. */
+function tableTip(a: number, b: number): string {
+  const v = a * b
+  const other = (n: number) => (a === n ? b : a)
+  if (a === 1 || b === 1) return `Ett gånger ett tal är talet självt: ${a} × ${b} = ${v}.`
+  if (a === 10 || b === 10) return `10 × ${other(10)} är ${other(10)} tiotal: ${v}.`
+  if (a === 2 || b === 2) return `Gånger 2 är dubbelt: ${other(2)} + ${other(2)} = ${v}.`
+  if (a === 9 || b === 9) return `Niansknepet: ${other(9)} × 10 − ${other(9)} = ${v}.`
+  if (a === 5 || b === 5) return `5 × ${other(5)} är hälften av 10 × ${other(5)}: hälften av ${10 * other(5)} är ${v}.`
+  return `Ta hjälp av en granne du kan: ${a} × ${b - 1} = ${a * (b - 1)}. Lägg till ${a} till, så får du ${a} × ${b} = ${v}. (Du får vända på talen: ${b} × ${a} är lika mycket.)`
+}
+
 const tabellerAlla = g('tabeller-alla', (level, seed, rng) => {
   const id = 'gen.tabeller-alla'
   // Nivåtrappan följer hur svåra tabellerna faktiskt är, inte talens ordning.
@@ -128,9 +144,7 @@ const tabellerAlla = g('tabeller-alla', (level, seed, rng) => {
     prompt: `${a} × ${b} = ?`,
     spokenPrompt: `Vad är ${a} gånger ${b}?`,
     value: a * b,
-    explanation: a === 9
-      ? `Niansknepet: ${b} × 10 − ${b} = ${a * b}.`
-      : `${a} × ${b} = ${a * b}. Kommutativt: samma som ${b} × ${a}.`,
+    explanation: tableTip(a, b),
     misconceptions: multMisconceptions(a, b),
   })
 })
@@ -180,24 +194,44 @@ const skriftligMult = g('skriftlig-mult', (level, seed, rng) => {
   const b = level <= 6 ? rng.int(2, 9) : rng.int(3, 9)
   const value = a * b
   // Glömd minnessiffra: multiplicera siffervis utan minne.
+  // Varje delprodukt skrivs utan att minnet förs vidare — men den HÖGSTA
+  // platsens produkt skrivs ut hel (34 × 5: "15" och "0" → 150). Förr
+  // kortades även den av, så det verkliga felsvaret aldrig kändes igen.
   const ones = (a % 10) * b
   const tensDigit = Math.floor((a % 100) / 10) * b
-  const noCarry = Math.floor(a / 100) * b * 100 + (tensDigit % 10) * 10 + (ones % 10)
+  const noCarry = a >= 100
+    ? Math.floor(a / 100) * b * 100 + (tensDigit % 10) * 10 + (ones % 10)
+    : tensDigit * 10 + (ones % 10)
+  // Stjärnnivå: samma räkning inbäddad i en text med ett tal som INTE ska
+  // användas — barnet måste välja ut vad som hör till frågan.
+  const somText = level >= 8 && rng.chance(0.5)
+  const timmar = rng.int(2, 9)
   return numericTask({
     generatorId: id, level, seed,
-    prompt: `${a} × ${b} = ?`,
-    spokenPrompt: `Vad är ${a} gånger ${b}? ${level >= COLUMNAR_FROM_LEVEL ? 'Räkna med uppställning.' : 'Använd gärna kladdytan för uppställning.'}`,
+    prompt: somText
+      ? `Ett tåg har ${a} sittplatser. En dag går ${b} fulla tåg, och varje resa tar ${timmar} timmar. Hur många resenärer åker den dagen?`
+      : `${a} × ${b} = ?`,
+    spokenPrompt: somText ? undefined : `Vad är ${a} gånger ${b}? ${level >= COLUMNAR_FROM_LEVEL ? 'Räkna med uppställning.' : 'Använd gärna kladdytan för uppställning.'}`,
     value,
-    ...(level >= COLUMNAR_FROM_LEVEL ? { columnar: { op: 'mul' as const, a, b } } : {}),
+    // Textuppgiften får ingen uppställning: rutnätet hade valt talen åt barnet.
+    ...(level >= COLUMNAR_FROM_LEVEL && !somText ? { columnar: { op: 'mul' as const, a, b } } : {}),
     explanation: (() => {
       // Dela efter platsvärde (689 = 600 + 80 + 9), inte "680 + 9" som
       // bara flyttar problemet.
       const parts = placeParts(a)
-      return `Dela upp: ${a} = ${parts.join(' + ')}. Gånger ${b} var för sig: ${parts.map((p) => p * b).join(' + ')} = ${value}.`
+      if (parts.length === 1) {
+        // Jämna tiotal/hundratal: "Dela upp: 30 = 30" delade inte upp något.
+        const lead = Number(String(a)[0])
+        const kind = a / lead === 10 ? 'tiotal' : 'hundratal'
+        return `${a} är ${lead} ${kind}. Räkna ${lead} × ${b} = ${lead * b} — då blir det ${lead * b} ${kind}: ${value}.`
+      }
+      const lead = somText ? `${b} tåg med ${a} platser är ${a} × ${b} — restiden behövs inte. ` : ''
+      return `${lead}Dela upp: ${a} = ${parts.join(' + ')}. Gånger ${b} var för sig: ${parts.map((p) => p * b).join(' + ')} = ${value}.`
     })(),
     misconceptions: {
       ...(noCarry !== value ? { [noCarry]: 'glomd-minnessiffra' as const } : {}),
-      [a * b - b]: 'en-fel',
+      ...(somText ? { [a * timmar]: 'fel-raknesatt' as const, [a * b * timmar]: 'fel-raknesatt' as const } : {}),
+      [a * b - b]: 'grupp-fel',
       [a + b]: 'fel-raknesatt',
     },
   })
@@ -279,7 +313,9 @@ const multDivStora = g('mult-div-stora', (level, seed, rng) => {
     prompt: `${a} × ${b} = ?`,
     spokenPrompt: `Vad är ${a} gånger ${b}? Använd kladdytan.`,
     value: a * b,
-    explanation: `Dela upp: ${a} × ${b} = ${a} × ${Math.floor(b / 10) * 10} + ${a} × ${b % 10} = ${a * Math.floor(b / 10) * 10} + ${a * (b % 10)} = ${a * b}.`,
+    explanation: b % 10 === 0
+      ? `Räkna först ${a} × ${b / 10} = ${(a * b) / 10}. ${b} är tio gånger mer än ${b / 10}, så svaret blir tio gånger större: ${a * b}.`
+      : `Dela upp: ${a} × ${b} = ${a} × ${Math.floor(b / 10) * 10} + ${a} × ${b % 10} = ${a * Math.floor(b / 10) * 10} + ${a * (b % 10)} = ${a * b}.`,
     misconceptions: { [a * (b % 10) + a * Math.floor(b / 10)]: 'positionsfel', [a + b]: 'fel-raknesatt' },
   })
 })
@@ -315,7 +351,7 @@ const problemFlersteg = g('problemlosning-flerstegs', (level, seed, rng) => {
       visual: support ? model(false) : { kind: 'ingen' },
       solution: model(true),
       explanation: `Rita ${other} som en ruta och ${name} som ${k} lika rutor: ${k + 1} rutor är ${total} kr. En ruta: ${total} / ${k + 1} = ${unit} kr.`,
-      misconceptions: { [total / k]: 'fel-raknesatt', [k * unit]: 'fel-raknesatt' },
+      misconceptions: { [total / k]: 'fel-raknesatt', [k * unit]: 'halvvags' },
     })
   }
   if (kind === 'skillnad') {
@@ -336,7 +372,7 @@ const problemFlersteg = g('problemlosning-flerstegs', (level, seed, rng) => {
       visual: support ? model(false) : { kind: 'ingen' },
       solution: model(true),
       explanation: `Ta bort de ${d} extra: ${total} − ${d} = ${total - d}. Då är staplarna lika långa: ${total - d} / 2 = ${small}.`,
-      misconceptions: { [(total) / 2]: 'fel-raknesatt', [small + d]: 'fel-raknesatt', [total - d]: 'fel-raknesatt' },
+      misconceptions: { [(total) / 2]: 'fel-raknesatt', [small + d]: 'halvvags', [total - d]: 'halvvags' },
     })
   }
   if (kind === 'kop') {
@@ -358,7 +394,7 @@ const problemFlersteg = g('problemlosning-flerstegs', (level, seed, rng) => {
         total: { row: 0, text: `${betalt} kr` },
       },
       explanation: `Steg 1: ${antal} × ${pris} = ${kostnad} kr. Steg 2: ${betalt} − ${kostnad} = ${back} kr.`,
-      misconceptions: { [kostnad]: 'fel-raknesatt', [betalt - pris]: 'fel-raknesatt' },
+      misconceptions: { [kostnad]: 'halvvags', [betalt - pris]: 'halvvags' },
     })
   }
   if (kind === 'biljetter') {

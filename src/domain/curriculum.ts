@@ -312,7 +312,7 @@ export const MOMENTS: Moment[] = [
     id: 'klockan-minuter', world: 'formernas-berg', area: 'geometri', term: t('3', 'HT', 2), gen: true,
     prereq: ['klockan-kvart'],
     title: 'Klockan: minuter',
-    description: 'Hela klockan, digital och analog, tidsskillnader.',
+    description: 'Hela klockan med minuter: fem över, tjugo i, fem i halv.',
   }),
   def({
     id: 'symmetri', world: 'formernas-berg', area: 'geometri', term: t('3', 'VT', 1), gen: true,
@@ -368,7 +368,7 @@ export const MOMENTS: Moment[] = [
     id: 'medelvarde', world: 'diagramoarna', area: 'sannolikhet', term: t('5', 'VT', 1), gen: true,
     prereq: ['kort-division'],
     title: 'Medelvärde',
-    description: 'Lägga ihop och dela lika — typvärde och median också.',
+    description: 'Lägga ihop och dela lika — och medianen, talet i mitten.',
   }),
   def({
     id: 'sannolikhet-intro', world: 'diagramoarna', area: 'sannolikhet', term: t('6', 'HT', 2), gen: true,
@@ -434,10 +434,29 @@ export const MOMENTS: Moment[] = [
 
 const byId = new Map(MOMENTS.map((m) => [m.id, m]))
 
-export const momentById = (id: string): Moment => {
-  const m = byId.get(id)
-  if (!m) throw new Error(`Okänt moment: ${id}`)
-  return m
+/** Som momentById, men utan krasch: undefined för ett moment den här
+    appversionen inte känner till. Rapporterna läser svar som kan komma från
+    en NYARE version på en annan platta (synken) — föräldravyn blev annars
+    helt vit tills alla plattor uppdaterats (granskningen dec 2026). */
+export const findMoment = (id: string): Moment | undefined => byId.get(id)
+
+/**
+ * Slår upp ett moment. Ett OKÄNT id (ett moment från en nyare appversion
+ * som kommit in via familjesynken, eller en handredigerad kopia) ger en
+ * tom platshållare i stället för ett kastat fel: utan generator, så att
+ * pass, "Du är här" och rapporten hoppar över det — och barnets framsteg
+ * på momentet ligger orört kvar tills plattan uppdaterats. Förr kraschade
+ * hela passet (granskningen dec 2026).
+ */
+export const momentById = (id: string): Moment => byId.get(id) ?? {
+  id,
+  title: 'Nytt moment',
+  description: 'Det här momentet finns i en nyare version av appen.',
+  area: MOMENTS[0].area,
+  year: '6',
+  term: { year: '6', term: 'VT', half: 2 },
+  prerequisites: [],
+  worldId: MOMENTS[0].worldId,
 }
 
 export const YEAR_ORDER: SchoolYear[] = ['F', '1', '2', '3', '4', '5', '6']

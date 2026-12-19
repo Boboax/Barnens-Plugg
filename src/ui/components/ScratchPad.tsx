@@ -143,10 +143,14 @@ export function ScratchPad({ onReady, onDraw }: {
     }}>
       <div style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        padding: '6px 12px', borderBottom: '2px dashed var(--line)', fontSize: 13, fontWeight: 800, color: '#6E6656',
+        // Smal kladdyta (koll/boss): raden bryts i stället för att klippa "Sudda allt".
+        flexWrap: 'wrap', gap: '4px 8px',
+        padding: '6px 12px', borderBottom: '2px dashed var(--line)', fontSize: 13, fontWeight: 800, color: '#5A5345',
       }}>
-        <span>Min uträkning</span>
-        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <span style={{ whiteSpace: 'nowrap' }}>Min uträkning</span>
+        {/* Tryckytor för barnfingrar: 34 px knappar med 10 px lucka ger 44 px
+            mellan mittpunkterna (förr 20 px prickar — granskningen dec 2026). */}
+        <span style={{ display: 'flex', gap: 10, alignItems: 'center', whiteSpace: 'nowrap' }}>
           {COLORS.map((c) => (
             <button
               key={c}
@@ -155,7 +159,7 @@ export function ScratchPad({ onReady, onDraw }: {
               onClick={() => { setColor(c); setTool('penna') }}
               aria-label={`Pennfärg ${c}`}
               style={{
-                width: 20, height: 20, borderRadius: '50%', background: c,
+                width: 34, height: 34, borderRadius: '50%', background: c, flexShrink: 0,
                 border: '2px solid #fff',
                 boxShadow: tool === 'penna' && color === c ? `0 0 0 2.5px ${c}` : '0 0 0 1.5px var(--line)',
               }}
@@ -167,7 +171,7 @@ export function ScratchPad({ onReady, onDraw }: {
             aria-label="Suddgummi"
             aria-pressed={tool === 'sudd'}
             style={{
-              width: 24, height: 24, borderRadius: '50%', fontSize: 13, lineHeight: 1,
+              width: 34, height: 34, borderRadius: '50%', fontSize: 16, lineHeight: 1, flexShrink: 0,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: '#FBF4E2', border: '2px solid #fff',
               boxShadow: tool === 'sudd' ? '0 0 0 2.5px #6E6656' : '0 0 0 1.5px var(--line)',
@@ -183,7 +187,7 @@ export function ScratchPad({ onReady, onDraw }: {
               // kvar i suddläget och undrar varför inget syns).
               setTool('penna')
             }}
-            style={{ fontSize: 12, fontWeight: 800, color: '#6E6656', padding: '2px 8px' }}
+            style={{ fontSize: 13, fontWeight: 800, color: '#5A5345', padding: '8px 10px', minHeight: 40 }}
           >Sudda allt</button>
         </span>
       </div>

@@ -109,7 +109,7 @@ export function DiagnosisScreen() {
         <div className="pbar" style={{ flex: 1 }}>
           <i style={{ width: `${progress * 100}%`, background: 'var(--sun)' }} />
         </div>
-        <span className="chip" style={{ color: 'var(--muted)' }}>Vi lär känna varandra</span>
+        <span className="chip" style={{ color: '#EADFC6' }}>Vi lär känna varandra</span>
       </div>
       <TaskRunner
         key={`${probeCount}-${next.task.ref.seed}`}

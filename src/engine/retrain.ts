@@ -1,5 +1,5 @@
 import type { ChildProfile, SchoolYear, SkillState } from '../domain/types'
-import { momentById, YEAR_ORDER } from '../domain/curriculum'
+import { findMoment, momentById, YEAR_ORDER } from '../domain/curriculum'
 import { hasGenerator } from '../generators'
 import { grantedYears, isDistantYear, recomputeAvailability } from './progress'
 import { blixtBlockedMoments } from './blixt'
@@ -55,8 +55,8 @@ function evidence(child: ChildProfile, momentId: string): { practiced: number; a
 }
 
 function weakness(child: ChildProfile, s: SkillState): WeakMoment | undefined {
-  const m = momentById(s.momentId)
-  if (!hasGenerator(m.generatorId)) return undefined
+  const m = findMoment(s.momentId)
+  if (!m || !hasGenerator(m.generatorId)) return undefined
   const { practiced, accuracy } = evidence(child, s.momentId)
   const reason: WeakReason | undefined =
     practiced < MIN_PRACTICED ? 'aldrig-ovat'
@@ -73,7 +73,7 @@ function weakness(child: ChildProfile, s: SkillState): WeakMoment | undefined {
  */
 export function weakMoments(child: ChildProfile): WeakMoment[] {
   return Object.values(child.skills)
-    .filter((s) => DONE.has(s.mastery) && !isDistantYear(momentById(s.momentId).year, child.schoolYear))
+    .filter((s) => DONE.has(s.mastery) && findMoment(s.momentId) !== undefined && !isDistantYear(momentById(s.momentId).year, child.schoolYear))
     .map((s) => weakness(child, s))
     .filter((w): w is WeakMoment => !!w)
     .sort((a, b) => YEAR_ORDER.indexOf(a.year) - YEAR_ORDER.indexOf(b.year))
@@ -110,6 +110,7 @@ export function backToYear(child: ChildProfile, year: SchoolYear, today: string)
   const yi = YEAR_ORDER.indexOf(year)
   const skills = { ...child.skills }
   for (const s of Object.values(child.skills)) {
+    if (!findMoment(s.momentId)) continue // moment från en nyare appversion
     const my = YEAR_ORDER.indexOf(momentById(s.momentId).year)
     if (my < yi || s.mastery === 'locked') continue
     const weak = weakness(child, s) !== undefined || s.rating < BOSS_READY_RATING

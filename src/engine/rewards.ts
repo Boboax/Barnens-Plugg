@@ -109,7 +109,13 @@ function computeRewardProgress(reward: Reward, profile: ChildProfile): RewardPro
     }
   }
   if (reward.target.type === 'sessions') {
-    const done = Math.max(0, Math.min(reward.target.count, activeDayCount(profile) - reward.baseline.activeDays))
+    // Räknas som dagar med träning FRÅN den dag belöningen skapades — inte
+    // som "antal dagar nu minus antal dagar då". Tidsbokföringen beskärs, så
+    // skillnaden stod still (eller backade) för ett barn som tränat länge:
+    // "10 träningsdagar" fastnade på 0 av 10 (granskningen dec 2026).
+    const from = reward.createdAt.slice(0, 10)
+    const days = Object.entries(profile.usageSeconds).filter(([d, secs]) => secs >= 120 && d >= from).length
+    const done = Math.max(0, Math.min(reward.target.count, days))
     const left = reward.target.count - done
     return {
       done,

@@ -1,3 +1,4 @@
+import { PROFILE_SCHEMA_VERSION } from '../domain/types'
 import type { Household } from '../domain/types'
 import { migrate } from './db'
 import { stripDeviceSecrets } from './sync'
@@ -23,7 +24,9 @@ export function exportHousehold(household: Household): void {
   a.href = url
   a.download = `barnens-plugg-backup-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
-  URL.revokeObjectURL(url)
+  // Länken återkallas med fördröjning: iPad hinner annars inte alltid börja
+  // spara filen innan den försvinner.
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
 /** Analysunderlaget (se engine/analysis.ts): en avskalad fil utan namn,
@@ -39,14 +42,32 @@ export function exportAnalysis(household: Household, appVersion?: string): void 
   URL.revokeObjectURL(url)
 }
 
+/** Tolka en kopia. Egen funktion så att reglerna går att testa utan fil. */
+export function parseBackup(text: string): Household {
+  let parsed: Household | null
+  try {
+    parsed = JSON.parse(text) as Household | null
+  } catch {
+    throw new Error('Filen går inte att läsa — är det rätt fil?')
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.children)) {
+    throw new Error('Filen ser inte ut som en Räknarnas rike-backup.')
+  }
+  // En kopia från en NYARE appversion kan innehålla sådant den här versionen
+  // inte förstår — att läsa in den och stämpla ner versionen vore att tyst
+  // förstöra data. Be föräldern uppdatera appen först.
+  if ((parsed.schemaVersion ?? 1) > PROFILE_SCHEMA_VERSION) {
+    throw new Error('Kopian kommer från en nyare version av appen. Uppdatera appen på den här enheten och försök igen.')
+  }
+  return migrate(parsed)
+}
+
 export function importHousehold(file: File): Promise<Household> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as Household
-        if (!Array.isArray(parsed.children)) throw new Error('Filen ser inte ut som en Räknarnas rike-backup.')
-        resolve(migrate(parsed))
+        resolve(parseBackup(String(reader.result)))
       } catch (e) {
         reject(e instanceof Error ? e : new Error('Kunde inte läsa filen.'))
       }

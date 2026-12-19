@@ -1,5 +1,5 @@
 import type { AnswerRecord, ChildProfile, CurriculumArea, MisconceptionTag } from '../domain/types'
-import { momentById } from '../domain/curriculum'
+import { momentById, findMoment } from '../domain/curriculum'
 import { worldById } from '../domain/worlds'
 import { misconceptionInfo } from './misconceptions'
 import { guardianForYear, yearLabel } from '../domain/guardians'
@@ -45,7 +45,11 @@ const daysAgo = (iso: string, now: string): number =>
   Math.floor((new Date(now).getTime() - new Date(iso).getTime()) / 86_400_000)
 
 export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
-  const week: AnswerRecord[] = profile.answers.filter((a) => daysAgo(a.at, now) < 7)
+  // Veckan räknas i KALENDERDAGAR (idag + sex dagar bakåt), precis som
+  // tidsbokföringen nedan och "Dag för dag". Rullande 7×24 timmar tog med en
+  // åttonde dags svar — översikten sa "6 dagar" där dagsvyn visade fem.
+  const today = now.slice(0, 10)
+  const week: AnswerRecord[] = profile.answers.filter((a) => daysAgo(a.at.slice(0, 10), today) < 7)
   // Träffsäkerhet/områdesstatistik räknas BARA på riktig träning. Diagnosen
   // (medvetet på oövat, ~50 % avsiktligt) och blixtpassen (fel "räknas inte")
   // skulle annars dra ned siffrorna och motsäga appens egen inramning.
@@ -58,7 +62,7 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   const activeDates = new Set(week.map((a) => a.at.slice(0, 10)))
   let totalSeconds = 0
   for (const [date, secs] of Object.entries(profile.usageSeconds)) {
-    if (daysAgo(date, now) < 7) totalSeconds += secs
+    if (daysAgo(date, today) < 7 && daysAgo(date, today) >= 0) totalSeconds += secs
   }
 
   // Missuppfattningar den här veckan.
@@ -77,7 +81,9 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   // Per område.
   const areaMap = new Map<CurriculumArea, { answers: number; correct: number }>()
   for (const a of trained) {
-    const area = momentById(a.momentId).area
+    // Okänt moment (svar från en nyare appversion via synken) hoppas över.
+    const area = findMoment(a.momentId)?.area
+    if (!area) continue
     const cur = areaMap.get(area) ?? { answers: 0, correct: 0 }
     cur.answers++
     if (a.correct) cur.correct++
@@ -87,9 +93,10 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
     .map(([area, v]) => ({ area, answers: v.answers, accuracy: v.answers ? v.correct / v.answers : 0 }))
     .sort((a, b) => b.answers - a.answers)
 
-  // Noder klarade i veckan: moment med kunskapskoll ('koll'; äldre sparade
-  // svar använde 'boss' även för kollen) som nu är behärskade.
-  const bossMoments = new Set(week.filter((a) => a.context === 'koll' || a.context === 'boss').map((a) => a.momentId))
+  // Noder klarade i veckan: moment med kunskapskoll som nu är behärskade.
+  // Bosstrider räknas INTE: en världsboss frågar om redan klara moment, så
+  // en FÖRLORAD strid visades som "4 bossar" (granskning dec 2026).
+  const bossMoments = new Set(week.filter((a) => a.context === 'koll').map((a) => a.momentId))
   const bossesWon = [...bossMoments].filter((id) => {
     const s = profile.skills[id]
     return s?.mastery === 'mastered' || s?.mastery === 'star'

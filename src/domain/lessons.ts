@@ -631,10 +631,10 @@ export const LESSONS: Record<string, Lesson> = {
   'rimlighet': {
     scenes: [
       { text: 'Innan du räknar: gissa ungefär vad svaret blir.' },
-      { text: '47 + 25: 47 är nästan 50.', say: 'Fyrtiosju plus tjugofem. Fyrtiosju är nästan femtio.', minMs: 3500 },
-      { text: '50 + 25 = 75. Svaret blir runt 70.', say: 'Femtio plus tjugofem är sjuttiofem. Svaret blir runt sjuttio.' },
+      { text: '47 + 28: 47 är nästan 50, och 28 är nästan 30.', say: 'Fyrtiosju plus tjugoåtta. Fyrtiosju är nästan femtio, och tjugoåtta är nästan trettio.', minMs: 3500 },
+      { text: '50 + 30 = 80. Svaret blir ungefär 80.', say: 'Femtio plus trettio är åttio. Svaret blir ungefär åttio.' },
       { text: 'Räknar du och får 612? Då vet du direkt att något blev fel!', say: 'Räknar du och får sexhundratolv? Då vet du direkt att något blev fel!' },
-      { text: 'Rätt svar är 72 — nära gissningen. Rimligt!', say: 'Rätt svar är sjuttiotvå. Nära gissningen. Rimligt!' },
+      { text: 'Rätt svar är 75 — nära gissningen. Rimligt!', say: 'Rätt svar är sjuttiofem. Nära gissningen. Rimligt!' },
     ],
   },
 }

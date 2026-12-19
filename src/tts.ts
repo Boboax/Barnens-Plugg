@@ -158,7 +158,22 @@ export function configureCloudTts(geminiApiKey: string | null): void {
   cloudApiKey = geminiApiKey
 }
 
-export const cloudTtsAvailable = (): boolean => cloudApiKey !== null
+/** Förälderns eget av/på-val för Googles röst (dec 2026): med rösten PÅ
+    skickas uppgiftstexten — ibland med barnets förnamn — till Google.
+    Valet bor per enhet, som röstvalet. Standard PÅ (så lät det förut). */
+const CLOUD_OFF_LS_KEY = 'barnens-plugg-molnrost-av'
+export function cloudVoiceEnabled(): boolean {
+  try { return localStorage.getItem(CLOUD_OFF_LS_KEY) !== '1' } catch { return true }
+}
+export function setCloudVoiceEnabled(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(CLOUD_OFF_LS_KEY)
+    else localStorage.setItem(CLOUD_OFF_LS_KEY, '1')
+  } catch { /* privat läge — valet gäller då inte */ }
+}
+/** Finns en nyckel inlagd (oavsett av/på)? */
+export const cloudTtsConfigured = (): boolean => cloudApiKey !== null
+export const cloudTtsAvailable = (): boolean => cloudApiKey !== null && cloudVoiceEnabled()
 
 function ensureAudioCtx(): AudioContext | null {
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -194,7 +209,7 @@ function pcmBytesToAudioBuffer(ctx: AudioContext, bytes: Uint8Array, sampleRate:
 
 async function fetchCloudAudio(text: string): Promise<AudioBuffer> {
   const ctx = ensureAudioCtx()
-  if (!ctx || !cloudApiKey) throw new Error('moln-TTS ej konfigurerad')
+  if (!ctx || !cloudApiKey || !cloudVoiceEnabled()) throw new Error('moln-TTS ej konfigurerad')
   const cached = audioCache.get(text)
   if (cached) return cached
   const stored = await readStoredAudio(text)

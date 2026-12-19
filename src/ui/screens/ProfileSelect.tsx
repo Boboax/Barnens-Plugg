@@ -45,7 +45,7 @@ export function ProfileSelect() {
 
       {children.length === 0 ? (
         <>
-          <p style={{ color: '#F3E9D6', fontWeight: 700, maxWidth: 420, textAlign: 'center', position: 'relative', zIndex: 1, textShadow: nameShadow }}>
+          <p style={{ color: '#F3E9D6', fontWeight: 700, maxWidth: 420, textAlign: 'center', position: 'relative', zIndex: 1, background: 'rgba(22, 17, 28, .74)', padding: '10px 18px', borderRadius: 16 }}>
             Hej! Jag är Pi. En vuxen behöver sätta upp appen först — det tar bara en minut.
           </p>
           <button className="btn btn-primary" style={{ position: 'relative', zIndex: 1 }} onClick={() => store.go('parent')}>
@@ -54,7 +54,8 @@ export function ProfileSelect() {
         </>
       ) : (
         <>
-          <p style={{ color: '#F3E9D6', fontWeight: 800, margin: '2px 0 10px', position: 'relative', zIndex: 1, textShadow: nameShadow }}>Vem ska räkna idag?</p>
+          {/* Egen platta: bakgrunden går från ljus himmel till mörk skog (kontrastregeln). */}
+          <p style={{ color: '#F3E9D6', fontWeight: 800, margin: '2px 0 10px', position: 'relative', zIndex: 1, background: 'rgba(22, 17, 28, .74)', padding: '6px 16px', borderRadius: 999 }}>Vem ska räkna idag?</p>
           <div style={{ display: 'flex', gap: 30, flexWrap: 'wrap', justifyContent: 'center', position: 'relative', zIndex: 1 }}>
             {children.map((child, i) => (
               <button
@@ -68,9 +69,11 @@ export function ProfileSelect() {
                     ? <HeroImg kind={child.hero} variant="figur" style={{ height: 190, width: 'auto', maxWidth: 150 }} />
                     : <Avatar child={child} size={92} />}
                 </span>
-                {child.name}
-                <span style={{ fontWeight: 700, color: '#E7D8B8', fontSize: 13, textShadow: nameShadow }}>
-                  {child.diagnosis.done ? `åk ${child.schoolYear === 'F' ? 'F' : child.schoolYear}` : 'ny spelare'}
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, background: 'rgba(22, 17, 28, .74)', padding: '6px 16px', borderRadius: 14, textShadow: 'none' }}>
+                  {child.name}
+                  <span style={{ fontWeight: 700, color: '#EADFC6', fontSize: 13 }}>
+                    {child.diagnosis.done ? `åk ${child.schoolYear === 'F' ? 'F' : child.schoolYear}` : 'ny spelare'}
+                  </span>
                 </span>
               </button>
             ))}

@@ -51,7 +51,7 @@ const medelvarde = g('medelvarde', (level, seed, rng) => {
     prompt: `${pickName(rng)} fick ${numbers.join(', ')} poäng i ${count} spel. Vad är medelvärdet?`,
     value: mean,
     explanation: `Lägg ihop allt: ${numbers.join(' + ')} = ${numbers.reduce((a, b) => a + b, 0)}. Dela med ${count}: ${mean}.`,
-    misconceptions: { [numbers.reduce((a, b) => a + b, 0)]: 'fel-raknesatt' },
+    misconceptions: { [numbers.reduce((a, b) => a + b, 0)]: 'halvvags' },
   })
 })
 
@@ -60,17 +60,32 @@ const medelvarde = g('medelvarde', (level, seed, rng) => {
 const sannolikhet = g('sannolikhet-intro', (level, seed, rng) => {
   const id = 'gen.sannolikhet-intro'
   if (level <= 4) {
+    // Frågan varieras (dec 2026): förr var facit ALLTID 1/6, så barnet kunde
+    // lära sig svaret i stället för begreppet "gynnsamma av möjliga".
     const target = rng.int(1, 6)
+    const namn = ['', 'etta', 'tvåa', 'trea', 'fyra', 'femma', 'sexa']
+    const events: { text: string; sides: number[] }[] = [
+      { text: `en ${namn[target]}`, sides: [target] },
+      ...(level >= 2 ? [
+        { text: 'ett jämnt tal', sides: [2, 4, 6] },
+        { text: 'ett udda tal', sides: [1, 3, 5] },
+        { text: 'en femma eller en sexa', sides: [5, 6] },
+        { text: 'ett tal som är mindre än 3', sides: [1, 2] },
+      ] : []),
+    ]
+    const ev = rng.pick(events)
+    const k = ev.sides.length
+    const others = [1, 2, 3, 4].filter((n) => n !== k).slice(0, 2)
     return choiceTask({
       generatorId: id, level, seed, rng,
-      prompt: `Du kastar en tärning. Hur stor är chansen att få en ${['', 'etta', 'tvåa', 'trea', 'fyra', 'femma', 'sexa'][target]}?`,
-      correct: '1/6',
+      prompt: `Du kastar en tärning. Hur stor är chansen att få ${ev.text}?`,
+      correct: `${k}/6`,
       distractors: [
-        ['1/2', null],
-        [`${target}/6`, 'storre-namnare-storre-brak'],
-        ['6/1', 'storre-namnare-storre-brak'],
+        [`${others[0]}/6`, null],
+        [`${others[1]}/6`, null],
+        [`6/${k}`, null],
       ],
-      explanation: `Tärningen har 6 sidor och bara 1 visar rätt tal: chansen är 1 av 6, alltså 1/6.`,
+      explanation: `Tärningen har 6 sidor. ${k === 1 ? `Bara 1 av dem visar rätt tal (${ev.sides[0]})` : `${k} av dem passar (${ev.sides.join(', ')})`}: chansen är ${k} av 6, alltså ${k}/6.`,
     })
   }
   const red = rng.int(1, 5)
@@ -98,7 +113,9 @@ const dubbeltHalften = g('dubbelt-halften', (level, seed, rng) => {
   const id = 'gen.dubbelt-halften'
   const double = rng.chance(0.5)
   if (double) {
-    const n = rng.int(3, lerpInt(level, 20, 250))
+    // Åk 2 räknar inom 0–100: dubbelt blir högst 100 på årskursnivån.
+    // Större tal hör till stjärnnivån (förr fick kunskapskollen 116 / 2).
+    const n = rng.int(3, level <= 7 ? lerpInt(level, 10, 60) : lerpInt(level, 20, 250))
     return numericTask({
       generatorId: id, level, seed,
       prompt: `Vad är dubbelt så mycket som ${n}?`,
@@ -107,7 +124,7 @@ const dubbeltHalften = g('dubbelt-halften', (level, seed, rng) => {
       misconceptions: { [n + 2]: 'fel-raknesatt', [n * 2 + 1]: 'en-fel', [n * 2 - 1]: 'en-fel' },
     })
   }
-  const half = rng.int(2, lerpInt(level, 15, 200))
+  const half = rng.int(2, level <= 7 ? lerpInt(level, 10, 60) : lerpInt(level, 15, 200))
   return numericTask({
     generatorId: id, level, seed,
     prompt: `Vad är hälften av ${half * 2}?`,
@@ -134,8 +151,8 @@ const proportionalitet = g('proportionalitet', (level, seed, rng) => {
     unit: 'kr',
     explanation: `${targetCount} är ${factor} gånger så många som ${unitCount} — då blir priset ${factor} gånger så stort: ${baseCost} × ${factor} = ${targetCount * unitPrice} kr. (En ${['bulle'][0]} kostar ${unitPrice} kr.)`,
     misconceptions: {
-      [baseCost + (targetCount - unitCount)]: 'fel-raknesatt',
-      [baseCost + factor]: 'fel-raknesatt',
+      [baseCost + (targetCount - unitCount)]: 'additivt-tank',
+      [baseCost + factor]: 'additivt-tank',
     },
   })
 })
@@ -174,7 +191,8 @@ const sorteraTabeller = g('sortera-tabeller', (level, seed, rng) => {
   const id = 'gen.sortera-tabeller'
   const n = level <= 3 ? rng.int(2, 3) : 4
   // Piktogramrader ≤ 8 på de lägsta nivåerna (räknebart med finger).
-  const maxVal = level <= 3 ? 6 : 10
+  // Åk 1 räknar inom 0–20: fyra olika värden upp till 6 ger summan högst 18.
+  const maxVal = level <= 7 ? 6 : 10
   const saker = rng.shuffle(TABELL_SAKER).slice(0, n)
   const values = distinctValues(rng, n, maxVal)
   const cats = saker.map(([label, icon], i) => ({ label, icon, value: values[i] }))
@@ -415,6 +433,9 @@ const diagramLasa = g('diagram-lasa', (level, seed, rng) => {
 
 /** Formatera tal med matematiskt minustecken; koordinatpar och uppläsning. */
 const fmtN = (n: number): string => (n < 0 ? `−${Math.abs(n)}` : `${n}`)
+/** Riktning i ord: "−3 uppåt" var en motsägelse — minus på y är NEDÅT. */
+const sidled = (x: number): string => (x < 0 ? `${-x} steg åt vänster` : `${x} steg åt höger`)
+const hojdled = (y: number): string => (y < 0 ? `${-y} steg nedåt` : `${y} steg uppåt`)
 const coord = (x: number, y: number): string => `(${fmtN(x)}, ${fmtN(y)})`
 const spN = (n: number): string => (n < 0 ? `minus ${Math.abs(n)}` : `${n}`)
 const coordSpoken = (x: number, y: number): string => `punkten ${spN(x)}, ${spN(y)}`
@@ -441,7 +462,7 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
         prompt: `Tre hörn av en rektangel ligger på ${coord(x0, y0)}, ${coord(x1, y0)} och ${coord(x0, y1)}. Var ligger det fjärde hörnet?`,
         spokenPrompt: `Tre hörn av en rektangel ligger på ${coordSpoken(x0, y0)}, ${coordSpoken(x1, y0)} och ${coordSpoken(x0, y1)}. Var ligger det fjärde hörnet?`,
         correct: coord(x1, y1),
-        distractors: [[coord(y1, x1), 'positionsfel'], [coord(x1, y0), null], [coord(x0, y1), null]],
+        distractors: [[coord(y1, x1), 'byter-x-y'], [coord(x1, y0), null], [coord(x0, y1), null]],
         explanation: `Det fjärde hörnet har samma x som ${coord(x1, y0)} och samma y som ${coord(x0, y1)}: ${coord(x1, y1)}.`,
       })
     }
@@ -455,7 +476,7 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
       prompt: `Punkten ${coord(p.x, p.y)} speglas i ${inX ? 'x' : 'y'}-axeln. Var hamnar den?`,
       spokenPrompt: `${coordSpoken(p.x, p.y)} speglas i ${inX ? 'x' : 'y'}-axeln. Var hamnar den?`,
       correct: coord(res.x, res.y),
-      distractors: [[coord(wrongAxis.x, wrongAxis.y), 'positionsfel'], [coord(-p.x, -p.y), null], [coord(p.x, p.y), null]],
+      distractors: [[coord(wrongAxis.x, wrongAxis.y), null], [coord(-p.x, -p.y), null], [coord(p.x, p.y), null]],
       explanation: `Spegling i ${inX ? 'x' : 'y'}-axeln byter tecken på ${inX ? 'y' : 'x'}: ${coord(p.x, p.y)} → ${coord(res.x, res.y)}.`,
     })
   }
@@ -486,8 +507,8 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
       prompt: `Vilken punkt ligger på ${coord(tx, ty)}?`,
       spokenPrompt: `Vilken punkt ligger på ${coordSpoken(tx, ty)}?`,
       correct: labelAt(tx, ty),
-      distractors: pts.filter((p) => !(p.x === tx && p.y === ty)).map((p) => [p.label, p.x === ty && p.y === tx ? 'positionsfel' : null]),
-      explanation: `Gå först ${fmtN(tx)} åt sidan (x), sedan ${fmtN(ty)} uppåt (y) — som att gå in i ett rum innan man klättrar på stegen. Där ligger ${labelAt(tx, ty)}.`,
+      distractors: pts.filter((p) => !(p.x === tx && p.y === ty)).map((p) => [p.label, p.x === ty && p.y === tx ? 'byter-x-y' : null]),
+      explanation: `Gå först ${sidled(tx)} (x är ${fmtN(tx)}), sedan ${hojdled(ty)} (y är ${fmtN(ty)}) — som att gå in i ett rum innan man klättrar på stegen. Där ligger ${labelAt(tx, ty)}.`,
     })
   }
   if (variant === 'koord') {
@@ -498,10 +519,10 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
       prompt: `Vad är ${askX ? 'x' : 'y'}-koordinaten för punkt ${L.label}?`,
       value: askX ? L.x : L.y,
       explanation: askX
-        ? `Punkt ${L.label} ligger ${fmtN(L.x)} steg åt sidan — x = ${fmtN(L.x)}.`
-        : `Punkt ${L.label} ligger ${fmtN(L.y)} steg upp — y = ${fmtN(L.y)}.`,
+        ? `Från mitten ligger punkt ${L.label} ${sidled(L.x)} — x = ${fmtN(L.x)}.`
+        : `Från mitten ligger punkt ${L.label} ${hojdled(L.y)} — y = ${fmtN(L.y)}.`,
       // Att svara med den ANDRA koordinaten = x/y-förväxling.
-      misconceptions: { [askX ? L.y : L.x]: 'positionsfel' },
+      misconceptions: { [askX ? L.y : L.x]: 'byter-x-y' },
     })
   }
   const L = rng.pick(pts)
@@ -510,8 +531,8 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
     generatorId: id, level, seed, rng, visual,
     prompt: `Vilka koordinater har punkt ${L.label}?`,
     correct: coord(L.x, L.y),
-    distractors: [[coord(L.y, L.x), L.x !== L.y ? 'positionsfel' : null], ...others.slice(0, 2).map((p) => [coord(p.x, p.y), null] as [string, null])],
-    explanation: `Gå ${fmtN(L.x)} åt sidan (x) och ${fmtN(L.y)} uppåt (y): ${coord(L.x, L.y)}.`,
+    distractors: [[coord(L.y, L.x), L.x !== L.y ? 'byter-x-y' : null], ...others.slice(0, 2).map((p) => [coord(p.x, p.y), null] as [string, null])],
+    explanation: `Gå ${sidled(L.x)} (x) och ${hojdled(L.y)} (y): ${coord(L.x, L.y)}.`,
   })
 })
 
@@ -533,8 +554,10 @@ const grafer = g('grafer', (level, seed, rng) => {
     const visual = { kind: 'koordinat' as const, min: 0, max: GRID, points: [], lines: [lineA, lineB], xLabel: unit, yLabel: 'kr' }
     if (rng.chance(0.5)) {
       // Billigast vid q kg (q ≠ brytpunkten så det finns en tydlig vinnare).
-      let q = rng.int(1, 4)
-      if (q === xStar) q = xStar + 1
+      // Bara mängder där BÅDA priserna går att läsa av: linjerna är ritade
+      // till 3 och rutnätet slutar vid 10 kr (förr kunde q vara 4, utanför).
+      const lasbara = [1, 2, 3].filter((n) => n !== xStar && kA * n <= GRID && feeB + kB * n <= GRID)
+      const q = lasbara.length > 0 ? rng.pick(lasbara) : 1
       const costA = kA * q, costB = feeB + kB * q
       const cheaper = costA < costB ? 'Affär A' : 'Affär B'
       return choiceTask({

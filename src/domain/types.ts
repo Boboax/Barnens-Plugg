@@ -100,6 +100,16 @@ export type MisconceptionTag =
   | 'rest-ignorerad' // division: struntar i resten
   | 'enhet-fel' // blandar enheter (cm/m, min/h)
   | 'ramsa-tiotal' // räkneramsan tappar tråden vid tiotalet: 29 → 20 eller 29 → 210
+  | 'grupp-fel' // multiplikation: en grupp för mycket eller för lite (5 × 3 = 10)
+  | 'additivt-tank' // lägger till i stället för att tänka gånger (proportionalitet)
+  | 'adderar-namnare' // 3/8 + 4/8 = 7/16: lägger ihop även nämnarna
+  | 'kommafel' // decimalkommat tappat eller felplacerat (1,6 + 1,3 = 29)
+  | 'byter-x-y' // koordinater i fel ordning: (5, −1) blir (−1, 5)
+  | 'storleksordning' // överslag i fel storleksordning (130 där det ska vara 1 300)
+  | 'halvvags' // stannar efter första steget (summan utan att dela, glömt sista ledet)
+  | 'area-omkrets' // blandar ihop area (ytan) och omkrets (vägen runt)
+  | 'klocka-timme' // läser timmen visaren lämnat: "halv nio" när klockan är halv tio
+  | 'jamfor-storlek' // jämför stora tal på första siffran i stället för antal siffror
   | 'okand' // fritextsvar som inte matchar känd feltyp
 
 /** Visuellt stöd enligt CRA-principen (konkret → representation → abstrakt). */
@@ -369,6 +379,15 @@ export interface ChildProfile {
   /** Senaste ändring av profilen (sätts av patchChild) — familjesynkens
       krockregel: nyaste versionen av VARJE BARN vinner. Optionellt = bakåtkomp. */
   updatedAt?: string
+  /** När föräldern senast ändrade barnets INSTÄLLNINGAR (tidsgräns, chatt,
+      årskurs, hjälte). Synken låter den färskaste inställningen vinna även
+      när den andra plattan har nyare svar — en sänkt tidsgräns eller en
+      avstängd chatt får aldrig försvinna för att barnet räknat vidare. */
+  settingsUpdatedAt?: string
+  /** Förälderns senaste ingrepp i framstegen ("träna om", "backa årskurs").
+      Följer med i synken och spelas upp på den vinnande versionen, så att
+      ingreppet inte försvinner för att barnet räknade på en annan platta. */
+  parentEdit?: { at: string; kind: 'retrain'; momentIds: string[] } | { at: string; kind: 'back'; year: SchoolYear }
 
   streak: { days: number; lastActiveDate: string; freezes?: number }
   /** Högsta streak-milstolpe (3/7/14/30 …) som redan firats — så firandet
@@ -474,6 +493,9 @@ export interface Household {
   pinResetAt?: string
   children: ChildProfile[]
   rewards: Reward[]
+  /** Borttagna belöningar — så att synken inte väcker dem till liv igen
+      från en annan platta (samma tanke som removedChildIds). */
+  removedRewardIds?: string[]
   chatLog: ChatLogEntry[]
   /** Chattkonfiguration (fas 5): leverantör + nyckel läggs in i föräldraläget. */
   chat?: { provider: 'gemini' | 'claude'; apiKey: string }

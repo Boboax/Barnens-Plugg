@@ -97,7 +97,8 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         action={<button className="btn btn-quiet" onClick={() => onGo('barn')}>Till Barn & tid →</button>}
       >
         Varje barn har en egen tid per dag (10–60 minuter, förvalt 20). Bara aktiv tid räknas. När tiden är
-        slut stängs träningen för dagen; du kan ge extra minuter med PIN-koden.
+        slut stängs träningen för dagen; du kan ge extra minuter med PIN-koden. Tiden följer plattans datum:
+        lås gärna "Datum och tid" med iPadens Skärmtid, så kan dagen inte ställas om.
       </Step>
 
       <Step

@@ -342,7 +342,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
             Elementets proportion matchar bildens (600×328) → ingen förvrängning.
             Texten sitter mitt på träytan (plakettens trä är vertikalt centrerat i
             bilden) och är graverad guldtext för lyster. */}
-        <span className="display" style={{
+        <span className="display home-plaque" style={{
           position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)',
           width: 'min(210px, 38vw)', aspectRatio: '600 / 328',
           backgroundImage: 'var(--tex-plaque)', backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat',
@@ -396,7 +396,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
         )}
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1.5fr) minmax(260px, 330px)', gap: 0 }}>
+      <div className="home-grid">
       {/* Kartan. Världsvyn har nu en målad liggande bakgrund (cover) i stället
           för ritad himmel+siluetter; texten görs alltid ljus där ovanpå. */}
       <div style={{
@@ -591,7 +591,9 @@ function HomeInner({ child }: { child: ChildProfile }) {
                   return (
                     <button
                       key={moment.id}
-                      ref={moment.id === currentId ? scrollToCurrent : undefined}
+                      // Utan aktuell nod i världen (barnet tittar i en annan värld)
+                      // rullas kartan till sista öppna noden — annars låg den utanför bild.
+                      ref={moment.id === currentId || i === lastOpen ? scrollToCurrent : undefined}
                       onClick={onClick}
                       disabled={!clickable}
                       style={{

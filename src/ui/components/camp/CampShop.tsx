@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { ChildProfile } from '../../../domain/types'
 import { CAMP_CATALOG, campItemLimit, campPoint, catalogItem, isCampUnlockMet, type CampCatalogItem } from '../../../domain/camp'
 import { itemImage } from './campArt'
@@ -30,6 +31,12 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
   const { coins, items } = child.petProgress
   const forSale = CAMP_CATALOG.filter((item) => isCampUnlockMet(item.unlock, child))
   const chosen = forSale.find((item) => item.id === selectedId)
+  // Köprutan hamnade under skärmkanten på iPad — barnet tryckte på en vara
+  // och såg ingenting hända. Rulla fram den när en vara väljs.
+  const chosenRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (selectedId) chosenRef.current?.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [selectedId])
   // Tältet står alltid vid elden, och godiset ligger i lyans skål — inget
   // av dem kan packas undan eller ställas fram.
   const packable = items.filter((i) => {
@@ -75,7 +82,7 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
             <div className="camp-buy-confirm">
               <ItemIcon item={chosen} />
               <div>
-                <h3 className="display">{chosen.name}</h3>
+                <h3 className="display" ref={chosenRef}>{chosen.name}</h3>
                 <p>{chosen.description}</p>
                 <p>{chosen.kind === 'tent'
                   ? 'Tältet ställs upp vid elden, och vännerna kan bo där.'
@@ -85,6 +92,8 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
                 <button className="btn btn-primary" disabled={!canInteract || coins < chosen.price} onClick={() => onBuy(chosen)}>
                   {coins < chosen.price ? `Kostar ${chosen.price} mynt` : `Köp · ${chosen.price} mynt`}
                 </button>
+                {/* Säg VARFÖR knappen är avstängd — förr stod skälet bara i sidfoten. */}
+                {!canInteract && <p style={{ fontWeight: 800 }}>Du kan handla när dagens matte är klar. Nu kan du titta!</p>}
                 <button className="chip" onClick={() => onSelect('')}>Avbryt</button>
               </div>
             </div>

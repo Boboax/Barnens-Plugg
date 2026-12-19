@@ -1,5 +1,9 @@
-import type { ChildProfile, Household } from '../domain/types'
+import type { ChatLogEntry, ChildProfile, Household, Reward } from '../domain/types'
+import { PROFILE_SCHEMA_VERSION } from '../domain/types'
 import { migrate } from './db'
+import { grantedYears, recomputeAvailability } from '../engine/progress'
+import { blixtBlockedMoments } from '../engine/blixt'
+import { backToYear, retrainMoments } from '../engine/retrain'
 
 /* ============================================================
    Familjesynk via förälderns EGEN Cloudflare Worker.
@@ -64,10 +68,128 @@ export function keepDeviceSecrets(device: Household, incoming: Household): House
 const childStamp = (c: ChildProfile): string =>
   c.updatedAt ?? c.answers[c.answers.length - 1]?.at ?? c.createdAt
 
+/** Senaste SVARET — det som faktiskt är framsteg. Svar daterade i
+    FRAMTIDEN räknas inte: en platta med framflyttat datum (eller fel
+    klocka) vann annars över verkliga, senare pass från andra plattor ända
+    tills det riktiga datumet hunnit ikapp. En timmes marginal för klockor
+    som går lite olika. */
+const lastAnswerAt = (c: ChildProfile): string => {
+  const limit = new Date(Date.now() + 3_600_000).toISOString()
+  for (let i = (c.answers?.length ?? 0) - 1; i >= 0; i--) {
+    const at = c.answers[i]?.at
+    if (typeof at === 'string' && at <= limit) return at
+  }
+  return ''
+}
+
 /**
- * Slå ihop lokalt och hämtat hushåll, barn för barn: den nyaste versionen
- * av varje barn vinner, och barnets belöningar + chattlogg följer med sin
- * vinnande sida (de hör ihop med framsteget). Enhetsfält (PIN, AI-nyckel,
+ * Är `a` en nyare version av barnet än `b`? Senaste svaret avgör först,
+ * updatedAt bara när svaren är desamma.
+ *
+ * Bakgrund (dec 2026): en platta som legat öppen sedan i söndags stämplade
+ * sin gamla version med dagens klockslag så fort tiden började ticka — och
+ * skrev då över måndagens pass från den andra plattan. Tidsbokföring och
+ * andra småändringar får aldrig väga tyngre än räknade uppgifter.
+ */
+const isNewer = (a: ChildProfile, b: ChildProfile): boolean => {
+  const [aa, ba] = [lastAnswerAt(a), lastAnswerAt(b)]
+  return aa !== ba ? aa > ba : childStamp(a) > childStamp(b)
+}
+
+/** Belöningarna slås ihop per belöning (inte per barn): förälderns nya
+    belöning på en platta får inte försvinna för att barnet tränat på en
+    annan. Tidsstämplarna (uppnådd/inlöst/firad) behålls från den sida som
+    har dem; borttagna belöningar stannar borta via removedRewardIds. */
+function mergeRewards(local: Reward[], remote: Reward[], gone: Set<string>, childKept: (id: string) => boolean): Reward[] {
+  const out = new Map<string, Reward>()
+  let changed = false
+  for (const r of local) {
+    if (gone.has(r.id) || !childKept(r.childId)) { changed = true; continue }
+    out.set(r.id, r)
+  }
+  for (const r of remote) {
+    if (gone.has(r.id) || !childKept(r.childId)) continue
+    const l = out.get(r.id)
+    if (!l) { out.set(r.id, r); changed = true; continue }
+    const earnedAt = l.earnedAt ?? r.earnedAt
+    const redeemedAt = l.redeemedAt ?? r.redeemedAt
+    const celebratedAt = l.celebratedAt ?? r.celebratedAt
+    if (earnedAt !== l.earnedAt || redeemedAt !== l.redeemedAt || celebratedAt !== l.celebratedAt) {
+      out.set(r.id, { ...l, earnedAt, redeemedAt, celebratedAt })
+      changed = true
+    }
+  }
+  return changed ? [...out.values()] : local
+}
+
+/** Per dag: den största siffran från någon av sidorna (tid kan bara växa). */
+function maxPerDay(a: Record<string, number> | undefined, b: Record<string, number> | undefined): Record<string, number> | undefined {
+  if (!b) return a
+  if (!a) return b
+  let out = a
+  for (const [day, v] of Object.entries(b)) {
+    if ((a[day] ?? 0) < v) { if (out === a) out = { ...a }; out[day] = v }
+  }
+  return out
+}
+
+/**
+ * Vinnaren (nyaste svaren) får med sig det som INTE är svar från den andra
+ * sidan: förälderns färskaste inställningar och dagens tid. Annars kunde en
+ * sänkt tidsgräns eller en avstängd chatt försvinna för att barnet svarade
+ * på en annan platta en minut senare (granskningen dec 2026).
+ * Returnerar SAMMA objekt när inget behövde hämtas.
+ */
+function carryOver(winner: ChildProfile, other: ChildProfile): ChildProfile {
+  let next = winner
+  if ((other.settingsUpdatedAt ?? '') > (winner.settingsUpdatedAt ?? '')) {
+    next = {
+      ...next,
+      dailyLimitMinutes: other.dailyLimitMinutes,
+      chatEnabled: other.chatEnabled,
+      hero: other.hero,
+      schoolYear: other.schoolYear,
+      settingsUpdatedAt: other.settingsUpdatedAt,
+    }
+    // Ny årskurs flyttar årsgrinden — tillgängligheten räknas om, som i updateChild.
+    if (other.schoolYear !== winner.schoolYear) {
+      next = { ...next, skills: recomputeAvailability(next.skills, grantedYears(next), blixtBlockedMoments(next)) }
+    }
+  }
+  // Förälderns ingrepp i framstegen spelas upp på vinnaren om den inte
+  // redan sett det: "träna om" på förälderns platta försvann annars tyst
+  // när barnet samtidigt räknade på en annan.
+  const edit = other.parentEdit
+  if (edit && edit.at > (next.parentEdit?.at ?? '')) {
+    const day = edit.at.slice(0, 10)
+    const applied = edit.kind === 'retrain' ? retrainMoments(next, edit.momentIds, day) : backToYear(next, edit.year, day)
+    next = { ...applied, parentEdit: edit }
+  }
+  const usageSeconds = maxPerDay(next.usageSeconds, other.usageSeconds) ?? next.usageSeconds
+  const extraSeconds = maxPerDay(next.extraSeconds, other.extraSeconds)
+  if (usageSeconds !== next.usageSeconds || extraSeconds !== next.extraSeconds) next = { ...next, usageSeconds, extraSeconds }
+  return next
+}
+
+/** Chattloggen slås ihop rad för rad (inte per barn): ett avböjt meddelande
+    som var barnets sista händelse ska ändå nå förälderns platta. Samma
+    ringbuffert som i appen (400 rader). */
+const chatKey = (e: ChatLogEntry): string => `${e.at}|${e.childId}|${e.role}|${e.text.length}|${e.text.slice(0, 24)}`
+function mergeChatLog(local: ChatLogEntry[], remote: ChatLogEntry[], childKept: (id: string) => boolean): ChatLogEntry[] {
+  const seen = new Set(local.map(chatKey))
+  const extra = remote.filter((e) => !seen.has(chatKey(e)))
+  const dropped = local.some((e) => !childKept(e.childId))
+  if (extra.length === 0 && !dropped) return local
+  const all = [...local, ...extra].filter((e) => childKept(e.childId)).sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-400)
+  // Bara äldre rader som ändå faller utanför ringbufferten → inget nytt.
+  return all.length === local.length && all.every((e, i) => e === local[i]) ? local : all
+}
+
+/**
+ * Slå ihop lokalt och hämtat hushåll. Per barn vinner versionen med de
+ * senaste svaren (isNewer), men förälderns inställningar och dagens tid
+ * följer sin egen färskaste sida (carryOver). Belöningar slås ihop per
+ * belöning och chattloggen rad för rad. Enhetsfält (PIN, AI-nyckel,
  * synkinställning, blixtmål) behålls alltid från den lokala sidan.
  */
 export function mergeHouseholds(local: Household, remote: Household | null): Household {
@@ -79,33 +201,62 @@ export function mergeHouseholds(local: Household, remote: Household | null): Hou
   const newlyRemoved = removed.size > localRemoved.length
   const byId = new Map<string, ChildProfile>()
   for (const c of local.children) if (!removed.has(c.id)) byId.set(c.id, c)
-  const fromRemote = new Set<string>()
+  let childrenChanged = false
   for (const rc of remote.children) {
     if (removed.has(rc.id)) continue
     const lc = byId.get(rc.id)
-    if (!lc || childStamp(rc) > childStamp(lc)) {
-      byId.set(rc.id, rc)
-      fromRemote.add(rc.id)
-    }
+    const merged = !lc ? rc : isNewer(rc, lc) ? carryOver(rc, lc) : carryOver(lc, rc)
+    if (merged !== lc) { byId.set(rc.id, merged); childrenChanged = true }
   }
   // Inget nyare i molnet → samma objekt tillbaka. Då kan UI:t slå ihop med
   // en funktionell uppdatering utan att trigga en ny sparning/uppladdning.
   const schemaVersion = Math.max(local.schemaVersion ?? 1, remote.schemaVersion ?? 1)
-  if (fromRemote.size === 0 && !newlyRemoved && schemaVersion === local.schemaVersion) return local
-  const kept = (childId: string): boolean => !removed.has(childId)
+  const localGone = local.removedRewardIds ?? []
+  const goneRewards = new Set([...localGone, ...(remote.removedRewardIds ?? [])])
+  const childKept = (id: string): boolean => byId.has(id)
+  const rewards = mergeRewards(local.rewards ?? [], remote.rewards ?? [], goneRewards, childKept)
+  const rewardsSame = rewards === local.rewards && goneRewards.size === localGone.length
+  const chatLog = mergeChatLog(local.chatLog ?? [], remote.chatLog ?? [], childKept)
+  if (!childrenChanged && !newlyRemoved && rewardsSame && chatLog === local.chatLog && schemaVersion === local.schemaVersion) return local
   return {
     ...local,
     children: [...byId.values()],
-    rewards: [
-      ...(local.rewards ?? []).filter((r) => !fromRemote.has(r.childId) && kept(r.childId)),
-      ...(remote.rewards ?? []).filter((r) => fromRemote.has(r.childId)),
-    ],
-    chatLog: [
-      ...(local.chatLog ?? []).filter((e) => !fromRemote.has(e.childId) && kept(e.childId)),
-      ...(remote.chatLog ?? []).filter((e) => fromRemote.has(e.childId)),
-    ],
+    rewards,
+    removedRewardIds: goneRewards.size > 0 ? [...goneRewards] : undefined,
+    chatLog,
     removedChildIds: removed.size > 0 ? [...removed] : undefined,
     schemaVersion,
+  }
+}
+
+/**
+ * Saknar molnet något som den här plattan har? Två plattor som synkar i
+ * samma ögonblick kan skriva över varandra (hämta–slå ihop–ladda upp är
+ * inte odelbart), och den som laddade upp först märkte det förr aldrig.
+ * Används för en kontrollhämtning strax efter varje uppladdning.
+ */
+export function remoteLacks(local: Household, remote: Household | null): boolean {
+  if (!remote) return true
+  return mergeHouseholds(remote, stripDeviceSecrets(local)) !== remote
+}
+
+/**
+ * Inläst kopia: ett barn som tagits bort (och därför står i
+ * removedChildIds på plattor och i molnet) får ett NYTT id, med belöningar
+ * och chattlogg omflyttade. Annars tog familjesynken bort barnet igen vid
+ * första rundan — kopian gick inte att ångra med (granskningen dec 2026).
+ */
+export function reviveRemoved(current: Household, incoming: Household, newId: (old: string) => string): Household {
+  const gone = new Set(current.removedChildIds ?? [])
+  const map = new Map<string, string>()
+  for (const c of incoming.children) if (gone.has(c.id)) map.set(c.id, newId(c.id))
+  if (map.size === 0) return incoming
+  const id = (old: string): string => map.get(old) ?? old
+  return {
+    ...incoming,
+    children: incoming.children.map((c) => (map.has(c.id) ? { ...c, id: id(c.id) } : c)),
+    rewards: (incoming.rewards ?? []).map((r) => (map.has(r.childId) ? { ...r, childId: id(r.childId) } : r)),
+    chatLog: (incoming.chatLog ?? []).map((e) => (map.has(e.childId) ? { ...e, childId: id(e.childId) } : e)),
   }
 }
 
@@ -124,6 +275,12 @@ export async function pullRemote(cfg: SyncConfig): Promise<Household | null> {
     const data = (await res.json()) as Household | null
     if (data === null) return null
     if (!Array.isArray(data.children)) throw new Error('Oväntat svar från synktjänsten.')
+    // Samma spärr som för exportfilen: ett moln från en NYARE appversion
+    // kan bära fält den här versionen inte förstår — och migrate stämplade
+    // förr ner versionen och laddade upp den igen.
+    if ((data.schemaVersion ?? 1) > PROFILE_SCHEMA_VERSION) {
+      throw new Error('En annan platta har en nyare version av appen. Uppdatera appen här, så fungerar synken igen.')
+    }
     // Molnet kan bära en äldre schemaversion (annan enhet, äldre app).
     return migrate(data)
   } finally {

@@ -31,11 +31,18 @@ export const COLUMNAR_FROM_LEVEL = 4
 export function numericTask(spec: NumericSpec): Task {
   // Skydd: en missuppfattningsnyckel får aldrig sammanfalla med rätt svar
   // (kan hända när slumpade tal råkar kollidera, t.ex. 4 − 2 = 2).
+  // Nycklarna avrundas: decimalräkning ger flyttalsbrus ("33.199999999999996"),
+  // och då kände motorn aldrig igen barnets "33,2" — ledtråden uteblev och
+  // föräldern såg "okänt fel" i stället för positionsfelet.
+  const tidy = (x: number) => Math.round(x * 1000) / 1000
   let misconceptionMap = spec.misconceptions
-  if (misconceptionMap && spec.value in misconceptionMap) {
-    misconceptionMap = Object.fromEntries(
-      Object.entries(misconceptionMap).filter(([wrong]) => Number(wrong) !== spec.value),
-    )
+  if (misconceptionMap) {
+    const entries = Object.entries(misconceptionMap)
+      .map(([wrong, tag]) => [tidy(Number(wrong)), tag] as const)
+      .filter(([wrong]) => Number.isFinite(wrong) && wrong !== tidy(spec.value))
+    // Vid krock efter avrundning vinner den FÖRSTA (som förut för exakta nycklar).
+    const seen = new Set<number>()
+    misconceptionMap = Object.fromEntries(entries.filter(([w]) => !seen.has(w) && seen.add(w)))
   }
   return {
     ref: { generatorId: spec.generatorId, level: spec.level, seed: spec.seed },

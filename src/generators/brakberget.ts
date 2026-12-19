@@ -46,11 +46,11 @@ const brakIntro = g('brak-intro', (level, seed, rng) => {
     correct: frac(n, d),
     distractors: [
       [frac(d - n, d), null],
-      [frac(d, n), 'storre-namnare-storre-brak'],
+      [frac(d, n), null],
       [frac(n, d + 1), null],
     ],
     visual: { kind: 'brak', parts: d, filled: n },
-    explanation: `Figuren har ${d} lika delar och ${n} är målade: ${frac(n, d)}. Nämnaren (under strecket) säger hur många delar helheten har.`,
+    explanation: `Figuren har ${d} lika delar och ${n} är ${n === 1 ? 'målad' : 'målade'}: ${frac(n, d)}. Täljaren (över strecket) är de målade delarna. Nämnaren (under strecket) säger hur många delar helheten har.`,
   })
 })
 
@@ -187,7 +187,8 @@ const decimalRakna = g('decimal-rakna', (level, seed, rng) => {
   return numericTask({
     generatorId: id, level, seed,
     prompt: money
-      ? `En glass kostar ${sv(a)} kr och en klubba ${sv(b)} kr. ${isAdd ? 'Vad kostar de tillsammans?' : 'Hur mycket dyrare är glassen?'}`
+      // Priser skrivs med två decimaler (2,30 kr — inte 2,3 kr).
+      ? `En glass kostar ${Number.isInteger(a) ? sv(a) : a.toFixed(2).replace('.', ',')} kr och en klubba ${Number.isInteger(b) ? sv(b) : b.toFixed(2).replace('.', ',')} kr. ${isAdd ? 'Vad kostar de tillsammans?' : 'Hur mycket dyrare är glassen?'}`
       : `${sv(a)} ${isAdd ? '+' : '−'} ${sv(b)} = ?`,
     spokenPrompt: `Vad är ${sv(a)} ${isAdd ? 'plus' : 'minus'} ${sv(b)}?`,
     value,
@@ -197,7 +198,7 @@ const decimalRakna = g('decimal-rakna', (level, seed, rng) => {
     // Visa uppställningen med lika många decimaler (2,7 → 2,70), inte bara
     // facit — det är där kommafelet uppstår.
     explanation: `Komma under komma, och fyll ut med nollor så att talen har lika många decimaler: ${dec(a)} ${isAdd ? '+' : '−'} ${dec(b)} = ${dec(value)}.`,
-    misconceptions: { [wrongComma]: 'decimal-langd', [value * 10]: 'positionsfel' },
+    misconceptions: { [wrongComma]: 'kommafel', [value * 10]: 'kommafel' },
   })
 })
 
@@ -216,16 +217,35 @@ const brakRakna = g('brak-rakna', (level, seed, rng) => {
   // x0+1 ≤ d-1 så bråket förblir äkta.
   const x = !isAdd && x0 <= y ? y + 1 : x0
   const n = isAdd ? a + b : x - y
+  if (level >= 8 && rng.chance(0.5)) {
+    // Stjärnnivå: en HEL minus ett bråk — barnet måste själv skriva om 1 som d/d.
+    const kvar = d - y
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: `1 − ${frac(y, d)} = ?`,
+      spokenPrompt: `Vad är en hel minus ${y} ${d}-delar?`,
+      correct: frac(kvar, d),
+      distractors: ([
+        [frac(y, d), null],
+        [frac(Math.max(1, kvar - 1), d), 'en-fel'],
+        [frac(Math.min(d - 1, kvar + 1), d), 'en-fel'],
+      ] as [string, 'en-fel' | null][]).filter(([t]) => t !== frac(kvar, d)),
+      visual: { kind: 'brak', parts: d, filled: d },
+      explanation: `En hel är ${frac(d, d)}. Ta bort ${frac(y, d)}: ${d} − ${y} = ${kvar}. Kvar blir ${frac(kvar, d)}.`,
+    })
+  }
   return choiceTask({
     generatorId: id, level, seed, rng,
     prompt: `${frac(x, d)} ${isAdd ? '+' : '−'} ${frac(y, d)} = ?`,
     spokenPrompt: `Vad är ${x} ${d}-delar ${isAdd ? 'plus' : 'minus'} ${y} ${d}-delar?`,
     correct: frac(n, d),
     distractors: [
-      [frac(n, d * 2), 'storre-namnare-storre-brak'],
-      [frac(isAdd ? x + y : x - y, isAdd ? d + d : d), 'storre-namnare-storre-brak'],
+      // Nämnarna hopslagna (3/8 + 4/8 → 7/16) är ett eget fel — inte
+      // "större nämnare = större bråk", som handlar om jämförelse.
+      [frac(n, d * 2), 'adderar-namnare'],
       [frac(Math.max(1, isAdd ? n - 1 : n + 1), d), 'en-fel'],
-    ].filter(([t]) => t !== frac(n, d)) as [string, 'storre-namnare-storre-brak' | 'en-fel'][],
+      [frac(Math.min(d - 1, n + 2), d), null],
+    ].filter(([t]) => t !== frac(n, d)) as [string, 'adderar-namnare' | 'en-fel' | null][],
     visual: { kind: 'brak', parts: d, filled: x },
     explanation: `Samma nämnare — räkna bara täljarna: ${x} ${isAdd ? '+' : '−'} ${y} = ${n}. Nämnaren ändras inte, bitarna är lika stora hela tiden.`,
   })
@@ -423,7 +443,7 @@ const brakDecimalProcent = g('brak-decimal-procent', (level, seed, rng) => {
     prompt: `Skriv ${from} som ${targetName}.`,
     correct,
     distractors: [
-      [wrong1, 'decimal-langd'],
+      [wrong1, null],
       ...(wrong2 ? ([[wrong2, null]] as [string, null][]) : []),
     ],
     explanation: `${brak} = ${dec} = ${pct} — tre sätt att skriva samma tal.`,

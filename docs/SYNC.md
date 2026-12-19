@@ -66,3 +66,43 @@ avskalad (`engine/analysis.ts`): barnen heter Barn A/B/C, och bara årskurs,
 kladdbilder, chattloggar eller koder. Nyckeln "Barn A = …" visas bara på
 enheten. Medvetet ingen stående fjärråtkomst till synkdatan: data lämnar
 familjen bara när föräldern själv skickar en fil (princip 6).
+
+## Krockregeln, skärpt dec 2026
+
+- **Senaste svaret avgör vilket barn som är nyast** — `updatedAt` används
+  bara när båda sidor har samma svar. En platta som legat öppen i flera
+  dagar stämplade annars sin gamla version med dagens tid (tidsbokföringen)
+  och skrev över nyare pass från en annan platta.
+- **Appen hämtar molnet när den kommer fram igen** (`visibilitychange`) och
+  när ett barn väljs — inte bara vid appstart.
+- **Belöningar slås ihop per belöning**, inte per barn: en belöning föräldern
+  lägger till på sin platta finns kvar även om barnet tränat på en annan.
+  Borttagna belöningar hålls borta med `removedRewardIds`.
+- **Förälderns inställningar och dagens tid följer sin egen färskaste sida**
+  (`carryOver`, `settingsUpdatedAt`): tidsgräns, chatt av/på, årskurs och
+  hjälte tas från den platta där föräldern senast ändrade dem, och använd
+  tid + extratid slås ihop per dag (största värdet). En sänkt tidsgräns
+  försvinner alltså inte för att barnet räknat vidare på en annan platta.
+- **Chattloggen slås ihop rad för rad**, och bara en synkrunda går åt gången.
+- Kvar att känna till: två plattor som BÅDA räknat nya uppgifter utan nät
+  emellan slås inte ihop — den med senaste svaret vinner för det barnet.
+- **Kontrollhämtning efter uppladdning** (`remoteLacks`): hämta–slå ihop–
+  ladda upp är inte odelbart, så två plattor som synkar i samma ögonblick
+  kan skriva över varandra. Några sekunder efter varje uppladdning hämtar
+  appen därför molnet igen, och saknas något plattan har görs en runda
+  till (högst två). Samma kontroll körs när appen kommer fram igen.
+  Kvar att känna till: läggs plattan undan inom de sekunderna dröjer
+  lagningen tills den öppnas nästa gång.
+- **Föräldraläget hämtar molnet när det låses upp**, så att "träna om" och
+  andra ändringar görs på barnets senaste läge.
+- **Nyare appversion i molnet** (högre `schemaVersion`) vägras, precis som
+  en sådan exportfil: plattan ber om att appen uppdateras i stället för att
+  ladda upp en nedstämplad version.
+- **Inläst kopia och borttagna barn** (`reviveRemoved`): ett barn som
+  tagits bort får ett nytt id när det läses in från en kopia — annars tog
+  synken bort det igen.
+- **Förälderns ingrepp följer med** (`parentEdit`): "träna om" och "backa
+  årskurs" stämplas och spelas upp på barnets nyaste version i `carryOver`,
+  så att ingreppet inte försvinner för att barnet räknade på en annan platta.
+- **Framtidsdaterade svar vinner inte** (`lastAnswerAt`): en platta med
+  framflyttat datum kan inte skriva över verkliga, senare pass.

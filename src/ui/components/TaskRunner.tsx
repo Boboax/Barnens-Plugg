@@ -150,7 +150,13 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   const buildHint = (given: number | string): string => {
     const tag = matchMisconception(task, given)
     if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
-    if (task.visual.kind !== 'ingen') return 'Titta på bilden igen — den visar svaret. Räkna en gång till!'
+    // Inte "räkna en gång till" här: alla bilder går inte att räkna i
+    // (en kropp att namnge, en klocka att läsa av).
+    if (task.visual.kind !== 'ingen') {
+      return task.answer.kind === 'numeric'
+        ? 'Ta hjälp av bilden och räkna en gång till, lugnt och fint.'
+        : 'Titta noga på bilden en gång till — den hjälper dig.'
+    }
     if (task.answer.kind === 'choice') return 'Läs alla svaren en gång till innan du väljer.'
     return 'Räkna en gång till, lugnt och fint. Du klarar det!'
   }
@@ -250,7 +256,9 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   const misconceptionHint = (): string | undefined => {
     if (!lastResult || lastResult.correct) return undefined
     const tag = matchMisconception(task, lastResult.given)
-    return tag && tag !== 'okand' ? misconceptionInfo(tag).childHint : undefined
+    // 'en-fel' säger "räkna en gång till" — det hör hemma i ledtråden före
+    // omförsöket, inte här när försöken är slut.
+    return tag && tag !== 'okand' && tag !== 'en-fel' ? misconceptionInfo(tag).childHint : undefined
   }
 
   const inFeedback = phase === 'feedback' && lastResult !== undefined
@@ -421,6 +429,14 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
               <>
                 {misconceptionHint() && <p style={{ margin: '4px 0', fontWeight: 700, color: ON_CARD_INK }}>{misconceptionHint()}</p>}
                 <p style={{ margin: '4px 0', fontSize: 15, color: ON_CARD_INK }}>{task.explanation}</p>
+                {/* Förklaringen ska gå att LYSSNA på — yngsta barnet läser inte
+                    själv, och fick annars aldrig veta hur man tänker. */}
+                {ttsAvailable() && (
+                  <button className="chip" onClick={() => speak(task.explanation)} aria-label="Läs upp förklaringen"
+                    style={{ margin: '2px auto 4px', minHeight: fk ? 44 : undefined, padding: fk ? '0 14px' : undefined, display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 800 }}>
+                    <Icon name="ljud" size={fk ? 22 : 16} /> Lyssna
+                  </button>
+                )}
                 {/* Lösningsbilden (t.ex. tallinjehopp via tian) visar vägen — först nu,
                     efter svaret, så den aldrig ger bort svaret medan barnet räknar. */}
                 {task.solution && !layout && <TaskVisualView key={`sol-${task.ref.seed}`} visual={task.solution} />}

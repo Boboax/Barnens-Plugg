@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChildProfile, SchoolYear } from '../../domain/types'
+import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
 import { areaName, weeklyReport } from '../../engine/report'
 import { DailyReport } from './DailyReport'
 import { petSpecies } from '../../domain/pet-home'
@@ -7,7 +7,7 @@ import { LESSONS, sceneSpoken } from '../../domain/lessons'
 import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
-import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
+import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, cloudTtsConfigured, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
 import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
 import {
   currentResetState, hashRecoveryAnswer, isLocked, loadResetState, registerWrong, resetResponseFor, saveResetState,
@@ -64,7 +64,8 @@ function PinGate({ onFirstPin }: { onFirstPin(): void }) {
       await store.setPin(pin)
     } else if (!(await store.tryUnlockParent(pin))) {
       setPin('')
-      return setError('Fel kod — prova igen.')
+      const wait = store.pinLockedMinutes()
+      return setError(wait > 0 ? `För många försök. Vänta ${wait} min och prova igen — eller välj "Glömt koden?".` : 'Fel kod — prova igen.')
     }
   }
 
@@ -93,7 +94,7 @@ function PinGate({ onFirstPin }: { onFirstPin(): void }) {
             onChange={(e) => { setConfirm(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
             onKeyDown={(e) => { if (e.key === 'Enter') void submit() }}
             style={inputStyle}
-            placeholder="Upprepa koden"
+            placeholder="Upprepa"
             aria-label="Upprepa PIN-kod"
           />
         )}
@@ -336,7 +337,7 @@ function ChildReport({ child }: { child: ChildProfile }) {
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13.5, fontWeight: 700, marginBottom: 8 }}>
             <span>✏️ {report.answers} uppgifter</span>
             <span>✅ {Math.round(report.accuracy * 100)} % rätt</span>
-            <span>⚔️ {report.bossesWon} bossar</span>
+            <span>✓ {report.bossesWon} klarade moment</span>
             <span>💎 {report.starsWon} stjärnnivåer</span>
             {report.answers > 0 && <span>😴 slarvfel: {Math.round(report.slarvRatio * 100)} % av felen</span>}
           </div>
@@ -507,6 +508,7 @@ function DuplicateProfiles({ children }: { children: ChildProfile[] }) {
 function VoicePicker() {
   const [voices, setVoices] = useState(swedishVoices())
   const [selected, setSelected] = useState(preferredVoiceURI() ?? '')
+  const [cloudOn, setCloudOn] = useState(cloudVoiceEnabled())
 
   // Röstlistan kan ladda asynkront — och Safari lämnar den TOM tills
   // något faktiskt talat. Väck den och håll utkik så länge fliken visas.
@@ -541,6 +543,23 @@ function VoicePicker() {
         Inställningar → Tillgänglighet → Talat innehåll → Röster → Svenska, och starta om appen.
         Röstvalet sparas per enhet.
       </p>
+      {cloudTtsConfigured() && (
+        <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, lineHeight: 1.45, color: '#35302E' }}>
+          <input
+            type="checkbox"
+            checked={cloudOn}
+            onChange={(e) => { setCloudVoiceEnabled(e.target.checked); setCloudOn(e.target.checked) }}
+            style={{ width: 22, height: 22, marginTop: 1, flexShrink: 0 }}
+          />
+          <span>
+            Använd Googles röst (Pi:s molnröst).
+            <span style={{ display: 'block', fontWeight: 600, color: '#5E6070' }}>
+              När den är på skickas texten i uppgifterna till Google för uppläsning — i textuppgifter kan barnens
+              förnamn stå med. Av: Pi läser med iPadens egen röst och ingen text lämnar enheten.
+            </span>
+          </span>
+        </label>
+      )}
       {/* Väljaren visas alltid när något finns att välja — molnrösten får
           aldrig gömmas bara för att de lokala rösterna inte laddat än. */}
       {(voices.length > 0 || cloudTtsAvailable()) && (
@@ -727,7 +746,7 @@ function BlixtTargets() {
             onChange={(e) => store.setBlixtTarget(test.kind, Number(e.target.value))}
             style={{ fontSize: 14, fontWeight: 700, padding: '4px 10px', borderRadius: 8, border: '1.5px solid #EDEAE2' }}
           >
-            {[10, 12, 15, 18, 20, 22, 25, 28, 30, 35, 40].map((n) => <option key={n} value={n}>{n} rätt</option>)}
+            {[10, 12, 15, 16, 18, 20, 22, 25, 28, 30, 35, 40].map((n) => <option key={n} value={n}>{n} rätt</option>)}
           </select>
         </div>
       ))}
@@ -829,7 +848,7 @@ function ChildSettings({ child }: { child: ChildProfile }) {
       <div style={{ padding: '6px 0' }}>
         <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Hjältefigur (avatar + hjältebild)</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <button className="chip" onClick={() => store.updateChild(child.id, { hero: undefined })} style={!child.hero ? activeChip : {}}>Ingen (monogram)</button>
+          <button className="chip" onClick={() => store.updateChild(child.id, { hero: undefined })} style={!child.hero ? activeChip : {}}>{!child.hero ? '✓ ' : ''}Ingen (monogram)</button>
           {HERO_KINDS.map((k) => (
             <button key={k} onClick={() => store.updateChild(child.id, { hero: k })}
               style={{ padding: 4, borderRadius: 10, lineHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
@@ -1090,6 +1109,7 @@ function NewChildForm({ onDone }: { onDone(): void }) {
 /* ---------- Belöningar ---------- */
 
 function RewardsTab() {
+  const [confirmDelete, setConfirmDelete] = useState('')
   const store = useStore()
   const { children, rewards } = store.household
   const [childId, setChildId] = useState(children[0]?.id ?? '')
@@ -1137,7 +1157,12 @@ function RewardsTab() {
                 Kvittera kupong ✔
               </button>
             ) : (
-              <button onClick={() => store.deleteReward(reward.id)} style={{ fontSize: 12, fontWeight: 700, color: '#8B8FA0' }}>Ta bort</button>
+              // Två tryck: första frågar, andra tar bort — en belöning barnet
+              // väntar på ska inte kunna försvinna av ett felpek.
+              <button
+                onClick={() => (confirmDelete === reward.id ? (store.deleteReward(reward.id), setConfirmDelete('')) : setConfirmDelete(reward.id))}
+                style={{ fontSize: 13, fontWeight: 800, minHeight: 36, padding: '4px 12px', borderRadius: 10, border: '1.5px solid #C9C2B2', background: confirmDelete === reward.id ? '#FBE3DC' : '#fff', color: confirmDelete === reward.id ? '#8E2F1B' : '#5A5345' }}
+              >{confirmDelete === reward.id ? 'Tryck igen för att ta bort' : 'Ta bort'}</button>
             )}
           </div>
         )
@@ -1148,7 +1173,7 @@ function RewardsTab() {
         <div style={{ display: 'grid', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {children.map((c) => (
-              <button key={c.id} className="chip" onClick={() => setChildId(c.id)} style={childId === c.id ? { borderColor: c.color, color: c.color } : {}}>
+              <button key={c.id} className="chip" onClick={() => setChildId(c.id)} style={childId === c.id ? { ...activeChip, borderColor: c.color, boxShadow: `0 0 0 2px ${c.color}` } : {}}>
                 {c.name}
               </button>
             ))}
@@ -1166,9 +1191,9 @@ function RewardsTab() {
             ))}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 14, fontWeight: 700 }}>
-            <button className="chip" onClick={() => setTargetType('moments')} style={targetType === 'moments' ? activeChip : {}}>Klarade moment</button>
-            <button className="chip" onClick={() => setTargetType('sessions')} style={targetType === 'sessions' ? activeChip : {}}>Träningsdagar</button>
-            <button className="chip" onClick={() => setTargetType('term-goal')} style={targetType === 'term-goal' ? activeChip : {}}>Terminsmål (läroplan)</button>
+            <button className="chip" onClick={() => setTargetType('moments')} style={targetType === 'moments' ? activeChip : {}}>{targetType === 'moments' ? '✓ ' : ''}Klarade moment</button>
+            <button className="chip" onClick={() => setTargetType('sessions')} style={targetType === 'sessions' ? activeChip : {}}>{targetType === 'sessions' ? '✓ ' : ''}Träningsdagar</button>
+            <button className="chip" onClick={() => setTargetType('term-goal')} style={targetType === 'term-goal' ? activeChip : {}}>{targetType === 'term-goal' ? '✓ ' : ''}Terminsmål (läroplan)</button>
             {targetType !== 'term-goal' && (
               <label>
                 Antal:{' '}
@@ -1190,7 +1215,9 @@ function RewardsTab() {
   )
 }
 
-const activeChip: React.CSSProperties = { borderColor: '#4A56C6', color: '#4A56C6' }
+// Vald knapp: ljus platta med mörk text. Blå text på chipets mörkbruna
+// botten gav kontrast 2,2:1 — det valda alternativet var det svårast lästa.
+const activeChip: React.CSSProperties = { background: '#FBF4E2', borderColor: '#4A56C6', color: '#26307A', textShadow: 'none', boxShadow: '0 0 0 2px #4A56C6' }
 
 const currentTerm = (): 'HT' | 'VT' => (new Date().getMonth() >= 6 ? 'HT' : 'VT')
 const currentHalf = (): 1 | 2 => {
@@ -1252,6 +1279,14 @@ function ChatLogCard() {
 function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
   const store = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
+  const [pendingImport, setPendingImport] = useState<Household | null>(null)
+  const applyImport = (h: Household): void => {
+    const hadSync = Boolean(store.household.sync)
+    store.replaceHousehold(h)
+    setMessage(hadSync
+      ? 'Kopian är inläst. Familjesynken är avstängd på den här enheten, så att kopian inte skrivs över. Obs: slår du på synken igen hämtas molnets version, och har ett barn nyare träning där ersätter den kopian för det barnet.'
+      : 'Kopian är inläst! ✔')
+  }
   const [message, setMessage] = useState('')
   const days = daysSinceBackup(store.household, nowISO())
 
@@ -1264,7 +1299,7 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
           det är skyddet om plattan rensas eller byts, och sättet att flytta ett barn till en ny enhet.
         </p>
         <p style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, color: days === null || days > 14 ? '#B4552E' : '#8B8FA0' }}>
-          {days === null ? 'Ingen säkerhetskopia gjord ännu.' : `Senaste kopian: för ${days} ${days === 1 ? 'dag' : 'dagar'} sedan.`}
+          {days === null ? 'Ingen säkerhetskopia gjord ännu.' : days === 0 ? 'Senaste kopian: i dag.' : `Senaste kopian: för ${days} ${days === 1 ? 'dag' : 'dagar'} sedan.`}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button className="btn btn-primary" onClick={() => { exportHousehold(store.household); store.noteBackup() }}>
@@ -1277,18 +1312,33 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
               const file = e.target.files?.[0]
               if (!file) return
               void importHousehold(file)
-                .then((h) => {
-                  const hadSync = Boolean(store.household.sync)
-                  store.replaceHousehold(h)
-                  setMessage(hadSync
-                    ? 'Kopian är inläst. Familjesynken är avstängd på den här enheten, så att kopian inte skrivs över — slå på den igen under Familjesynk när du vill.'
-                    : 'Kopian är inläst! ✔')
-                })
+                // Finns det redan barn här ersätts de — visa först vad kopian
+                // innehåller och låt föräldern bekräfta. En tom enhet har
+                // inget att förlora och läser in direkt.
+                .then((h) => (store.household.children.length > 0 ? setPendingImport(h) : applyImport(h)))
                 .catch((err: Error) => setMessage(err.message))
               e.target.value = ''
             }}
           />
         </div>
+        {pendingImport && (
+          <div data-testid="import-bekrafta" style={{ marginTop: 12, padding: 12, borderRadius: 12, background: '#FBF4E2', border: '2px solid #E2B33C', color: '#35302E' }}>
+            <p style={{ margin: '0 0 6px', fontWeight: 800, fontSize: 14 }}>Läsa in kopian och ersätta det som finns här?</p>
+            <p style={{ margin: '0 0 4px', fontSize: 13.5, lineHeight: 1.5 }}>
+              <strong>Kopian{pendingImport.lastBackupAt ? ` (gjord ${pendingImport.lastBackupAt.slice(0, 10)})` : ''}:</strong>{' '}
+              {pendingImport.children.length === 0 ? 'inga barn.' : pendingImport.children.map((c) => `${c.name} — ${c.answers.length} svar`).join(', ') + '.'}
+            </p>
+            <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.5 }}>
+              <strong>På den här enheten nu:</strong>{' '}
+              {store.household.children.map((c) => `${c.name} — ${c.answers.length} svar`).join(', ')}.
+              Det ersätts och går inte att få tillbaka — gör gärna en egen export först.
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button className="btn btn-quiet" onClick={() => setPendingImport(null)}>Avbryt</button>
+              <button className="btn btn-primary" onClick={() => { applyImport(pendingImport); setPendingImport(null) }}>Läs in och ersätt</button>
+            </div>
+          </div>
+        )}
         {message && <p style={{ margin: '10px 0 0', fontWeight: 700, fontSize: 13.5 }}>{message}</p>}
       </div>
 
@@ -1450,8 +1500,9 @@ function SyncCard() {
       <h4 style={h4}>☁️ Familjesynk (mellan enheter)</h4>
       <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
         Låter barnen fortsätta på en annan enhet. Kräver en egen liten synktjänst hos Cloudflare
-        (engångsuppsättning ~5 min — se guiden <b>docs/SYNC.md</b> i projektet). Nyaste versionen av
-        varje barn vinner; PIN och AI-nyckel synkas aldrig. Familjekoden sparas bara på den här enheten.
+        (en engångsuppsättning som kräver lite teknikvana — den som satte upp appen åt familjen har en
+        steg-för-steg-guide). Utan synk fungerar appen precis som vanligt på varje enhet. Senaste träningen
+        för varje barn vinner; PIN och AI-nyckel synkas aldrig. Familjekoden sparas bara på den här enheten.
       </p>
       <input
         style={inputStyle} type="url" placeholder="Synktjänstens adress (https://…workers.dev)"
@@ -1461,10 +1512,17 @@ function SyncCard() {
         style={inputStyle} type="password" placeholder="Familjekod"
         value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off"
       />
+      {secret.trim().length > 0 && secret.trim().length < 12 && (
+        <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#B4552E' }}>
+          Familjekoden är kort. Den är det enda som skyddar barnens data i molnet — välj gärna minst 12 tecken
+          (ändras i Cloudflare-panelen, SYNC_SECRET, och sedan här på varje platta).
+        </p>
+      )}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button
           className="btn btn-primary"
-          disabled={!endpoint.trim() || !secret.trim()}
+          // https krävs: över http skickas familjekoden i klartext.
+          disabled={!/^https:\/\//i.test(endpoint.trim()) || !secret.trim()}
           onClick={() => store.setSyncConfig({ endpoint: endpoint.trim(), secret: secret.trim() })}
         >Spara</button>
         <button
@@ -1495,7 +1553,9 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
           (aldrig AI), svårigheten anpassas efter varje barn, och repetition schemaläggs med växande intervall.
           All data bor lokalt på enheten. Undantag: när AI-chatten Pi är PÅ skickas barnets förnamn, ålder,
           uppgiftstexten, det barnet skriver och eventuella kladdbilder till den valda AI-leverantören — inget annat,
-          och aldrig framsteg, tider eller belöningar. Och om familjesynk är PÅ speglas speldatat till din
+          och aldrig framsteg, tider eller belöningar. Finns en Gemini-nyckel inlagd används dessutom Googles röst
+          för uppläsningen, för alla barn (kan stängas av under Uppläsningsröst): då skickas texten i varje uppgift som visas dit (rösten förbereds innan
+          barnet trycker på Lyssna), och i textuppgifter kan barnens förnamn stå med. Och om familjesynk är PÅ speglas speldatat till din
           egen synktjänst hos Cloudflare (din lagring, din kod — se Säkerhet ovan).
         </p>
         <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>
