@@ -100,7 +100,7 @@ export function TimeUp() {
               +20 min
             </button>
           </div>
-          <div style={{ color: 'var(--muted)', fontWeight: 700, fontSize: 11.5, marginTop: 8 }}>
+          <div style={{ color: '#35302E', fontWeight: 700, fontSize: 13, marginTop: 8 }}>
             Gäller bara idag — imorgon räknas den vanliga tiden igen.
           </div>
         </div>

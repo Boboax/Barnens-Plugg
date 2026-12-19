@@ -93,9 +93,10 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
     .map(([area, v]) => ({ area, answers: v.answers, accuracy: v.answers ? v.correct / v.answers : 0 }))
     .sort((a, b) => b.answers - a.answers)
 
-  // Noder klarade i veckan: moment med kunskapskoll ('koll'; äldre sparade
-  // svar använde 'boss' även för kollen) som nu är behärskade.
-  const bossMoments = new Set(week.filter((a) => a.context === 'koll' || a.context === 'boss').map((a) => a.momentId))
+  // Noder klarade i veckan: moment med kunskapskoll som nu är behärskade.
+  // Bosstrider räknas INTE: en världsboss frågar om redan klara moment, så
+  // en FÖRLORAD strid visades som "4 bossar" (granskning dec 2026).
+  const bossMoments = new Set(week.filter((a) => a.context === 'koll').map((a) => a.momentId))
   const bossesWon = [...bossMoments].filter((id) => {
     const s = profile.skills[id]
     return s?.mastery === 'mastered' || s?.mastery === 'star'

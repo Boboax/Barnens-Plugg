@@ -337,7 +337,7 @@ function ChildReport({ child }: { child: ChildProfile }) {
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13.5, fontWeight: 700, marginBottom: 8 }}>
             <span>✏️ {report.answers} uppgifter</span>
             <span>✅ {Math.round(report.accuracy * 100)} % rätt</span>
-            <span>⚔️ {report.bossesWon} bossar</span>
+            <span>✓ {report.bossesWon} klarade moment</span>
             <span>💎 {report.starsWon} stjärnnivåer</span>
             {report.answers > 0 && <span>😴 slarvfel: {Math.round(report.slarvRatio * 100)} % av felen</span>}
           </div>
@@ -728,7 +728,7 @@ function BlixtTargets() {
             onChange={(e) => store.setBlixtTarget(test.kind, Number(e.target.value))}
             style={{ fontSize: 14, fontWeight: 700, padding: '4px 10px', borderRadius: 8, border: '1.5px solid #EDEAE2' }}
           >
-            {[10, 12, 15, 18, 20, 22, 25, 28, 30, 35, 40].map((n) => <option key={n} value={n}>{n} rätt</option>)}
+            {[10, 12, 15, 16, 18, 20, 22, 25, 28, 30, 35, 40].map((n) => <option key={n} value={n}>{n} rätt</option>)}
           </select>
         </div>
       ))}
