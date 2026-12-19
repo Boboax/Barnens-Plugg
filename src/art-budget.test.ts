@@ -22,10 +22,12 @@ import { CAMP_ART_PRECACHED, campArtManifest } from './camp-art-build'
    Historik: ett gemensamt tak på 12 MB, höjt till 20 (okt 2026) inför
    vännernas tillväxtbilder. När lägret lyftes ur installationen delades
    taket: installationen var då 6 MB och lägret 13. Höj inget av dem utan
-   att först banta (webp, färre bildrutor). */
+   att först banta (webp, färre bildrutor).
+   Dec 2026: lägrets tak höjt från 16 till 24 MB på förälderns begäran, inför
+   nya leksaker, mantlar, drakens godis och kvällsväder (Tillägg 9). */
 
 const INSTALL_LIMIT_MB = 10
-const CAMP_LIMIT_MB = 16
+const CAMP_LIMIT_MB = 24
 
 function folderBytes(dir: string): number {
   return readdirSync(dir).reduce((sum, name) => {

@@ -1,3 +1,4 @@
+import { speak, ttsAvailable } from '../../../tts'
 import { petStage } from '../../../engine/pet-home'
 import { useEffect, useRef } from 'react'
 import type { ChildProfile } from '../../../domain/types'
@@ -85,6 +86,10 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
               <div>
                 <h3 className="display" ref={chosenRef}>{chosen.name}</h3>
                 <p>{chosen.description}</p>
+                {/* Yngsta barnet läser inte själv — boden ska gå att lyssna på. */}
+                {ttsAvailable() && (
+                  <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(`${chosen.name}. ${chosen.description} Den kostar ${chosen.price} mynt. Du har ${coins} mynt.`)}>🔊 Lyssna</button>
+                )}
                 <p>{chosen.kind === 'tent'
                   ? 'Tältet ställs upp vid elden, och vännerna kan bo där.'
                   : chosen.kind === 'treat'

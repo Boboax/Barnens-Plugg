@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChildProfile, Household } from '../domain/types'
-import { CAMP_CATALOG, OUTFITS, isCampUnlockMet, ownedTreats } from '../domain/camp'
+import { CAMP_CATALOG, CAMP_POINTS, OUTFITS, isCampUnlockMet, ownedTreats } from '../domain/camp'
 import { HOME_VISIT_SECONDS, emptyPetProgress, type CampPet } from '../domain/pet-home'
 import { changeCamp } from './camp'
 import { migrate } from '../storage/db'
@@ -262,5 +262,23 @@ describe('Omsorgen sparas sparsamt', () => {
     expect(later).not.toBe(fed)
     // Annan omsorg räknas för sig.
     expect(changeCamp(fed, { type: 'care', petId: 'first-pet', activity: 'play' }, at)).not.toBe(fed)
+  })
+})
+
+describe('Kvällslägret: längsta tittut och ljusplatser (dec 2026)', () => {
+  it('sparar bara ett NYTT rekord — annars samma objekt (ingen onödig sparning)', () => {
+    const c = kid()
+    const first = changeCamp(c, { type: 'peek-best', petId: frog.id, round: 3 }, at)
+    expect(first.petProgress.pets[0].peekBest).toBe(3)
+    expect(changeCamp(first, { type: 'peek-best', petId: frog.id, round: 3 }, at)).toBe(first)
+    expect(changeCamp(first, { type: 'peek-best', petId: frog.id, round: 2 }, at)).toBe(first)
+    expect(changeCamp(first, { type: 'peek-best', petId: 'finns-inte', round: 9 }, at)).toBe(first)
+    // Rekordet rör aldrig mynt eller skolarbete.
+    expect(first.petProgress.coins).toBe(c.petProgress.coins)
+    expect(first.skills).toBe(c.skills)
+  })
+  it('det finns en ljusplats för varje ljus som går att äga', () => {
+    const lights = CAMP_CATALOG.filter((i) => i.kind === 'light').reduce((n, i) => n + (typeof i.maxOwned === 'number' ? i.maxOwned : 0), 0)
+    expect(CAMP_POINTS.filter((p) => p.kind === 'light').length).toBeGreaterThanOrEqual(lights)
   })
 })

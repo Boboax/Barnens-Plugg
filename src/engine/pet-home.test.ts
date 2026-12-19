@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { AnswerRecord, ChildProfile } from '../domain/types'
 import { DAILY_PET_COINS, HOME_PEEK_SECONDS, HOME_VISIT_SECONDS, emptyPetProgress } from '../domain/pet-home'
 import {
-  adoptPet, completePetPractice, friendsEarned, homeSecondsLeft, markPetGrowthSeen, nextFriendSpecies, petDay,
+  adoptPet, completePetPractice, momentsToNextStage, friendsEarned, homeSecondsLeft, markPetGrowthSeen, nextFriendSpecies, petDay,
   dismissFreshStart, displayStage, petGrewUnseen, petStage, releasePet, setShownStage, restartPetGrowth, settleMilestoneBase, spendHomeTime, campAccess, peekSecondsLeft, spendPeekTime,
 } from './pet-home'
 import type { SkillState } from '../domain/types'
@@ -256,6 +256,11 @@ describe('Etapp 2: vännerna växer med barnets lärande', () => {
     const fox = passAndAdopt({ ...base, conqueredYears: ['F'] }, 'Saffran').petProgress.pets[1]
     expect(fox.masteredAtFound).toBe(5)
     const at = (n: number): ChildProfile => ({ ...base, skills: mastered(5 + n), petProgress: { ...base.petProgress, pets: [fox] } })
+    // Minnesbokens rad: så många moment till innan vännen växer.
+    expect(momentsToNextStage(at(0), fox)).toBe(5)
+    expect(momentsToNextStage(at(3), fox)).toBe(2)
+    expect(momentsToNextStage(at(5), fox)).toBe(7)
+    expect(momentsToNextStage(at(25), fox)).toBeNull()
     expect([0, 4, 5, 11, 12, 24, 25, 60].map((n) => petStage(at(n), fox))).toEqual([1, 1, 2, 2, 3, 3, 4, 4])
   })
 

@@ -272,6 +272,7 @@ function Camp({ child }: { child: ChildProfile }) {
               onGreet={greet}
               onOpenFriends={() => open('friends')}
               onOpenWardrobe={() => open('wardrobe')}
+              onOpenTrophies={() => open('trophies')}
               onStartPlacing={startPlacing}
               onPlace={place}
               onMessage={setMessage}

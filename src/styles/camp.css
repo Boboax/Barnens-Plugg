@@ -796,3 +796,13 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
   .camp-scene { max-width: min(1200px, calc((100dvh - 285px) * 1.5)); }
 }
 @media (prefers-reduced-motion: reduce) { .camp-pet { transition: none; } }
+
+/* Dagens gömställe vid elden (CampView: dailyHide). */
+.camp-hide {
+  position: absolute; z-index: 5; width: 12%; aspect-ratio: 1; padding: 0; border: 0; background: none;
+  transform: translate(-50%, -100%); cursor: pointer; animation: camp-hide-wiggle 3.2s ease-in-out infinite;
+}
+.camp-hide img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
+@keyframes camp-hide-wiggle { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -4deg; } 92% { rotate: 4deg; } }
+.camp-still .camp-hide { animation: none; }
+@media (prefers-reduced-motion: reduce) { .camp-hide { animation: none; } }
