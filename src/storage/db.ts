@@ -29,6 +29,33 @@ function openDb(): Promise<IDBDatabase> {
   })
 }
 
+/**
+ * Nödutgång: den sparade posten precis som den ligger, utan migrering och
+ * utan enhetens hemligheter. Används bara av räddningsskärmen när appen
+ * inte kunde läsa sin egen data — så att föräldern ändå får ut en fil.
+ */
+export async function loadRawForRescue(): Promise<string> {
+  let raw: unknown
+  try {
+    const db = await openDb()
+    raw = await new Promise<unknown>((resolve, reject) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(KEY)
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    db.close()
+  } catch { /* prova reserven */ }
+  if (!raw) {
+    try { raw = JSON.parse(localStorage.getItem(LS_KEY) ?? 'null') } catch { raw = null }
+  }
+  if (raw && typeof raw === 'object') {
+    const { parentPinHash: _a, pinRecovery: _b, chat: _c, sync: _d, ...rest } = raw as Record<string, unknown>
+    void _a; void _b; void _c; void _d
+    raw = rest
+  }
+  return JSON.stringify(raw ?? null)
+}
+
 export async function loadHousehold(): Promise<Household | null> {
   let idb: Household | undefined
   try {
@@ -117,7 +144,13 @@ function withPetProgress(c: ChildProfile): ChildProfile {
 
 /** Migrering mellan schemaversioner (kedjan längst ner) + idempotenta
     reparationer som körs vid varje inläsning/import. */
-export function migrate(data: Household): Household {
+export function migrate(input: Household): Household {
+  // Gravstenslistorna läses med includes/spread — fel typ kraschade starten.
+  const data: Household = {
+    ...input,
+    removedChildIds: Array.isArray(input.removedChildIds) ? input.removedChildIds : undefined,
+    removedRewardIds: Array.isArray(input.removedRewardIds) ? input.removedRewardIds : undefined,
+  }
   // Normalisera saknade toppnivå-arrayer FÖRST — äldre eller handredigerade
   // kopior kan sakna rewards/chatLog, och UI:t gör h.rewards.map(...) /
   // h.chatLog direkt (skulle annars krascha på undefined vid import).
@@ -159,6 +192,10 @@ export function migrate(data: Household): Household {
           ? { blixt: Object.fromEntries(Object.entries(c.blixt).filter(([, v]) => v && typeof v === 'object')) }
           : {}),
         usageSeconds: c.usageSeconds && typeof c.usageSeconds === 'object' ? c.usageSeconds : {},
+        // Listor som motorn sprider ut ([...c.conqueredYears]) måste vara listor.
+        ...(c.conqueredYears !== undefined && !Array.isArray(c.conqueredYears) ? { conqueredYears: [] } : {}),
+        ...(c.conqueredWorlds !== undefined && !Array.isArray(c.conqueredWorlds) ? { conqueredWorlds: [] } : {}),
+        ...(c.seenWorlds !== undefined && !Array.isArray(c.seenWorlds) ? { seenWorlds: undefined } : {}),
         diagnosis: c.diagnosis && typeof c.diagnosis === 'object' && Array.isArray(c.diagnosis.probes)
           ? c.diagnosis
           : { passesDone: 1, passesTotal: 1, done: true, probes: [] },

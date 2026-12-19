@@ -218,7 +218,7 @@ const matningLangd = g('matning-langd', (level, seed, rng) => {
       prompt: `Ett rep är ${meters} m och ${extraCm} cm. Hur många centimeter är det?`,
       value: meters * 100 + extraCm,
       unit: 'cm',
-      explanation: `1 m = 100 cm: ${meters} m = ${meters * 100} cm, plus ${extraCm} cm = ${meters * 100 + extraCm} cm.`,
+      explanation: `En meter är 100 cm, så ${meters} m = ${meters * 100} cm. Plus ${extraCm} cm blir ${meters * 100 + extraCm} cm.`,
       misconceptions: { [meters * 10 + extraCm]: 'enhet-fel', [meters + extraCm]: 'enhet-fel' },
     })
   }
@@ -273,7 +273,7 @@ const matningLangd = g('matning-langd', (level, seed, rng) => {
       prompt: `Hur många centimeter är ${meter} m och ${tio} cm?`,
       value: meter * 100 + tio,
       unit: 'cm',
-      explanation: `1 m = 100 cm: ${meter} m = ${meter * 100} cm, plus ${tio} cm = ${meter * 100 + tio} cm.`,
+      explanation: `En meter är 100 cm, så ${meter} m = ${meter * 100} cm. Plus ${tio} cm blir ${meter * 100 + tio} cm.`,
       misconceptions: { [meter * 10 + tio]: 'enhet-fel', [meter + tio]: 'enhet-fel' },
     })
   }

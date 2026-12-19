@@ -554,8 +554,10 @@ const grafer = g('grafer', (level, seed, rng) => {
     const visual = { kind: 'koordinat' as const, min: 0, max: GRID, points: [], lines: [lineA, lineB], xLabel: unit, yLabel: 'kr' }
     if (rng.chance(0.5)) {
       // Billigast vid q kg (q ≠ brytpunkten så det finns en tydlig vinnare).
-      let q = rng.int(1, 4)
-      if (q === xStar) q = xStar + 1
+      // Bara mängder där BÅDA priserna går att läsa av: linjerna är ritade
+      // till 3 och rutnätet slutar vid 10 kr (förr kunde q vara 4, utanför).
+      const lasbara = [1, 2, 3].filter((n) => n !== xStar && kA * n <= GRID && feeB + kB * n <= GRID)
+      const q = lasbara.length > 0 ? rng.pick(lasbara) : 1
       const costA = kA * q, costB = feeB + kB * q
       const cheaper = costA < costB ? 'Affär A' : 'Affär B'
       return choiceTask({

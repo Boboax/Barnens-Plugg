@@ -187,7 +187,8 @@ const decimalRakna = g('decimal-rakna', (level, seed, rng) => {
   return numericTask({
     generatorId: id, level, seed,
     prompt: money
-      ? `En glass kostar ${sv(a)} kr och en klubba ${sv(b)} kr. ${isAdd ? 'Vad kostar de tillsammans?' : 'Hur mycket dyrare är glassen?'}`
+      // Priser skrivs med två decimaler (2,30 kr — inte 2,3 kr).
+      ? `En glass kostar ${Number.isInteger(a) ? sv(a) : a.toFixed(2).replace('.', ',')} kr och en klubba ${Number.isInteger(b) ? sv(b) : b.toFixed(2).replace('.', ',')} kr. ${isAdd ? 'Vad kostar de tillsammans?' : 'Hur mycket dyrare är glassen?'}`
       : `${sv(a)} ${isAdd ? '+' : '−'} ${sv(b)} = ?`,
     spokenPrompt: `Vad är ${sv(a)} ${isAdd ? 'plus' : 'minus'} ${sv(b)}?`,
     value,

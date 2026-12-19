@@ -1503,7 +1503,8 @@ function SyncCard() {
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button
           className="btn btn-primary"
-          disabled={!endpoint.trim() || !secret.trim()}
+          // https krävs: över http skickas familjekoden i klartext.
+          disabled={!/^https:\/\//i.test(endpoint.trim()) || !secret.trim()}
           onClick={() => store.setSyncConfig({ endpoint: endpoint.trim(), secret: secret.trim() })}
         >Spara</button>
         <button

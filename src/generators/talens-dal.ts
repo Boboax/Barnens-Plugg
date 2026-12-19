@@ -376,7 +376,8 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
     if (down === 0) {
       // Jämnt tiotal: tiokamraterna ÄR strategin ("10 − 4 = 6" rakt av
       // upprepade bara uppgiften).
-      return `${first}Tänk tiokamrater: ${bOnes} + ${10 - bOnes} = 10. Därför är ${x} − ${bOnes} = ${value}.`
+      // Hela vägen: ett tiotal växlas, och resten av tiotalen står kvar.
+      return `${first}Tänk tiokamrater: ${bOnes} + ${10 - bOnes} = 10, så 10 − ${bOnes} = ${10 - bOnes}. ${x > 10 ? `Ta ${bOnes} från ett av tiotalen: kvar blir ${x - 10} och ${10 - bOnes}, alltså ${x} − ${bOnes} = ${value}.` : `Därför är ${x} − ${bOnes} = ${value}.`}`
     }
     return `Entalen räcker inte — gå via tian. ${first}Sedan ner till tian: ${x} − ${down} = ${x - down}, sedan ${bOnes - down} till: ${x - down} − ${bOnes - down} = ${value}.`
   }

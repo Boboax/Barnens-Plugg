@@ -51,6 +51,8 @@ interface StoreValue {
   screen: Screen
   activeChild: ChildProfile | undefined
   parentUnlocked: boolean
+  /** Sparad data gick inte att läsa — räddningsskärmen visas. */
+  loadError: boolean
 
   // Navigering
   go(screen: Screen): void
@@ -212,6 +214,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sessionMomentId, setSessionMomentId] = useState<string>()
   const [sessionFocused, setSessionFocused] = useState(false)
   const [syncStatus, setSyncStatus] = useState<string>()
+  // Sparad data gick inte att läsa: appen stannar på räddningsskärmen och
+  // SPARAR INGENTING (loaded förblir false) — annars skrevs ett tomt hushåll
+  // över barnens framsteg.
+  const [loadError, setLoadError] = useState(false)
   const syncPushTimer = useRef<number>()
   const syncBusy = useRef(false)
   const syncVerifyTimer = useRef<number>()
@@ -246,7 +252,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setHousehold(h)
       setLoaded(true)
       void requestPersistentStorage()
-    })
+    }).catch(() => setLoadError(true))
   }, [])
 
   // Chattleverantören följer hushållets konfiguration (nyckeln bor lokalt).
@@ -375,7 +381,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const state = loadPinThrottle()
     if (pinLockedMs(state, Date.now()) > 0) return false
     const ok = await verifyPin(pin, household.parentPinHash)
-    savePinThrottle(ok ? { wrong: 0 } : pinRegisterWrong(state, Date.now()))
+    // Läs läget IGEN efter väntan: många försök i samma ögonblick räknades
+    // annars alla från samma gamla läge — som ett enda fel.
+    const now = loadPinThrottle()
+    if (pinLockedMs(now, Date.now()) > 0) return false
+    savePinThrottle(ok ? { wrong: 0 } : pinRegisterWrong(now, Date.now()))
     return ok
   }
 
@@ -397,7 +407,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const firstFriendShown = useRef(new Set<string>())
 
   const value: StoreValue = useMemo(() => ({
-    household, loaded, screen, activeChild, parentUnlocked,
+    household, loaded, loadError, screen, activeChild, parentUnlocked,
     hasPin: Boolean(household.parentPinHash),
 
     go: (next) => {
@@ -966,7 +976,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     syncStatus,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [household, loaded, screen, activeChild, parentUnlocked, activeChildId, battleMomentId, battleWorldId, battleYear, blixtKind, sessionMomentId, sessionFocused, syncStatus])
+  }), [household, loaded, loadError, screen, activeChild, parentUnlocked, activeChildId, battleMomentId, battleWorldId, battleYear, blixtKind, sessionMomentId, sessionFocused, syncStatus])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

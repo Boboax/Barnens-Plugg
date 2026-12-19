@@ -312,7 +312,7 @@ export const MOMENTS: Moment[] = [
     id: 'klockan-minuter', world: 'formernas-berg', area: 'geometri', term: t('3', 'HT', 2), gen: true,
     prereq: ['klockan-kvart'],
     title: 'Klockan: minuter',
-    description: 'Hela klockan, digital och analog, tidsskillnader.',
+    description: 'Hela klockan med minuter: fem över, tjugo i, fem i halv.',
   }),
   def({
     id: 'symmetri', world: 'formernas-berg', area: 'geometri', term: t('3', 'VT', 1), gen: true,
@@ -368,7 +368,7 @@ export const MOMENTS: Moment[] = [
     id: 'medelvarde', world: 'diagramoarna', area: 'sannolikhet', term: t('5', 'VT', 1), gen: true,
     prereq: ['kort-division'],
     title: 'Medelvärde',
-    description: 'Lägga ihop och dela lika — typvärde och median också.',
+    description: 'Lägga ihop och dela lika — och medianen, talet i mitten.',
   }),
   def({
     id: 'sannolikhet-intro', world: 'diagramoarna', area: 'sannolikhet', term: t('6', 'HT', 2), gen: true,
