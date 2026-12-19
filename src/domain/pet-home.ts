@@ -58,6 +58,9 @@ export interface CampPet {
   foundInWorldId: string
   /** Sovplats (CAMP_POINTS av typen 'bed'). */
   bedPoint?: string
+  /** Längsta tittut (högsta runda barnet nått med vännen). Eget rekord i
+      en lek — aldrig matte, aldrig jämförelse. Optionellt. */
+  peekBest?: number
   /** Omsorg är minnen, inte behov: djuren svälter aldrig och inget går
       förlorat om barnet är borta en vecka. Fälten styr bara repliker. */
   care?: { resting?: boolean; lastFedAt?: string; lastPettedAt?: string; lastPlayedAt?: string }

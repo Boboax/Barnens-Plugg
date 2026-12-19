@@ -141,18 +141,25 @@ export interface CampPoint {
   width: number
 }
 
+// Platserna är utlagda så att INGA två saker täcker varandra när allt är
+// framställt, och så att hjälten (55–66 %, ner till 72 %) och elden går fria
+// (dec 2026: mattan låg över en sovplats, lekstocken under hjältens fötter).
+// `camp.test.ts` vaktar att rutorna inte överlappar.
 export const CAMP_POINTS: readonly CampPoint[] = [
-  { id: 'bed-1', name: 'Sovplats vid tältet', kind: 'bed', x: 24, y: 67, width: 19 },
-  { id: 'bed-2', name: 'Sovplats vid stigen', kind: 'bed', x: 45, y: 78, width: 19 },
-  { id: 'bed-3', name: 'Sovplats vid stenen', kind: 'bed', x: 77, y: 77, width: 18 },
-  { id: 'bed-4', name: 'Sovplats vid ormbunken', kind: 'bed', x: 15, y: 85, width: 17 },
-  { id: 'rug-1', name: 'Samlingsplatsen', kind: 'rug', x: 47, y: 86, width: 31 },
+  { id: 'bed-1', name: 'Sovplats vid tältet', kind: 'bed', x: 22, y: 66, width: 17 },
+  { id: 'bed-2', name: 'Sovplats vid stenarna', kind: 'bed', x: 77, y: 94, width: 15 },
+  { id: 'bed-3', name: 'Sovplats vid stenen', kind: 'bed', x: 76, y: 73, width: 15 },
+  { id: 'bed-4', name: 'Sovplats vid ormbunken', kind: 'bed', x: 13, y: 86, width: 15 },
+  { id: 'rug-1', name: 'Samlingsplatsen', kind: 'rug', x: 42, y: 83, width: 24 },
   { id: 'light-1', name: 'Ljuset vid tältet', kind: 'light', x: 12, y: 58, width: 13 },
   { id: 'light-2', name: 'Ljuset vid skogsbrynet', kind: 'light', x: 86, y: 58, width: 19 },
-  { id: 'toy-1', name: 'Lekplats vid stigen', kind: 'toy', x: 61, y: 80, width: 16 },
-  { id: 'toy-2', name: 'Lekplats vid tältet', kind: 'toy', x: 32, y: 84, width: 13 },
-  { id: 'storage-1', name: 'Skattplatsen', kind: 'storage', x: 88, y: 80, width: 18 },
-  { id: 'storage-2', name: 'Bokplatsen', kind: 'storage', x: 36, y: 55, width: 12 },
+  // Tre ljus går att äga (två lyktor + stjärnlyktorna) — då behövs tre
+  // platser, annars gick det sista köpet aldrig att ställa fram (dec 2026).
+  { id: 'light-3', name: 'Ljuset vid sjön', kind: 'light', x: 57, y: 42, width: 12 },
+  { id: 'toy-1', name: 'Lekplats vid stigen', kind: 'toy', x: 64, y: 86, width: 11 },
+  { id: 'toy-2', name: 'Lekplats vid tältet', kind: 'toy', x: 26, y: 93, width: 11 },
+  { id: 'storage-1', name: 'Skattplatsen', kind: 'storage', x: 91, y: 80, width: 14 },
+  { id: 'storage-2', name: 'Bokplatsen', kind: 'storage', x: 35, y: 55, width: 10 },
 ]
 
 export const catalogItem = (id: string): CampCatalogItem | undefined =>

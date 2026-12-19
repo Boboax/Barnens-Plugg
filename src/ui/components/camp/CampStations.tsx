@@ -1,3 +1,4 @@
+import { speak, ttsAvailable } from '../../../tts'
 import { useState } from 'react'
 import type { ChildProfile } from '../../../domain/types'
 import type { PetCareActivity } from '../../../domain/pet-home'
@@ -11,7 +12,7 @@ import type { CampAction } from '../../../engine/camp'
 import { CampHero } from './CampHero'
 import { PetHouse } from './PetHouse'
 import { petStageImage } from './campArt'
-import { displayStage, petStage } from '../../../engine/pet-home'
+import { displayStage, momentsToNextStage, petStage } from '../../../engine/pet-home'
 
 /* Lägrets stationer: vännerna (omsorg, i lyan eller tältet), garderoben
    (mantlar), Bokhörnan (minnen av var vännerna och gåvorna hittades) och
@@ -59,6 +60,8 @@ export function CampStations({ station, child, canInteract, onChange, onMessage,
         timeMachine={ownsTimeMachine(child)}
         onTimeTravel={(petId, stage) => onChange({ type: 'time', petId, stage })}
         onCare={(petId, activity: PetCareActivity) => onChange({ type: 'care', petId, activity })}
+        onPeekBest={(petId, round) => onChange({ type: 'peek-best', petId, round })}
+        growthLeftOf={(pet) => momentsToNextStage(child, pet)}
         onRename={(petId, name) => onChange({ type: 'rename', petId, name })}
         onBed={(petId, point) => onChange({ type: 'bed', petId, point })}
         onPacking={onPacking}
@@ -130,6 +133,9 @@ function Wardrobe({ child, canInteract, onChange, onMessage }: {
           ))}
         </div>
         <h3 className="display">{active.name}</h3>
+        {ttsAvailable() && (
+          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(ownsOutfit(child, active) ? `${active.name}. Den finns i din garderob.` : `${active.name}. Den kostar ${active.price} mynt. Du har ${coins} mynt.`)}>🔊 Lyssna</button>
+        )}
         <button
           className="btn btn-primary"
           disabled={!canInteract || wearing || (!owned && coins < active.price)}
@@ -142,6 +148,7 @@ function Wardrobe({ child, canInteract, onChange, onMessage }: {
           {wearing ? 'Den har du på dig' : owned ? 'Ta på manteln'
             : coins < active.price ? `Kostar ${active.price} mynt` : `Köp och ta på · ${active.price} mynt`}
         </button>
+        {!canInteract && <p style={{ fontWeight: 800 }}>Du kan byta och köpa mantel när dagens matte är klar. Nu kan du titta!</p>}
         {trying && <button className="chip" onClick={() => setTrying(undefined)}>Tillbaka till min mantel</button>}
       </div>
     </section>

@@ -172,6 +172,10 @@ function Foljd({ items }: { items: string[] }) {
 
 function Grupper({ count, per, emoji }: { count: number; per: number; emoji: string }) {
   const items = Array.from({ length: per })
+  // Få föremål = stora föremål: yngsta barnet pekar och räknar på skärmen,
+  // och 24 px var för smått för ett sexårsfinger (granskning dec 2026).
+  const total = count * per
+  const size = total <= 10 ? 44 : total <= 20 ? 34 : 24
   return (
     <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
       {Array.from({ length: count }).map((_, g) => (
@@ -181,8 +185,8 @@ function Grupper({ count, per, emoji }: { count: number; per: number; emoji: str
         }}>
           {items.map((_, i) => (
             isObjektIcon(emoji)
-              ? <ObjektIcon key={i} name={emoji} size={24} />
-              : <span key={i} style={{ fontSize: 20 }}>{emoji}</span>
+              ? <ObjektIcon key={i} name={emoji} size={size} />
+              : <span key={i} style={{ fontSize: size - 4 }}>{emoji}</span>
           ))}
         </div>
       ))}

@@ -143,6 +143,8 @@
 
 .camp-pet {
   position: absolute; z-index: 4; width: 13%; max-width: 155px; transform: translate(-50%, -80%);
+  /* Vännerna GÅR till lekstocken och mattan (CampView: playWith). */
+  transition: left .9s cubic-bezier(.4, .1, .4, 1), top .9s cubic-bezier(.4, .1, .4, 1);
   padding: 0; border: none; background: none; cursor: pointer;
 }
 .camp-pet:disabled { opacity: 1; }
@@ -786,3 +788,21 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 }
 .den-pet__body--away { opacity: 0; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { .den-hourglass { display: none; } .den-pet__body--away { opacity: 1; } }
+
+/* Liggande iPad (dec 2026): lägerbilden var bredare än höjden tillät, så
+   nederkanten — vänner, namnskyltar och hälsningsraden — hamnade under
+   skärmkanten. Bilden krymper nu så att allt syns utan rullning. */
+@media (orientation: landscape) {
+  .camp-scene { max-width: min(1200px, calc((100dvh - 285px) * 1.5)); }
+}
+@media (prefers-reduced-motion: reduce) { .camp-pet { transition: none; } }
+
+/* Dagens gömställe vid elden (CampView: dailyHide). */
+.camp-hide {
+  position: absolute; z-index: 5; width: 12%; aspect-ratio: 1; padding: 0; border: 0; background: none;
+  transform: translate(-50%, -100%); cursor: pointer; animation: camp-hide-wiggle 3.2s ease-in-out infinite;
+}
+.camp-hide img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
+@keyframes camp-hide-wiggle { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -4deg; } 92% { rotate: 4deg; } }
+.camp-still .camp-hide { animation: none; }
+@media (prefers-reduced-motion: reduce) { .camp-hide { animation: none; } }

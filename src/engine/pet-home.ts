@@ -148,6 +148,16 @@ export function petStage(child: ChildProfile, pet: CampPet): PetStage {
   return Math.max(fromGrowth, pet.seenStage ?? 1) as PetStage
 }
 
+/** Så många behärskade moment till behövs innan vännen växer nästa steg —
+    null när vännen är fullvuxen eller inte följer tillväxtreglerna. Visas i
+    minnesboken, så barnet ser att det är LÄRANDET som får vännen att växa. */
+export function momentsToNextStage(child: ChildProfile, pet: CampPet): number | null {
+  if (pet.growthV !== GROWTH_VERSION || pet.masteredAtFound === undefined) return null
+  const growth = masteredCount(child) - pet.masteredAtFound
+  const next = STAGE_FROM.find((n) => n > growth)
+  return next === undefined ? null : next - growth
+}
+
 /**
  * Förälderns beslut (okt 2026): ALLA vänner växer upp tillsammans med
  * barnet — även de som fanns innan tillväxten byggdes. En sådan vän startas

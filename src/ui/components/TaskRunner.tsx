@@ -1,3 +1,4 @@
+import { processHint } from '../../engine/hints'
 import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MisconceptionTag, Task } from '../../domain/types'
@@ -97,6 +98,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   // får hjälp att komma rätt och ETT nytt försök innan facit visas.
   const [phase, setPhase] = useState<'svara' | 'retry' | 'feedback'>('svara')
   const [answered, setAnswered] = useState(false)
+  /** Flervalsfrågans ledtråd visas ovanför alternativen, i svarsläget. */
+  const [inlineHint, setInlineHint] = useState(false)
   const [attempt, setAttempt] = useState(1)
   const [hintLine, setHintLine] = useState('')
   const [wrongChoice, setWrongChoice] = useState<string | null>(null)
@@ -151,6 +154,10 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   const buildHint = (given: number | string): string => {
     const tag = matchMisconception(task, given)
     if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
+    // Momentets egen metodledtråd går före de allmänna raderna nedan —
+    // "räkna en gång till" träffar inte ett fel som inte är en räknemiss.
+    const own = processHint(task.ref.generatorId)
+    if (own) return own
     // Inte "räkna en gång till" här: alla bilder går inte att räkna i
     // (en kropp att namnge, en klocka att läsa av).
     if (task.visual.kind !== 'ingen') {
@@ -192,9 +199,20 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         sfx.fel()
       } else if (attempt === 1 && retryEligible) {
         // Första felsvaret → ledtråd + ETT nytt försök (facit hålls tillbaka).
-        setPhase('retry')
         setHintLine(buildHint(given))
-        if (typeof given === 'string') setWrongChoice(given) // gråa den valda felknappen
+        if (task.answer.kind === 'choice' && typeof given === 'string') {
+          // Flerval: alternativen står KVAR under ledtråden (det felvalda
+          // gråat). Förr försvann de — "jämför från vänster" utan tal att
+          // jämföra (granskning dec 2026). Nästa tryck är det obokförda
+          // omförsöket.
+          setWrongChoice(given)
+          setInlineHint(true)
+          setAttempt(2)
+          setAnswered(false)
+          finishedRef.current = false
+        } else {
+          setPhase('retry')
+        }
         sfx.fel()
       } else {
         // Andra felsvaret (eller tvåvalsfråga) → facit, som förut.
@@ -265,10 +283,26 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
 
   const inFeedback = phase === 'feedback' && lastResult !== undefined
 
+  // Stående iPad: kladdytan tog halva skärmen även när ingen kladdade, och
+  // uppgiften trycktes ihop (granskning dec 2026). Där är den nu en låda som
+  // barnet fäller upp vid behov. Ritytan behåller sin storlek när lådan är
+  // stängd (bara osynlig) — annars skulle kladdet suddas vid varje stängning.
+  const [portrait, setPortrait] = useState(() => window.matchMedia?.('(orientation: portrait)').matches === true)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(orientation: portrait)')
+    if (!mq) return
+    const on = (): void => setPortrait(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const [scratchOpen, setScratchOpen] = useState(false)
+  const drawer = withScratch && portrait
+
   return (
     <div style={{
       display: 'grid',
-      gridTemplateColumns: withScratch ? 'minmax(0, 1.3fr) minmax(220px, 1fr)' : '1fr',
+      gridTemplateColumns: withScratch && !portrait ? 'minmax(0, 1.3fr) minmax(220px, 1fr)' : '1fr',
+      position: 'relative',
       // Raden får ALDRIG växa förbi ytan (auto-rader gör det) — annars kan
       // uppgiftskolumnens scroll aldrig greppa och knappsatsen hamnar utanför.
       gridAutoRows: 'minmax(0, 1fr)',
@@ -389,7 +423,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         {/* Ledtrådssteget: Pi kliver in AUTOMATISKT med en metodledtråd (aldrig
             facit) och barnet får ett nytt försök. Uppläsning på tryck, aldrig
             autoplay. "Prata med Pi" bara för barn med chatten på (frivilligt). */}
-        {phase === 'retry' && (
+        {(phase === 'retry' || (inlineHint && phase === 'svara')) && (
           <div className="pop" style={{
             background: 'color-mix(in srgb, var(--sun) 18%, var(--card))',
             border: '2px solid var(--sun)', borderRadius: 16, padding: '12px 18px',
@@ -406,7 +440,9 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
               )}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button className="btn btn-primary" onClick={goRetry}>Försök igen! ▶</button>
+              {phase === 'retry'
+                ? <button className="btn btn-primary" onClick={goRetry}>Försök igen! ▶</button>
+                : <span style={{ fontWeight: 800, fontSize: 14.5, alignSelf: 'center' }}>Välj en gång till!</span>}
               {onOpenChat && (
                 <button className="btn btn-quiet" onClick={onOpenChat}>Prata med Pi 💬</button>
               )}
@@ -463,9 +499,23 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       </div>
 
       {withScratch && (
-        <div style={{ minHeight: 220 }}>
+        <div style={drawer
+          ? {
+              position: 'absolute', left: 0, right: 0, bottom: 0, height: '46%', zIndex: 20,
+              visibility: scratchOpen ? 'visible' : 'hidden', pointerEvents: scratchOpen ? 'auto' : 'none',
+              boxShadow: '0 -6px 18px rgba(0,0,0,.35)', borderRadius: 14,
+            }
+          : { minHeight: 220 }}>
           <ScratchPad onReady={(h) => { scratchRef.current = h; onScratchHandle?.(h) }} onDraw={onScratchDraw} />
         </div>
+      )}
+      {drawer && (
+        <button
+          className="chip"
+          onClick={() => setScratchOpen((o) => !o)}
+          aria-expanded={scratchOpen}
+          style={{ position: 'absolute', left: 6, bottom: scratchOpen ? 'calc(46% + 8px)' : 6, zIndex: 21, minHeight: 44, padding: '0 16px', fontWeight: 800 }}
+        >{scratchOpen ? '✕ Stäng kladdytan' : '✏️ Kladda'}</button>
       )}
     </div>
   )

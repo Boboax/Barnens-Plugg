@@ -77,6 +77,9 @@ type PeekPhase = 'show' | 'shuffle' | 'guess'
 type Reaction = 'hop' | 'spin' | 'wiggle' | 'giggle' | 'purr' | 'chew' | 'stretch' | 'run' | 'love'
 type Mode = 'free' | 'fetch' | 'peek'
 
+/** Tittutens runda per vän och dag (se peekKey i komponenten). */
+const PEEK_LEVELS = new Map<string, number>()
+
 /** Vilken målad rörelse varje reaktion spelar (PetSprite: bildrutor per handling). */
 const REACTION_ACTION: Record<Reaction, PetAction> = {
   hop: 'happy', spin: 'happy', wiggle: 'happy', giggle: 'happy', stretch: 'idle',
@@ -135,12 +138,16 @@ interface Props {
   timeMachine: boolean
   onTimeTravel(petId: string, stage: PetStage): void
   onCare(petId: string, activity: PetCareActivity): void
+  /** Ny längsta tittut med vännen (sparas bara när den slås). */
+  onPeekBest(petId: string, round: number): void
+  /** Behärskade moment kvar tills vännen växer — null när den är fullvuxen. */
+  growthLeftOf(pet: CampPet): number | null
   onRename(petId: string, name: string): void
   onBed(petId: string, point: string): void
   onPacking(): void
 }
 
-export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, realStageOf, timeMachine, onTimeTravel, onCare, onRename, onBed, onPacking }: Props) {
+export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, realStageOf, timeMachine, onTimeTravel, onCare, onPeekBest, growthLeftOf, onRename, onBed, onPacking }: Props) {
   const [selectedId, setSelectedId] = useState(pets[0]?.id)
   const [mode, setMode] = useState<Mode>('free')
   const [reaction, setReaction] = useState<{ kind: Reaction; key: number } | null>(null)
@@ -157,8 +164,6 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
     round: number; count: 3 | 4; slotOf: number[]; petProp: number; swapMs: number
     wrong: number[]; found: boolean; phase: PeekPhase
   } | null>(null)
-  // Rundan barnet nått i tittut under det här besöket — nästa lek fortsätter där.
-  const [peekLevel, setPeekLevel] = useState(1)
   // Varje ny lek får en egen token, så att väntande byten från en avbruten
   // lek aldrig rör den nya.
   const peekToken = useRef(0)
@@ -196,6 +201,15 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
 
   const pet = pets.find((p) => p.id === selectedId) ?? pets[0]
   const resting = pet?.care?.resting ?? false
+  // Rundan barnet nått i tittut med just den här vännen I DAG — leken
+  // fortsätter där även om barnet går ut ur lyan och kommer tillbaka (förr
+  // nollställdes den varje gång). Flyktigt minne; rekordet sparas på vännen.
+  const peekKey = `${pet?.id ?? ''}|${new Date().toISOString().slice(0, 10)}`
+  const peekLevel = PEEK_LEVELS.get(peekKey) ?? 1
+  const setPeekLevel = (round: number): void => {
+    PEEK_LEVELS.set(peekKey, round)
+    if (pet && round > (pet.peekBest ?? 1)) onPeekBest(pet.id, round)
+  }
   const free = mode === 'free'
 
   // Vännen lever även när barnet inte gör något: kliar sig, sträcker på sig.
@@ -512,6 +526,7 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
   }
 
   const now = new Date()
+  const growthLeft = growthLeftOf(pet)
   const days = daysBetween(pet.foundAt, now)
   const memories = [
     `Ni har varit vänner i ${days} ${days === 1 ? 'dag' : 'dagar'}.`,
@@ -519,6 +534,9 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
     pet.care?.lastPlayedAt && `Senaste leken: ${whenText(pet.care.lastPlayedAt, now)}.`,
     pet.care?.lastFedAt && `Senaste godbiten: ${whenText(pet.care.lastFedAt, now)}.`,
     toyName && `Älsklingsleksak: ${toyName.toLowerCase()}.`,
+    (pet.peekBest ?? 1) > 1 && `Längsta tittut: runda ${pet.peekBest}.`,
+    // Lärandet driver lägret: säg det rakt ut.
+    growthLeft !== null && `${pet.name} växer när du har lärt dig ${growthLeft} ${growthLeft === 1 ? 'sak' : 'saker'} till på kartan.`,
   ].filter((m): m is string => Boolean(m))
 
   const hint = !canInteract
@@ -543,6 +561,23 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
           />
         ) : <DenScene />}
         <div className="den-night" aria-hidden="true" />
+
+        {/* Den valda vännens egen bädd står kvar på sin plats medan vännen
+            leker framme i rummet — förr ritades bara de ANDRAS bäddar, så med
+            en enda vän syntes köpet aldrig här (granskning dec 2026). */}
+        {(() => {
+          const index = cornerIndex(pet, 0)
+          const spot = hasTent ? CORNERS[index] : DEN_SPOTS[index]
+          const owned = items.find((item) => item.point === (pet.bedPoint ?? 'bed-1'))
+          const bed = owned && catalogItem(owned.itemId)
+          if (bed?.kind !== 'bed') return null
+          return (
+            <div className={`den-friend${index > 1 ? ' den-friend--front' : ''}`} aria-hidden="true"
+              style={{ left: `${spot.x}%`, top: `${spot.y}%`, pointerEvents: 'none' }}>
+              <img className="den-friend__bed" src={itemImage(bed)} alt="" draggable={false} />
+            </div>
+          )
+        })()}
 
         {/* De andra vännerna sitter på sina bäddar i bakgrunden. */}
         {pets.filter((p) => p.id !== pet.id).slice(0, 3).map((p, i) => {

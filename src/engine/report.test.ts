@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AnswerRecord, ChildProfile } from '../domain/types'
 import { emptyPetProgress } from '../domain/pet-home'
-import { weeklyReport } from './report'
+import { supportNeeds, weeklyReport } from './report'
 
 /* Översiktens "senaste 7 dagarna" ska räkna samma dagar som "Dag för dag":
    idag och sex kalenderdagar bakåt (granskningen dec 2026 — översikten
@@ -67,5 +67,25 @@ describe('kunskapskollen', () => {
         expect(tasks.filter((t) => t.answer.kind === 'choice' && t.answer.choices.length === 2).length, moment).toBeLessThanOrEqual(2)
       }
     }
+  })
+})
+
+describe('Behöver stöd (föräldravyn)', () => {
+  const many = (momentId: string, n: number, right: number, at: string, context: AnswerRecord['context'] = 'ovning'): AnswerRecord[] =>
+    Array.from({ length: n }, (_, i) => ({
+      at, momentId, taskRef: { generatorId: `gen.${momentId}`, level: 3, seed: i }, correct: i < right, elapsedMs: 8000, context,
+    }))
+  it('visar moment med låg träffsäkerhet de senaste två veckorna — svårast först, högst tre', () => {
+    const c = kid([
+      ...many('addition-0-20', 10, 3, '2026-12-17T16:00:00Z'),
+      ...many('subtraktion-0-20', 8, 4, '2026-12-17T16:00:00Z'),
+      ...many('talkamrater-10', 10, 9, '2026-12-17T16:00:00Z'), // går bra
+      ...many('klockan-hel-halv', 3, 0, '2026-12-17T16:00:00Z'), // för få svar
+      ...many('former-2d', 10, 1, '2026-11-01T16:00:00Z'), // för länge sedan
+      ...many('addition-0-10', 10, 0, '2026-12-17T16:00:00Z', 'diagnos'), // diagnosen räknas inte
+    ], {})
+    const needs = supportNeeds(c, '2026-12-19T12:00:00Z')
+    expect(needs.map((n) => n.momentId)).toEqual(['addition-0-20', 'subtraktion-0-20'])
+    expect(needs[0]).toMatchObject({ answers: 10, correct: 3 })
   })
 })

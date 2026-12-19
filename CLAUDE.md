@@ -169,7 +169,7 @@ publikt för Pages på gratisplanen.
   tidsmaskinen gick ut som platt vektorteckning bland målade saker (okt 2026).
 - **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
   INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
-  högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 16 MB) hämtas först när
+  högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 24 MB, höjt dec 2026) hämtas först när
   barnet öppnar lägret — `CampArtGate` fyller cachen `lager-bilder-<hash>`
   (namn och fillista räknas i `src/camp-art-build.ts` vid bygget) och visar
   en vänlig väntan; lägret behöver alltså internet FÖRSTA gången per enhet

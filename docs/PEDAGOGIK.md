@@ -277,6 +277,15 @@ Barnens beteende under testperioden avgör nästa steg (planen:
 djur som växer med det barnet behärskar.
 
 
+**Mer att göra, inget att vinna (dec 2026).** Sakerna i lägret gör något:
+lekstocken lockar närmaste vän, mattan samlar alla, skattkistan öppnar
+Trofésalen, och varje dag har en vän gömt sig på ett av tre ställen
+("Tittut!"). Tittutleken minns sin runda och det längsta rekordet står i
+minnesboken — ett eget rekord, aldrig jämfört med syskon och utan mynt
+eller annan belöning. Minnesboken säger också hur många moment på kartan
+som återstår innan vännen växer: kopplingen mellan lärande och läger ska
+synas, men växandet styrs fortsatt bara av behärskade moment.
+
 ## Stapelmodellen och dag-för-dag-rapporten (okt 2026)
 
 **Stapelmodellen** (Singapore "bar model", den best belagda delen av

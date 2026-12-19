@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChildProfile, Household } from '../domain/types'
-import { CAMP_CATALOG, OUTFITS, isCampUnlockMet, ownedTreats } from '../domain/camp'
+import { CAMP_CATALOG, CAMP_POINTS, OUTFITS, isCampUnlockMet, ownedTreats } from '../domain/camp'
 import { HOME_VISIT_SECONDS, emptyPetProgress, type CampPet } from '../domain/pet-home'
 import { changeCamp } from './camp'
 import { migrate } from '../storage/db'
@@ -262,5 +262,51 @@ describe('Omsorgen sparas sparsamt', () => {
     expect(later).not.toBe(fed)
     // Annan omsorg räknas för sig.
     expect(changeCamp(fed, { type: 'care', petId: 'first-pet', activity: 'play' }, at)).not.toBe(fed)
+  })
+})
+
+describe('Kvällslägret: längsta tittut och ljusplatser (dec 2026)', () => {
+  it('sparar bara ett NYTT rekord — annars samma objekt (ingen onödig sparning)', () => {
+    const c = kid()
+    const first = changeCamp(c, { type: 'peek-best', petId: frog.id, round: 3 }, at)
+    expect(first.petProgress.pets[0].peekBest).toBe(3)
+    expect(changeCamp(first, { type: 'peek-best', petId: frog.id, round: 3 }, at)).toBe(first)
+    expect(changeCamp(first, { type: 'peek-best', petId: frog.id, round: 2 }, at)).toBe(first)
+    expect(changeCamp(first, { type: 'peek-best', petId: 'finns-inte', round: 9 }, at)).toBe(first)
+    // Rekordet rör aldrig mynt eller skolarbete.
+    expect(first.petProgress.coins).toBe(c.petProgress.coins)
+    expect(first.skills).toBe(c.skills)
+  })
+  it('det finns en ljusplats för varje ljus som går att äga', () => {
+    const lights = CAMP_CATALOG.filter((i) => i.kind === 'light').reduce((n, i) => n + (typeof i.maxOwned === 'number' ? i.maxOwned : 0), 0)
+    expect(CAMP_POINTS.filter((p) => p.kind === 'light').length).toBeGreaterThanOrEqual(lights)
+  })
+})
+
+describe('lägrets platser', () => {
+  // Rutan en sak tar på marken: bredden i procent, höjden uppskattad till
+  // 0,9 × bredden (scenen är 3:2, sakerna ungefär 5:3), förankrad som i
+  // camp.css (85 % ovanför punkten). Ljusen hänger och räknas inte.
+  const box = (p: (typeof CAMP_POINTS)[number]) => {
+    const h = p.width * 0.9
+    return { x0: p.x - p.width / 2, x1: p.x + p.width / 2, y0: p.y - h * 0.85, y1: p.y + h * 0.15 }
+  }
+  it('inga två saker på marken täcker varandra', () => {
+    const ground = CAMP_POINTS.filter((p) => p.kind !== 'light')
+    for (const a of ground) for (const b of ground) {
+      if (a.id >= b.id) continue
+      const A = box(a), B = box(b)
+      const w = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0)
+      const h = Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0)
+      expect(w > 1.5 && h > 1.5, `${a.id} och ${b.id} överlappar`).toBe(false)
+    }
+  })
+  it('ingen sak står under hjälten', () => {
+    // Hjälten: 55–66 % i sidled, fötterna vid 72 % (camp.css .camp-player).
+    for (const p of CAMP_POINTS.filter((q) => q.kind !== 'light')) {
+      const B = box(p)
+      const w = Math.min(B.x1, 66) - Math.max(B.x0, 55)
+      expect(w > 1.5 && B.y0 < 70, `${p.id} står under hjälten`).toBe(false)
+    }
   })
 })

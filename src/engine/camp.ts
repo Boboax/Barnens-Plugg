@@ -22,6 +22,7 @@ export type CampAction =
   | { type: 'rename'; petId: string; name: string }
   | { type: 'bed'; petId: string; point: string }
   | { type: 'care'; petId: string; activity: PetCareActivity }
+  | { type: 'peek-best'; petId: string; round: number }
   | { type: 'outfit'; outfitId: string }
   /** Tidsmaskinen: visa vännen i en tidigare ålder (eller tillbaka till nu). */
   | { type: 'time'; petId: string; stage: PetStage }
@@ -112,6 +113,14 @@ function applyAction(
       const since = last ? at.getTime() - Date.parse(last) : Infinity
       if (since >= 0 && since < CARE_WRITE_MS) return undefined
       return { ...p, pets: p.pets.map((v) => (v.id === pet.id ? withCare(v, action.activity, at) : v)) }
+    }
+
+    case 'peek-best': {
+      const pet = p.pets.find((v) => v.id === action.petId)
+      const round = Math.floor(action.round)
+      // Bara ett NYTT rekord sparas (samma objekt annars — ingen onödig synk).
+      if (!pet || !Number.isFinite(round) || round < 2 || round > 99 || round <= (pet.peekBest ?? 1)) return undefined
+      return { ...p, pets: p.pets.map((v) => (v.id === pet.id ? { ...v, peekBest: round } : v)) }
     }
 
     case 'outfit': {
