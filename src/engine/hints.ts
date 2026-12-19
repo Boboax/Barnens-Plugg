@@ -1,0 +1,90 @@
+/* ============================================================
+   Metodledtrådar per moment (dec 2026).
+
+   När ett fel svar inte matchar någon känd missuppfattning fick barnet förr
+   samma allmänna rad för nästan allt ("ta hjälp av bilden och räkna en gång
+   till") — även när felet inte var en räknemiss, t.ex. 9 tiotal i stället
+   för 8. Här finns EN ledtråd per moment som pekar på momentets egen metod.
+
+   Reglerna är ledtrappans (princip 4): leder mot hur man tänker, säger
+   aldrig svaret, kort nog att läsas upp, aldrig skuld. Missuppfattnings-
+   taggen går alltid före (engine/misconceptions.ts) — den vet VARFÖR det
+   blev fel; den här vet bara VAD momentet handlar om.
+   ============================================================ */
+
+const HINTS: Record<string, string> = {
+  // Urtalens dal
+  'antal-0-10': 'Peka på en sak i taget och räkna högt. Det sista talet du säger är svaret.',
+  'talrad-0-20': 'Titta på talraden. Vilket tal kommer precis före, och vilket precis efter?',
+  'dela-upp-tal': 'Hur många är det i den ena delen? Räkna vidare därifrån tills du når hela talet.',
+  'talrad-0-100': 'Titta på raden i hundrarutan. Efter 9 börjar ett nytt tiotal.',
+  'talkamrater-10': 'Tänk på dina tio fingrar. Hur många fattas upp till tio?',
+  'addition-0-10': 'Börja på det största talet och räkna uppåt, ett steg i taget.',
+  'subtraktion-0-10': 'Börja på det första talet och ta bort en i taget. Hur många är kvar?',
+  'add-sub-0-10': 'Titta på tecknet först: plus betyder fler, minus betyder färre.',
+  'addition-0-20': 'Fyll först upp till tio. Hur mycket är kvar att lägga till?',
+  'subtraktion-0-20': 'Gå först ner till tio. Hur mycket är kvar att ta bort?',
+  'add-sub-0-20': 'Titta på tecknet först. Gå sedan via tio: först till tian, sedan resten.',
+  'tiotalsovergang-20': 'Dela upp det andra talet: först så mycket att du når tio, sedan resten.',
+  'positionssystem-100': 'Titta på en siffra i taget. Den vänstra visar tiotalen, den högra entalen.',
+  'add-sub-0-100': 'Räkna tiotalen för sig och entalen för sig. Sätt sedan ihop dem.',
+  'vaxling-0-100': 'Räcker entalen? Om inte: växla ett tiotal till tio ental först.',
+  'add-sub-0-1000': 'Ta en talsort i taget: hundratal, tiotal och ental var för sig.',
+  'stora-tal': 'Läs talet från vänster, tre siffror i taget. Vilken plats står siffran på?',
+  'negativa-tal': 'Tänk på en termometer. Åt vilket håll går du, och förbi nollan?',
+  // Multiplikationsskogen
+  'mult-intro': 'Hur många grupper är det, och hur många i varje? Räkna en grupp i taget.',
+  'div-intro': 'Dela ut en i taget till varje, tills allt är slut. Hur många fick var och en?',
+  'tabeller-alla': 'Kan du en gångeruppgift i närheten? Lägg till eller ta bort en grupp därifrån.',
+  'mult-div-samband': 'Gånger och delat hör ihop. Vilket tal gånger det ena ger det andra?',
+  'skriftlig-mult': 'Dela upp det stora talet i tiotal och ental. Gångra varje del för sig.',
+  'kort-division': 'Börja med den största talsorten. Hur många gånger går talet i den?',
+  'mult-div-stora': 'Gör talen enklare först: räkna utan nollorna och sätt tillbaka dem efteråt.',
+  // Bråkberget
+  'brak-intro': 'Hur många lika stora delar är helheten delad i? Hur många av dem är färgade?',
+  'brak-jamfora': 'Titta på bilderna: vilken del är störst? Fler delar betyder att varje del blir mindre.',
+  'decimal-intro': 'Första siffran efter kommat är tiondelar, nästa är hundradelar.',
+  'decimal-rakna': 'Ställ kommatecknen under varandra i tanken. Räkna sedan talsort för talsort.',
+  'brak-rakna': 'Har bråken samma nämnare? Då räknar du bara med täljarna.',
+  'procent-intro': 'Procent betyder hundradelar. Hur mycket är hälften, och hur mycket är en tiondel?',
+  'brak-decimal-procent': 'Gå via hundradelar: hur många hundradelar är talet?',
+  // Mönsterskogen
+  'monster-enkla': 'Säg mönstret högt från början. Var börjar det om?',
+  'talfoljder-1': 'Hur långt är hoppet mellan två tal bredvid varandra? Gör samma hopp igen.',
+  'likhetstecken': 'Likhetstecknet är en vågskål: det ska vara lika mycket på båda sidor.',
+  'oppna-utsagor-100': 'Vad måste stå i rutan för att båda sidor ska bli lika mycket? Pröva ett tal.',
+  'monster-regler': 'Vad händer från ett tal till nästa? Gäller samma regel hela vägen?',
+  'enkla-ekvationer': 'Vad gjordes med x? Gör det motsatta för att hitta x.',
+  'ekvationer-tva-steg': 'Ta ett steg i taget: börja med det som står längst från x.',
+  // Formernas berg
+  'former-2d': 'Räkna hörnen och sidorna. Är sidorna raka eller runda?',
+  'former-3d': 'Titta på sidoytorna. Är de platta eller buktiga, och vilken form har de?',
+  'klockan-hel-halv': 'Titta på den korta visaren först: den visar timmen. Den långa visar hel eller halv.',
+  'klockan-kvart': 'Pekar den långa visaren på 3 eller 9? Då är det kvart över eller kvart i.',
+  'matning-langd': 'En meter är hundra centimeter. Vilken enhet frågar uppgiften efter?',
+  'klockan-minuter': 'Varje siffra på klockan är fem minuter. Räkna femhopp från tolvan.',
+  'symmetri': 'Tänk att du viker bilden längs linjen. Hamnar halvorna precis på varandra?',
+  'omkrets': 'Omkretsen är vägen runt om. Lägg ihop alla sidor — glömde du någon?',
+  'area': 'Arean är ytan inuti. Hur många rutor ryms på en rad, och hur många rader?',
+  'vinklar': 'Jämför med en rät vinkel, som hörnet på ett papper. Är vinkeln mindre eller större?',
+  'skala': 'Vad betyder skalan? Hur mycket är en centimeter på bilden i verkligheten?',
+  // Datadalen m.fl.
+  'sortera-tabeller': 'Räkna en sort i taget. Titta på hur högt varje stapel når.',
+  'stapeldiagram': 'Följ stapelns topp åt sidan till talen. Vad står det där?',
+  'diagram-lasa': 'Hitta rätt plats längst ner först. Gå sedan rakt upp till linjen och läs av.',
+  'medelvarde': 'Lägg ihop alla tal först. Dela sedan med hur många tal det är.',
+  'sannolikhet-intro': 'Hur många möjligheter finns det sammanlagt? Hur många av dem är de du letar efter?',
+  'dubbelt-halften': 'Dubbelt är talet två gånger. Hälften är när du delar lika i två.',
+  'proportionalitet': 'Vad kostar eller väger EN först? Gångra sedan med antalet.',
+  'koordinatsystem': 'Gå först åt sidan, sedan uppåt. Första talet är sidled, andra är höjdled.',
+  'grafer': 'Hitta talet längst ner, gå rakt upp till linjen och läs av åt sidan.',
+  'rimlighet': 'Runda talen till närmaste tiotal och räkna ungefär. Vilket svar ligger nära?',
+  'kontroll-motsatt': 'Räkna baklänges med det motsatta räknesättet. Kommer du tillbaka till starten?',
+  'overslagsrakning': 'Runda varje tal till något enkelt först. Räkna sedan med de runda talen.',
+  'problemlosning-flerstegs': 'Vad frågar uppgiften efter? Räkna ut en sak i taget — vad behöver du veta först?',
+}
+
+/** Momentets egen metodledtråd, eller undefined om momentet saknar en. */
+export function processHint(generatorId: string): string | undefined {
+  return HINTS[generatorId.replace(/^gen\./, '')]
+}

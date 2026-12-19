@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
-import { areaName, weeklyReport } from '../../engine/report'
+import { areaName, supportNeeds, weeklyReport } from '../../engine/report'
 import { DailyReport } from './DailyReport'
 import { petSpecies } from '../../domain/pet-home'
 import { LESSONS, sceneSpoken } from '../../domain/lessons'
@@ -267,13 +267,14 @@ function ParentInner({ startWithGuide }: { startWithGuide: boolean }) {
         <div style={{ display: 'flex', gap: 4, marginLeft: 'auto', flexWrap: 'wrap' }}>
           {TABS.map(([id, label]) => (
             <button key={id} onClick={() => setTab(id)} style={{
-              fontSize: 13, fontWeight: 700, padding: '6px 13px', borderRadius: 99, fontFamily: 'inherit',
+              // 44 px höga: 28 px var för smått att träffa på en iPad.
+              fontSize: 14, fontWeight: 700, padding: '0 15px', minHeight: 44, borderRadius: 99, fontFamily: 'inherit',
               background: tab === id ? '#fff' : 'transparent', color: tab === id ? '#2E3350' : '#B9BEDA',
             }}>{label}</button>
           ))}
           <button
             onClick={() => { store.lockParent(); store.go('profiles') }}
-            style={{ fontSize: 13, fontWeight: 700, padding: '6px 13px', borderRadius: 99, color: '#FFC94D', fontFamily: 'inherit' }}
+            style={{ fontSize: 14, fontWeight: 700, padding: '0 15px', minHeight: 44, borderRadius: 99, color: '#FFC94D', fontFamily: 'inherit' }}
           >Lås & stäng</button>
         </div>
       </div>
@@ -317,6 +318,7 @@ function ChildReport({ child }: { child: ChildProfile }) {
   const report = weeklyReport(child, nowISO())
   const scratches = child.answers.filter((a) => a.scratchPng).slice(-4).reverse()
   const [showScratch, setShowScratch] = useState(false)
+  const needs = useMemo(() => supportNeeds(child, new Date().toISOString()), [child])
   return (
     <div style={pcard}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
@@ -337,7 +339,7 @@ function ChildReport({ child }: { child: ChildProfile }) {
         <>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13.5, fontWeight: 700, marginBottom: 8 }}>
             <span>✏️ {report.answers} uppgifter</span>
-            <span>✅ {Math.round(report.accuracy * 100)} % rätt</span>
+            <span>✅ {report.answers > 0 ? `${Math.round(report.accuracy * 100)} % rätt` : '– rätt'}</span>
             <span>✓ {report.bossesWon} klarade moment</span>
             <span>💎 {report.starsWon} stjärnnivåer</span>
             {report.answers > 0 && <span>😴 slarvfel: {Math.round(report.slarvRatio * 100)} % av felen</span>}
@@ -346,9 +348,24 @@ function ChildReport({ child }: { child: ChildProfile }) {
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
               {report.perArea.map((a) => (
                 <span key={a.area} style={{ fontSize: 12, fontWeight: 700, background: '#F4F3EF', borderRadius: 99, padding: '3px 10px' }}>
-                  {areaName(a.area)}: {Math.round(a.accuracy * 100)} %
+                  {/* Antal bredvid procenten: "0 %" efter EN uppgift såg ut som ett
+                      stort problem. Under fem svar visas bara antalet. */}
+                  {areaName(a.area)}: {a.answers >= 5
+                    ? `${Math.round(a.accuracy * 100)} % (${Math.round(a.accuracy * a.answers)} av ${a.answers})`
+                    : `${Math.round(a.accuracy * a.answers)} av ${a.answers} rätt`}
                 </span>
               ))}
+            </div>
+          )}
+          {/* Behöver stöd: var det hakar ska synas HÄR, inte bara nere under
+              Barn & tid (granskning dec 2026). Samma lista som "Träna om". */}
+          {needs.length > 0 && (
+            <div style={{ background: '#FBF3E6', border: '1.5px solid #E8D4AE', borderRadius: 10, padding: '8px 12px', marginBottom: 8, fontSize: 13.5, lineHeight: 1.5 }}>
+              <strong>Behöver stöd:</strong>{' '}
+              {needs.map((n) => `${n.title} (${n.correct} av ${n.answers} rätt)`).join(' · ')}
+              <span style={{ display: 'block', color: '#5E6070', fontSize: 12.5, fontWeight: 600 }}>
+                De senaste två veckorna. Titta gärna på filmen tillsammans — eller öppna momentet för omträning under Barn & tid.
+              </span>
             </div>
           )}
           {child.blixt && Object.keys(child.blixt).length > 0 && (
@@ -819,6 +836,22 @@ function ChildSettings({ child }: { child: ChildProfile }) {
           style={{ flex: 1, maxWidth: 260, accentColor: '#4A56C6' }}
         />
       </label>
+      {/* Extra tid i förväg (dec 2026): förr gick den bara att ge på barnets
+          "tiden är slut"-skärm. Gäller bara i dag, som där. */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', fontSize: 14, fontWeight: 700, padding: '6px 0' }}>
+        <span>
+          ➕ Extra tid i dag: <strong>{Math.round((child.extraSeconds?.[new Date().toISOString().slice(0, 10)] ?? 0) / 60)} min</strong>
+          <span style={{ display: 'block', color: '#5E6070', fontSize: 12.5, fontWeight: 600 }}>Gäller bara i dag — i morgon räknas den vanliga tiden.</span>
+        </span>
+        <span style={{ display: 'flex', gap: 8 }}>
+          {[10, 20].map((n) => (
+            <button key={n} onClick={() => store.grantExtraTime(child.id, n)}
+              style={{ fontSize: 13.5, fontWeight: 800, padding: '0 14px', minHeight: 40, borderRadius: 10, fontFamily: 'inherit', background: '#EEF0FB', color: '#2E3350' }}>
+              +{n} min
+            </button>
+          ))}
+        </span>
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14, fontWeight: 700, padding: '6px 0' }}>
         <span>💬 Mattekompisen Pi (AI-chatt)</span>
         <button

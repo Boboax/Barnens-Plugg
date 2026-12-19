@@ -146,3 +146,25 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
     currentMomentTitle: current?.title,
   }
 }
+
+/** Moment där barnet haft det svårt på sistone — föräldravyns "Behöver stöd".
+    Minst sex egna svar de senaste 14 dagarna och under 60 % rätt. Diagnos och
+    blixt räknas inte (diagnosen är på oövat, blixten är gjord för fart).
+    Svårast först, högst tre: det ska vara en lista att göra något åt. */
+export function supportNeeds(profile: ChildProfile, today: string): { momentId: string; title: string; answers: number; correct: number }[] {
+  const tally = new Map<string, { answers: number; correct: number }>()
+  for (const a of profile.answers) {
+    if (a.context === 'diagnos' || a.context === 'blixt') continue
+    const ago = daysAgo(a.at.slice(0, 10), today)
+    if (ago < 0 || ago >= 14) continue
+    const t = tally.get(a.momentId) ?? { answers: 0, correct: 0 }
+    t.answers++
+    if (a.correct) t.correct++
+    tally.set(a.momentId, t)
+  }
+  return [...tally.entries()]
+    .filter(([id, t]) => t.answers >= 6 && t.correct / t.answers < 0.6 && findMoment(id) !== undefined)
+    .sort((a, b) => a[1].correct / a[1].answers - b[1].correct / b[1].answers)
+    .slice(0, 3)
+    .map(([momentId, t]) => ({ momentId, title: momentById(momentId).title, ...t }))
+}
