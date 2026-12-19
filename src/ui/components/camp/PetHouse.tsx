@@ -544,6 +544,23 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
         ) : <DenScene />}
         <div className="den-night" aria-hidden="true" />
 
+        {/* Den valda vännens egen bädd står kvar på sin plats medan vännen
+            leker framme i rummet — förr ritades bara de ANDRAS bäddar, så med
+            en enda vän syntes köpet aldrig här (granskning dec 2026). */}
+        {(() => {
+          const index = cornerIndex(pet, 0)
+          const spot = hasTent ? CORNERS[index] : DEN_SPOTS[index]
+          const owned = items.find((item) => item.point === (pet.bedPoint ?? 'bed-1'))
+          const bed = owned && catalogItem(owned.itemId)
+          if (bed?.kind !== 'bed') return null
+          return (
+            <div className={`den-friend${index > 1 ? ' den-friend--front' : ''}`} aria-hidden="true"
+              style={{ left: `${spot.x}%`, top: `${spot.y}%`, pointerEvents: 'none' }}>
+              <img className="den-friend__bed" src={itemImage(bed)} alt="" draggable={false} />
+            </div>
+          )
+        })()}
+
         {/* De andra vännerna sitter på sina bäddar i bakgrunden. */}
         {pets.filter((p) => p.id !== pet.id).slice(0, 3).map((p, i) => {
           const index = cornerIndex(p, i + 1)

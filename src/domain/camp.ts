@@ -149,6 +149,9 @@ export const CAMP_POINTS: readonly CampPoint[] = [
   { id: 'rug-1', name: 'Samlingsplatsen', kind: 'rug', x: 47, y: 86, width: 31 },
   { id: 'light-1', name: 'Ljuset vid tältet', kind: 'light', x: 12, y: 58, width: 13 },
   { id: 'light-2', name: 'Ljuset vid skogsbrynet', kind: 'light', x: 86, y: 58, width: 19 },
+  // Tre ljus går att äga (två lyktor + stjärnlyktorna) — då behövs tre
+  // platser, annars gick det sista köpet aldrig att ställa fram (dec 2026).
+  { id: 'light-3', name: 'Ljuset vid sjön', kind: 'light', x: 57, y: 42, width: 12 },
   { id: 'toy-1', name: 'Lekplats vid stigen', kind: 'toy', x: 61, y: 80, width: 16 },
   { id: 'toy-2', name: 'Lekplats vid tältet', kind: 'toy', x: 32, y: 84, width: 13 },
   { id: 'storage-1', name: 'Skattplatsen', kind: 'storage', x: 88, y: 80, width: 18 },

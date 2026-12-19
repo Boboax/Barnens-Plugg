@@ -142,6 +142,7 @@ function Wardrobe({ child, canInteract, onChange, onMessage }: {
           {wearing ? 'Den har du på dig' : owned ? 'Ta på manteln'
             : coins < active.price ? `Kostar ${active.price} mynt` : `Köp och ta på · ${active.price} mynt`}
         </button>
+        {!canInteract && <p style={{ fontWeight: 800 }}>Du kan byta och köpa mantel när dagens matte är klar. Nu kan du titta!</p>}
         {trying && <button className="chip" onClick={() => setTrying(undefined)}>Tillbaka till min mantel</button>}
       </div>
     </section>

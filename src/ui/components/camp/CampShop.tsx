@@ -1,3 +1,4 @@
+import { petStage } from '../../../engine/pet-home'
 import { useEffect, useRef } from 'react'
 import type { ChildProfile } from '../../../domain/types'
 import { CAMP_CATALOG, campItemLimit, campPoint, catalogItem, isCampUnlockMet, type CampCatalogItem } from '../../../domain/camp'
@@ -88,7 +89,12 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
                   ? 'Tältet ställs upp vid elden, och vännerna kan bo där.'
                   : chosen.kind === 'treat'
                     ? 'Godiset hamnar i godisskålen i lyan och tar aldrig slut.'
-                    : 'Den hamnar i packningen. Ställ fram den när du vill.'}</p>
+                    : chosen.kind === 'gadget'
+                      // Ärligt före köpet: en unge har inga yngre åldrar att resa till.
+                      ? (child.petProgress.pets.some((p) => petStage(child, p) > 1)
+                        ? 'Den ställs i lyan. Där kan du se dina vänner som små igen.'
+                        : 'Den ställs i lyan. Den fungerar när en vän har vuxit — då kan du se den som liten igen.')
+                      : 'Den hamnar i packningen. Ställ fram den när du vill.'}</p>
                 <button className="btn btn-primary" disabled={!canInteract || coins < chosen.price} onClick={() => onBuy(chosen)}>
                   {coins < chosen.price ? `Kostar ${chosen.price} mynt` : `Köp · ${chosen.price} mynt`}
                 </button>

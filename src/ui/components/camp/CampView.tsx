@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ChildProfile } from '../../../domain/types'
 import type { CampPet } from '../../../domain/pet-home'
 import { CAMP_POINTS, campPoint, catalogItem, ownsCampItem, type CampCatalogItem } from '../../../domain/camp'
@@ -40,6 +40,32 @@ export function CampView(props: Props) {
   const placingItem = placing && catalogItem(placing.itemId)
   const previewPoint = preview && CAMP_POINTS.find((s) => s.kind === preview.kind && !items.some((i) => i.point === s.id))
   const tent = catalogItem('pet-tent')
+
+  // Sakerna ska GÖRA något (granskning dec 2026: lekstocken och mattan var
+  // bara bilder). Ett tryck på lekstocken får närmaste vakna vän att springa
+  // dit och leka; ett tryck på mattan samlar vännerna där en stund. Flytta
+  // sakerna gör man i packningen. Ren lek — inga mynt, ingen tid, inget sparas.
+  const [act, setAct] = useState<{ kind: 'toy' | 'rug'; pointId: string; petId?: string } | null>(null)
+  const actTimer = useRef<number>()
+  useEffect(() => () => window.clearTimeout(actTimer.current), [])
+  const playWith = (kind: 'toy' | 'rug', pointId: string, itemName: string): void => {
+    const point = campPoint(pointId)
+    const awake = pets.slice(0, 4).filter((p) => !p.care?.resting)
+    if (!point || awake.length === 0) { props.onMessage('Vännerna sover. Lek en annan gång!'); return }
+    window.clearTimeout(actTimer.current)
+    if (kind === 'toy') {
+      const near = [...awake].sort((a, b) => {
+        const d = (p: CampPet): number => { const q = campPoint(p.bedPoint) ?? CAMP_POINTS[pets.indexOf(p)]; return Math.hypot(q.x - point.x, q.y - point.y) }
+        return d(a) - d(b)
+      })[0]
+      setAct({ kind, pointId, petId: near.id })
+      props.onMessage(`${near.name} leker vid ${itemName.toLowerCase()}!`)
+    } else {
+      setAct({ kind, pointId })
+      props.onMessage(awake.length === 1 ? `${awake[0].name} myser på mattan.` : 'Alla samlas på mattan!')
+    }
+    actTimer.current = window.setTimeout(() => setAct(null), 5000)
+  }
   const gifts = (child.worldGifts ?? [])
     .map(giftById)
     .filter((gift): gift is WorldGift => gift !== undefined && (gift.kind === 'camp' || gift.kind === 'pet'))
@@ -85,9 +111,11 @@ export function CampView(props: Props) {
               key={instance.id}
               className={`camp-placed ${item.kind === 'light' ? 'camp-light' : ''}`}
               style={{ left: `${point.x}%`, top: `${point.y}%`, width: `${point.width}%` }}
-              aria-label={`${item.name}, ${point.name}. Flytta eller packa undan`}
+              aria-label={item.kind === 'toy' || item.kind === 'rug' ? `${item.name}. Tryck så leker vännerna` : `${item.name}, ${point.name}. Flytta eller packa undan`}
               disabled={!canInteract}
-              onClick={() => props.onStartPlacing(instance.id)}
+              onClick={() => (item.kind === 'toy' || item.kind === 'rug'
+                ? playWith(item.kind, instance.point!, item.name)
+                : props.onStartPlacing(instance.id))}
             >
               <img src={itemImage(item)} alt="" />
             </button>
@@ -104,7 +132,13 @@ export function CampView(props: Props) {
         )}
 
         {pets.slice(0, 4).map((pet, i) => {
-          const point = campPoint(pet.bedPoint) ?? CAMP_POINTS[i]
+          const home = campPoint(pet.bedPoint) ?? CAMP_POINTS[i]
+          const target = act && campPoint(act.pointId)
+          const joins = !!target && !pet.care?.resting && (act!.kind === 'rug' || act!.petId === pet.id)
+          // På mattan sitter vännerna i rad; vid lekstocken står vännen intill.
+          const point = !joins || !target ? home
+            : act!.kind === 'rug' ? { x: target.x + (i - (Math.min(pets.length, 4) - 1) / 2) * 9, y: target.y + 2 }
+              : { x: target.x - 7, y: target.y + 4 }
           return (
             <button
               key={pet.id}
@@ -113,7 +147,7 @@ export function CampView(props: Props) {
               aria-label={`Hälsa på ${pet.name}`}
               onClick={() => props.onGreet(pet)}
             >
-              <PetSprite species={pet.species} stage={displayStage(child, pet)} greeting={greetingPetId === pet.id} resting={pet.care?.resting} />
+              <PetSprite species={pet.species} stage={displayStage(child, pet)} action={joins ? (act!.kind === 'toy' ? 'play' : 'happy') : 'idle'} greeting={greetingPetId === pet.id} resting={pet.care?.resting} />
               <span className="camp-pet__name">{pet.name}</span>
             </button>
           )

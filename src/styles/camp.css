@@ -143,6 +143,8 @@
 
 .camp-pet {
   position: absolute; z-index: 4; width: 13%; max-width: 155px; transform: translate(-50%, -80%);
+  /* Vännerna GÅR till lekstocken och mattan (CampView: playWith). */
+  transition: left .9s cubic-bezier(.4, .1, .4, 1), top .9s cubic-bezier(.4, .1, .4, 1);
   padding: 0; border: none; background: none; cursor: pointer;
 }
 .camp-pet:disabled { opacity: 1; }
@@ -786,3 +788,11 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 }
 .den-pet__body--away { opacity: 0; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { .den-hourglass { display: none; } .den-pet__body--away { opacity: 1; } }
+
+/* Liggande iPad (dec 2026): lägerbilden var bredare än höjden tillät, så
+   nederkanten — vänner, namnskyltar och hälsningsraden — hamnade under
+   skärmkanten. Bilden krymper nu så att allt syns utan rullning. */
+@media (orientation: landscape) {
+  .camp-scene { max-width: min(1200px, calc((100dvh - 285px) * 1.5)); }
+}
+@media (prefers-reduced-motion: reduce) { .camp-pet { transition: none; } }

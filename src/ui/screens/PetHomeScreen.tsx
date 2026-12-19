@@ -100,6 +100,14 @@ function Camp({ child }: { child: ChildProfile }) {
   const peek = access === 'peek'
   const clockPaused = useRef(false)
   const left = useCampSeconds(child, peek, clockPaused)
+  // Förvarning: avskedet kom förr mitt i en lek utan att någon sagt till.
+  const warned = useRef(false)
+  useEffect(() => {
+    if (peek || warned.current || left > 120 || left <= 0) return
+    warned.current = true
+    setMessage('Snart säger vi godnatt — två minuter kvar i lägret.')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left, peek])
   const canInteract = !peek && left > 0
 
   const [view, setView] = useState<View>('camp')
@@ -201,6 +209,7 @@ function Camp({ child }: { child: ChildProfile }) {
         <CampGoodbye
           petName={pets[0]?.name}
           beforePass={access === 'peek' || access === 'closed-before'}
+          needsWork={access === 'closed-work'}
           onLeave={leave}
         />
       )}
@@ -420,7 +429,7 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
    tidsgräns att sitta och titta efter — lägret är belöningen efter mattetiden,
    aldrig ett ställe att vara på i stället för det. Tillbaka till kartan av
    sig självt efter en stund. */
-function CampGoodbye({ petName, beforePass, onLeave }: { petName?: string; beforePass: boolean; onLeave(): void }) {
+function CampGoodbye({ petName, beforePass, needsWork, onLeave }: { petName?: string; beforePass: boolean; needsWork: boolean; onLeave(): void }) {
   useEffect(() => {
     const t = window.setTimeout(onLeave, 9000)
     return () => window.clearTimeout(t)
@@ -430,9 +439,13 @@ function CampGoodbye({ petName, beforePass, onLeave }: { petName?: string; befor
   return (
     <div className="camp-growth" role="dialog" aria-label="Lägret stänger">
       <div className="camp-growth__card">
-        <p className="camp-eyebrow">{beforePass ? 'Snabbtitten är slut' : 'Lägertiden är slut'}</p>
-        <h2>{beforePass ? `${who} vinkar!` : 'Hej då för idag!'}</h2>
-        <p>{beforePass
+        <p className="camp-eyebrow">{needsWork ? 'Lägret öppnar i morgon' : beforePass ? 'Snabbtitten är slut' : 'Lägertiden är slut'}</p>
+        <h2>{beforePass || needsWork ? `${who} vinkar!` : 'Hej då för idag!'}</h2>
+        <p>{needsWork
+          // Tiden gjord men för få uppgifter: barnet har ALDRIG haft lägertid
+          // i dag, så "lägertiden är slut" var fel besked.
+          ? 'Lägret öppnar när dagens uppgifter är gjorda. Vi ses i morgon!'
+          : beforePass
           ? `Träna klart dagens mattetid och gör dagens uppgifter, så ses ni i lägret och kan leka i 15 minuter.`
           : `${who} ska vila nu. Vi ses i lägret i morgon efter mattetiden!`}</p>
         <div className="camp-growth__actions">
