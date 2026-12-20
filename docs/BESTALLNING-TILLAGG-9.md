@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 9 (dec 2026) — Kvällslägret
 
-**Status: EJ BESTÄLLD.** Det här dokumentet är hela beställningen och går att läsa för sig: stil, referensbilder, filnamn, mått och en färdig prompt per bild. Inget behöver hämtas från `docs/GRAFIKBESTALLNING.md`.
+**Status: del A och B LEVERERADE 20 dec 2026 och inlagda i appen (8 bilder). Delarna G, D, E, F och C återstår (37 bilder).** Det här dokumentet är hela beställningen och går att läsa för sig: stil, referensbilder, filnamn, mått och en färdig prompt per bild. Inget behöver hämtas från `docs/GRAFIKBESTALLNING.md`.
 
 ## Uppdraget i korthet
 

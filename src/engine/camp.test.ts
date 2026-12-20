@@ -90,8 +90,11 @@ describe('Kvällslägret: placering', () => {
     c = changeCamp(c, buy('fern-bed', 'one'), at)
     c = changeCamp(c, buy('moon-bed', 'two'), at)
     c = changeCamp(c, { type: 'place', instanceId: 'one', point: 'bed-1' }, at)
-    expect(changeCamp(c, { type: 'place', instanceId: 'two', point: 'bed-1' }, at)).toBe(c)
     expect(changeCamp(c, { type: 'place', instanceId: 'two', point: 'light-1' }, at)).toBe(c)
+    // Upptagen plats: sakerna byter, den gamla hamnar i packningen.
+    const swapped = changeCamp(c, { type: 'place', instanceId: 'two', point: 'bed-1' }, at)
+    expect(swapped.petProgress.items.find((i) => i.id === 'two')?.point).toBe('bed-1')
+    expect(swapped.petProgress.items.find((i) => i.id === 'one')?.point).toBeUndefined()
     c = changeCamp(c, { type: 'place', instanceId: 'two', point: 'bed-2' }, at)
     c = changeCamp(c, { type: 'place', instanceId: 'one' }, at)
     expect(c.petProgress.items).toHaveLength(2)
@@ -208,7 +211,7 @@ describe('Kvällslägret: hela boden öppen', () => {
 describe('Kvällslägret: godis till vännerna', () => {
   it('varje vän har två godissorter, och de syns först när den vännen bor i lägret', () => {
     const treats = CAMP_CATALOG.filter((i) => i.kind === 'treat')
-    for (const species of ['woodland-frog', 'dune-fox', 'reef-axolotl']) {
+    for (const species of ['woodland-frog', 'dune-fox', 'reef-axolotl', 'crystal-dragon']) {
       expect(treats.filter((t) => t.unlock.kind === 'pet-species' && t.unlock.species === species)).toHaveLength(2)
     }
     const onlyFrog = kid()

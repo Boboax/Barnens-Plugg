@@ -806,3 +806,29 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 @keyframes camp-hide-wiggle { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -4deg; } 92% { rotate: 4deg; } }
 .camp-still .camp-hide { animation: none; }
 @media (prefers-reduced-motion: reduce) { .camp-hide { animation: none; } }
+
+/* Leksakernas egen lek (dec 2026): bubblor stiger, toner slår ut, snurran
+   snurrar. Bilderna är målade (Tillägg 9 A); här rörs de bara. */
+.camp-fx { position: absolute; z-index: 6; width: 26%; pointer-events: none; }
+.camp-fx--bubbles { transform: translate(-50%, -100%); animation: camp-fx-rise 4.6s ease-out both; }
+.camp-fx--drum { transform: translate(-50%, -105%); transform-origin: 50% 100%; animation: camp-fx-burst 2.6s ease-out both; }
+@keyframes camp-fx-rise {
+  0% { opacity: 0; transform: translate(-50%, -70%) scale(.45); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-46%, -170%) scale(1.05); }
+}
+@keyframes camp-fx-burst {
+  0% { opacity: 0; transform: translate(-50%, -85%) scale(.3); }
+  18% { opacity: 1; transform: translate(-50%, -105%) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -125%) scale(1.08); }
+}
+.camp-spin { display: block; width: 100%; aspect-ratio: 1; background-size: 400% 100%; animation: camp-spin .36s steps(4, jump-none) infinite; }
+@keyframes camp-spin { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .camp-fx--bubbles, .camp-fx--drum { animation: camp-fx-fade 3s ease-out both; }
+  .camp-spin { animation-duration: 1.2s; }
+}
+@keyframes camp-fx-fade { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.camp-still .camp-fx--bubbles, .camp-still .camp-fx--drum { animation: camp-fx-fade 3s ease-out both; }

@@ -402,6 +402,16 @@ export const sfx = {
   whoosh(): void {
     tone(220, { dur: 0.28, type: 'sine', gain: 0.4, slideTo: 880 })
   },
+  /** Lägrets trumma — tre mjuka dunk. */
+  trumma(): void {
+    const c = ensure(); if (!c) return
+    for (const [i, f] of [110, 110, 147].entries()) tone(f, { at: c.currentTime + i * 0.22, dur: 0.2, type: 'sine', gain: 0.9, slideTo: f * 0.6 })
+  },
+  /** Såpbubblor — små stigande blipp. */
+  bubblor(): void {
+    const c = ensure(); if (!c) return
+    for (const [i, s] of [0, 4, 7, 12, 9].entries()) tone(freq(C5, s), { at: c.currentTime + i * 0.13, dur: 0.1, type: 'sine', gain: 0.35, slideTo: freq(C5, s + 5) })
+  },
   /** Tick — sista sekunderna i blixtpasset. */
   tick(): void {
     tone(freq(C5, 12), { dur: 0.04, type: 'square', gain: 0.35 })

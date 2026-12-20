@@ -61,13 +61,19 @@ function applyAction(
       const item = owned && catalogItem(owned.itemId)
       if (!owned || !item) return undefined
       if (action.point !== undefined) {
-        // Platsen måste passa föremålets sort och vara ledig.
+        // Platsen måste passa föremålets sort.
         const point = campPoint(action.point)
         if (!point || point.kind !== item.kind) return undefined
-        if (p.items.some((i) => i.id !== owned.id && i.point === point.id)) return undefined
       }
       if (owned.point === action.point) return undefined
-      return { ...p, items: p.items.map((i) => (i.id === owned.id ? { ...i, point: action.point } : i)) }
+      // Står något redan där byter sakerna: den gamla hamnar i packningen.
+      // (Fler saker än platser går att äga — annars gick sista köpet aldrig
+      // att ställa fram.)
+      return {
+        ...p,
+        items: p.items.map((i) => (i.id === owned.id ? { ...i, point: action.point }
+          : action.point !== undefined && i.point === action.point ? { ...i, point: undefined } : i)),
+      }
     }
 
     case 'time': {

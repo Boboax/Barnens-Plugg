@@ -7,6 +7,7 @@ import { CampHero } from './CampHero'
 import { PetSprite } from './PetSprite'
 import { displayStage } from '../../../engine/pet-home'
 import { campImage, itemImage } from './campArt'
+import { sfx } from '../../../sound'
 
 /* Lägervyn: den målade kvällsscenen med elden, vännerna, hjälten och de
    saker barnet ställt fram. Allt interaktivt ligger som knappar ovanpå
@@ -77,10 +78,10 @@ export function CampView(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const [act, setAct] = useState<{ kind: 'toy' | 'rug'; pointId: string; petId?: string } | null>(null)
+  const [act, setAct] = useState<{ kind: 'toy' | 'rug'; pointId: string; petId?: string; toy?: string } | null>(null)
   const actTimer = useRef<number>()
   useEffect(() => () => window.clearTimeout(actTimer.current), [])
-  const playWith = (kind: 'toy' | 'rug', pointId: string, itemName: string): void => {
+  const playWith = (kind: 'toy' | 'rug', pointId: string, itemName: string, itemId?: string): void => {
     const point = campPoint(pointId)
     const awake = pets.slice(0, 4).filter((p) => !p.care?.resting)
     if (!point || awake.length === 0) { props.onMessage('Vännerna sover. Lek en annan gång!'); return }
@@ -90,14 +91,25 @@ export function CampView(props: Props) {
         const d = (p: CampPet): number => { const q = campPoint(p.bedPoint) ?? CAMP_POINTS[pets.indexOf(p)]; return Math.hypot(q.x - point.x, q.y - point.y) }
         return d(a) - d(b)
       })[0]
-      setAct({ kind, pointId, petId: near.id })
-      props.onMessage(`${near.name} leker vid ${itemName.toLowerCase()}!`)
+      setAct({ kind, pointId, petId: near.id, toy: itemId })
+      // Varje leksak har sin egen lek: något att se och något att höra.
+      if (itemId === 'toy-bubbles') { sfx.bubblor(); props.onMessage(`${near.name} jagar såpbubblor!`) }
+      else if (itemId === 'toy-drum') { sfx.trumma(); props.onMessage(`${near.name} dansar till trumman!`) }
+      else if (itemId === 'toy-pinwheel') { sfx.whoosh(); props.onMessage(`${near.name} blåser på vindsnurran!`) }
+      else props.onMessage(`${near.name} leker vid ${itemName.toLowerCase()}!`)
     } else {
       setAct({ kind, pointId })
       props.onMessage(awake.length === 1 ? `${awake[0].name} myser på mattan.` : 'Alla samlas på mattan!')
     }
     actTimer.current = window.setTimeout(() => setAct(null), 5000)
   }
+  /** Namnet på saken som redan står på platsen (en annan än den man flyttar). */
+  const taken = (pointId: string): string | undefined => {
+    const there = items.find((i) => i.point === pointId && i.id !== placingId)
+    return there && catalogItem(there.itemId)?.name
+  }
+  const fx = act?.toy === 'toy-bubbles' ? 'bubbles' : act?.toy === 'toy-drum' ? 'drum' : undefined
+  const fxPoint = fx ? campPoint(act!.pointId) : undefined
   const gifts = (child.worldGifts ?? [])
     .map(giftById)
     .filter((gift): gift is WorldGift => gift !== undefined && (gift.kind === 'camp' || gift.kind === 'pet'))
@@ -138,6 +150,7 @@ export function CampView(props: Props) {
           const point = campPoint(instance.point)
           const item = catalogItem(instance.itemId)
           if (!point || !item) return null
+          const spinning = item.id === 'toy-pinwheel' && act?.toy === 'toy-pinwheel' && act.pointId === point.id
           return (
             <button
               key={instance.id}
@@ -146,15 +159,28 @@ export function CampView(props: Props) {
               aria-label={item.id === 'treasure-chest' ? 'Skattkistan. Öppna och titta på dina troféer' : item.kind === 'toy' || item.kind === 'rug' ? `${item.name}. Tryck så leker vännerna` : `${item.name}, ${point.name}. Flytta eller packa undan`}
               disabled={!canInteract}
               onClick={() => (item.kind === 'toy' || item.kind === 'rug'
-                ? playWith(item.kind, instance.point!, item.name)
+                ? playWith(item.kind, instance.point!, item.name, item.id)
                 // Skattkistan är lägrets minnesskrin: den öppnar troféerna.
                 : item.id === 'treasure-chest' ? props.onOpenTrophies()
                   : props.onStartPlacing(instance.id))}
             >
-              <img src={itemImage(item)} alt="" />
+              {spinning
+                ? <span className="camp-spin" style={{ backgroundImage: `url(${campImage('toy-pinwheel-spin')})` }} aria-hidden="true" />
+                : <img src={itemImage(item)} alt="" />}
             </button>
           )
         })}
+
+        {fx && fxPoint && (
+          <img
+            key={`${act!.pointId}-${fx}`}
+            className={`camp-fx camp-fx--${fx}`}
+            style={{ left: `${fxPoint.x}%`, top: `${fxPoint.y}%` }}
+            src={campImage(fx === 'bubbles' ? 'toy-bubbles-fx' : 'toy-drum-fx')}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
 
         {preview && previewPoint && (
           <img
@@ -213,18 +239,18 @@ export function CampView(props: Props) {
             key={point.id}
             className="camp-placement-target"
             style={{ left: `${point.x}%`, top: `${point.y}%` }}
-            disabled={!canInteract || items.some((i) => i.point === point.id && i.id !== placingId)}
-            aria-label={`Ställ på ${point.name.toLowerCase()}`}
+            disabled={!canInteract}
+            aria-label={taken(point.id) ? `Byt mot ${taken(point.id)!.toLowerCase()} på ${point.name.toLowerCase()}` : `Ställ på ${point.name.toLowerCase()}`}
             onClick={() => props.onPlace(point.id)}
           >
-            ＋<span>{point.name}</span>
+            {taken(point.id) ? '⇄' : '＋'}<span>{taken(point.id) ? `Byt mot ${taken(point.id)!.toLowerCase()}` : point.name}</span>
           </button>
         ))}
       </div>
 
       {placingItem && (
         <div className="camp-placement-bar">
-          <strong>Välj en ledig plats för {placingItem.name.toLowerCase()}.</strong>
+          <strong>Välj en plats för {placingItem.name.toLowerCase()}. Står något där byter de plats.</strong>
           <button className="chip" disabled={!canInteract || !placing?.point} onClick={() => props.onPlace(undefined)}>
             Packa undan
           </button>

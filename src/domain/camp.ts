@@ -74,6 +74,24 @@ export const CAMP_CATALOG: readonly CampCatalogItem[] = [
     description: 'En tunnel och en hängande leksak.',
     unlock: { kind: 'always' }, maxOwned: 2,
   },
+  /* Leksaker med EGEN lek (dec 2026, Tillägg 9 A): ett tryck vid elden
+     gör något man ser och hör — bubblor stiger, snurran snurrar, trumman
+     låter. Ren lek: inga mynt, ingen tid, inget sparas. */
+  {
+    id: 'toy-bubbles', name: 'Såpbubblor', price: 60, kind: 'toy', art: 'toy-bubbles',
+    description: 'Blås bubblor som vännerna jagar.',
+    unlock: { kind: 'always' }, maxOwned: 1,
+  },
+  {
+    id: 'toy-pinwheel', name: 'Vindsnurra', price: 40, kind: 'toy', art: 'toy-pinwheel',
+    description: 'Snurrar i kvällsbrisen när någon blåser.',
+    unlock: { kind: 'always' }, maxOwned: 1,
+  },
+  {
+    id: 'toy-drum', name: 'Trumma', price: 80, kind: 'toy', art: 'toy-drum',
+    description: 'Slå takten så dansar tonerna.',
+    unlock: { kind: 'always' }, maxOwned: 1,
+  },
   {
     // Äldsta barnets idé (okt 2026): få vännerna små igen när man vill. Bara
     // utseendet — tillväxten (behärskade moment) räknas vidare som vanligt,
@@ -123,6 +141,16 @@ export const CAMP_CATALOG: readonly CampCatalogItem[] = [
     description: 'Gelé som pirrar som bubblor i vattnet.',
     unlock: { kind: 'pet-species', species: 'reef-axolotl' }, maxOwned: 1,
   },
+  {
+    id: 'dragon-ember-berry', name: 'Glödbär', price: 30, kind: 'treat', art: 'treat-dragon-ember-berry',
+    description: 'Varma bär som lyser som små lyktor.',
+    unlock: { kind: 'pet-species', species: 'crystal-dragon' }, maxOwned: 1,
+  },
+  {
+    id: 'dragon-crystal-candy', name: 'Kristallkaramell', price: 50, kind: 'treat', art: 'treat-dragon-crystal-candy',
+    description: 'En glittrande karamell som knastrar som is.',
+    unlock: { kind: 'pet-species', species: 'crystal-dragon' }, maxOwned: 1,
+  },
 ]
 
 /** Godiset en art kan få ur skålen (köpt), i katalogordning. */
@@ -158,8 +186,11 @@ export const CAMP_POINTS: readonly CampPoint[] = [
   { id: 'light-3', name: 'Ljuset vid sjön', kind: 'light', x: 57, y: 42, width: 12 },
   { id: 'toy-1', name: 'Lekplats vid stigen', kind: 'toy', x: 64, y: 86, width: 11 },
   { id: 'toy-2', name: 'Lekplats vid tältet', kind: 'toy', x: 26, y: 93, width: 11 },
+  // Fem leksaker går att äga men bara tre ryms — en leksak som ställs på en
+  // upptagen plats byter med den som stod där (engine/camp.ts, 'place').
+  { id: 'toy-3', name: 'Lekplats i gläntan', kind: 'toy', x: 34, y: 63, width: 10 },
   { id: 'storage-1', name: 'Skattplatsen', kind: 'storage', x: 91, y: 80, width: 14 },
-  { id: 'storage-2', name: 'Bokplatsen', kind: 'storage', x: 35, y: 55, width: 10 },
+  { id: 'storage-2', name: 'Bokplatsen', kind: 'storage', x: 36, y: 53, width: 10 },
 ]
 
 export const catalogItem = (id: string): CampCatalogItem | undefined =>
