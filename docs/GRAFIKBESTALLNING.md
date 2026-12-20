@@ -1391,3 +1391,11 @@ stället för enbart lager — ett lager som ska träffa tälttaket på pixeln
 är svårare att få rätt än en ommålad bild. Inget är byggt i appen — koden
 skrivs när bilderna finns. I de ommålade bilderna får inget flytta sig
 (`CAMP_POINTS` pekar på bestämda platser).
+
+## Tillägg 11 (dec 2026) · Gåvornas vindskydd i gläntan (3) — EJ BESTÄLLD
+
+Fristående beställning: `docs/BESTALLNING-TILLAGG-11.md`. Ett målat
+vindskydd med fjorton bestämda platser (krokar, nischer, korg, kvist) för
+världsgåvorna, i sommar- och vinterskick, plus en numrerad platskarta.
+Bakgrund: gåvorna stod löst på gräset och såg utplacerade ut. Tills bilden
+finns ligger gåvorna i skattkistan och barnet ställer fram högst fyra.

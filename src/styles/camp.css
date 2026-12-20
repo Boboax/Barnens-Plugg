@@ -143,6 +143,9 @@
 }
 .camp-chest__shelf button { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 5px 4px #000a); }
 .camp-chest__shelf img { display: block; width: 100%; }
+/* Gåvor som står framme i gläntan är bleka i kistan; den valda lyser. */
+.camp-chest__shelf .camp-chest__out img { opacity: .4; }
+.camp-chest__shelf button[aria-pressed='true'] { filter: drop-shadow(0 0 8px #ffe9a8) drop-shadow(0 5px 4px #000a); }
 .camp-chest__plate {
   position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(92%, 640px);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px;
@@ -232,6 +235,11 @@
   filter: drop-shadow(0 4px 3px #0008);
 }
 .camp-world-gift img { display: block; width: 100%; }
+/* En mjuk skugga på marken, så att saken står I gläntan och inte ovanpå den. */
+.camp-world-gift::before {
+  content: ''; position: absolute; left: 8%; right: 8%; bottom: -4%; height: 16%; z-index: -1; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(closest-side, #0a1020aa, #0a102000);
+}
 
 /* ---------- Paneler: handelsbod och stationer ---------- */
 

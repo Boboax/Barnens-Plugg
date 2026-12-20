@@ -9,7 +9,7 @@ import { displayStage } from '../../../engine/pet-home'
 import { campImage, giftImage, itemImage } from './campArt'
 import { sfx } from '../../../sound'
 import { campSeason } from '../../../domain/seasons'
-import type { CampAction } from '../../../engine/camp'
+import { GIFTS_OUT_MAX, shownGifts, type CampAction } from '../../../engine/camp'
 import { campDay } from '../../campDay'
 import { CampSeasonItems, CampSeasonSky, SnowmanChoices } from './CampSeasonLayer'
 
@@ -72,27 +72,16 @@ const GIFT_ACT: Record<string, 'roll' | 'glow' | 'swing' | 'flutter' | 'bounce'>
   'brak-honung': 'bounce', 'brak-snokudde': 'bounce', 'diagram-snacka': 'bounce',
 }
 
-/** Var gåvorna står i gläntan (dec 2026): utspridda som om någon ställt
-    dit dem — lyktor och banér längre bak, bollarna där man leker — i
-    stället för i ett rutnät ("allt står på rad", barnets ord). Procent av
-    EN skärmbredd, nederkant mitt på saken. Ytorna är fria från
-    möbleringsplatser, gömställen och årstidens saker (SPOT). */
-const GIFT_SPOT: Record<string, { x: number; y: number; width: number }> = {
-  'skogen-baner': { x: 129, y: 46, width: 7 },
-  'monster-vindspel': { x: 136, y: 53, width: 6.5 },
-  'former-stjarntalt': { x: 145, y: 47, width: 9 },
-  'monster-fjaril': { x: 152, y: 41, width: 5 },
-  'samband-spoklykta': { x: 153, y: 54, width: 6 },
-  'diagram-segel': { x: 160, y: 46, width: 7 },
-  'brak-snokudde': { x: 168, y: 50, width: 6.5 },
-  'dalen-lykta': { x: 128, y: 60, width: 6 },
-  'dalen-sifferboll': { x: 138, y: 64, width: 5.5 },
-  'skogen-drakboll': { x: 146, y: 67, width: 5.5 },
-  'former-sandboll': { x: 157, y: 62, width: 5.5 },
-  'brak-honung': { x: 166, y: 63, width: 6 },
-  'diagram-snacka': { x: 173, y: 65, width: 5.5 },
-  'samband-spokboll': { x: 153, y: 73, width: 5.5 },
-}
+/** Gläntans fyra gåvoplatser (dec 2026). Alla fjorton gåvor på en gång —
+    i rutnät eller utspridda — såg utplacerade ut, utan sammanhang
+    (förälderns ord). Nu bor gåvorna i skattkistan och barnet ställer fram
+    några få; de står kring gläntans mitt som saker man tagit med sig ut.
+    Procent av EN skärmbredd, nederkant mitt på saken; fria från
+    möbleringsplatser, gömställen och årstidens saker. En målad plats för
+    gåvorna är beställd (Tillägg 11). */
+const GIFT_SLOTS = [
+  { x: 146, y: 50, width: 8.5 }, { x: 131, y: 56, width: 7.5 }, { x: 160, y: 56, width: 7.5 }, { x: 170, y: 66, width: 7 },
+] as const
 
 const WEATHER_LINE = {
   fireflies: 'I kväll är gläntan full av eldflugor.',
@@ -236,7 +225,7 @@ export function CampView(props: Props) {
     if (previewPoint) pan(previewPoint.x > 100)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewPoint?.id])
-  const [chestNote, setChestNote] = useState<string>()
+  const [chestPick, setChestPick] = useState<string>()
   const hide = canInteract ? dailyHide(child) : undefined
   const [foundToday, setFoundToday] = useState(() => !!hide && FOUND.has(hide.key))
   const hideActive = hide && !pets.find((p) => p.id === hide.petId)?.care?.resting ? hide : undefined
@@ -296,9 +285,11 @@ export function CampView(props: Props) {
     .map(giftById)
     .filter((gift): gift is WorldGift => gift !== undefined && (gift.kind === 'camp' || gift.kind === 'pet'))
     .slice(-14)
-    // Det som står längst bak ritas först, så att det närmaste hamnar överst.
-    .sort((a, b) => (GIFT_SPOT[a.id]?.y ?? 0) - (GIFT_SPOT[b.id]?.y ?? 0))
+  // I gläntan står bara de gåvor barnet ställt fram (engine/camp: shownGifts).
+  const out = shownGifts(child).map(giftById).filter((gift): gift is WorldGift => gift !== undefined)
+  const isOut = (id: string): boolean => out.some((g) => g.id === id)
 
+  const picked = gifts.find((g) => g.id === chestPick)
   live.current = { pets, hidingId: hiding?.petId, busy: !!duo || !!act }
   return (
     <>
@@ -324,9 +315,8 @@ export function CampView(props: Props) {
           choosing={dressing} onChoosing={setDressing}
         />
 
-        {gifts.map((gift, i) => {
-          // En gåva utan egen plats (framtida) ställs i en gles rad längst bak.
-          const spot = GIFT_SPOT[gift.id] ?? { x: 126 + i * 3.4, y: 40, width: 5 }
+        {out.map((gift, i) => {
+          const spot = GIFT_SLOTS[i % GIFT_SLOTS.length]
           return (
             <button
               key={gift.id}
@@ -470,17 +460,22 @@ export function CampView(props: Props) {
             <img className="camp-chest__bg" src={campImage('treasure-chest-open')} alt="" />
             <div className="camp-chest__shelf">
               {gifts.map((gift) => (
-                <button key={gift.id} aria-label={gift.name} onClick={() => setChestNote(`${gift.name}. ${gift.description}`)}>
+                <button key={gift.id} className={isOut(gift.id) ? 'camp-chest__out' : undefined} aria-label={`${gift.name}${isOut(gift.id) ? ', står framme i gläntan' : ''}`} aria-pressed={chestPick === gift.id} onClick={() => setChestPick(gift.id)}>
                   <img src={giftImage(gift)} alt="" />
                 </button>
               ))}
             </div>
             <div className="camp-chest__plate">
-              <p>{chestNote ?? (gifts.length > 0
-                ? 'Här ligger gåvorna från världarna. Tryck på en så får du veta mer.'
-                : 'Kistan är tom än. Gåvorna du får i världarna hamnar här.')}</p>
+              <p>{picked ? `${picked.name}. ${picked.description}` : gifts.length > 0
+                ? `Här ligger gåvorna från världarna. Tryck på en och ställ fram den i gläntan — högst ${GIFTS_OUT_MAX} åt gången.`
+                : 'Kistan är tom än. Gåvorna du får i världarna hamnar här.'}</p>
+              {picked && canInteract && (isOut(picked.id)
+                ? <button className="chip" onClick={() => props.onChange({ type: 'gift-show', giftId: picked.id, show: false })}>Lägg tillbaka i kistan</button>
+                : out.length < GIFTS_OUT_MAX
+                  ? <button className="chip" onClick={() => props.onChange({ type: 'gift-show', giftId: picked.id, show: true })}>Ställ fram i gläntan</button>
+                  : <strong>Gläntan är full. Lägg tillbaka en gåva först.</strong>)}
               <button className="chip" onClick={props.onOpenTrophies}>Se troféerna</button>
-              <button className="chip" onClick={() => { setChestOpen(false); setChestNote(undefined) }}>Stäng kistan</button>
+              <button className="chip" onClick={() => { setChestOpen(false); setChestPick(undefined) }}>Stäng kistan</button>
             </div>
           </div>
         )}
