@@ -1374,9 +1374,12 @@ helfigur, porträtt och stridsposer och blir ett eget tillägg.
 
 ## Tillägg 10 (dec 2026) · Årstider och högtider i kvällslägret (10) — EJ BESTÄLLD
 
-Fristående beställning: `docs/BESTALLNING-TILLAGG-10.md`. Tre årstidslager
-över lägerpanoramat (vinter, höst, vår), två kakel med fallande snö och
-löv, och fem saker som ställs fram vid jul, lucia, midsommar, påsk och i
-slutet av oktober. Inget är byggt i appen — koden skrivs när bilderna
-finns. Årstidslagren måste passa exakt över lägerbilden; går det inte
-levereras hela bilden ommålad i stället (står i beställningen).
+Fristående beställning: `docs/BESTALLNING-TILLAGG-10.md`. Tre HELA
+lägerbilder ommålade för vinter, höst och vår (sommaren är dagens bild),
+två genomskinliga kakel med fallande snö och löv som läggs över, och fem
+saker som ställs fram vid jul, lucia, midsommar, påsk och i slutet av
+oktober. Ändrat dec 2026 på förälderns begäran: ny grafik + lager i
+stället för enbart lager — ett lager som ska träffa tälttaket på pixeln
+är svårare att få rätt än en ommålad bild. Inget är byggt i appen — koden
+skrivs när bilderna finns. I de ommålade bilderna får inget flytta sig
+(`CAMP_POINTS` pekar på bestämda platser).
