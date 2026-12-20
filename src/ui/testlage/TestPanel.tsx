@@ -10,7 +10,7 @@ import { currentMomentId } from '../../engine/progress'
 import { GROWTH_VERSION, STAGE_FROM, masteredCount, petDay, petStage } from '../../engine/pet-home'
 import { PET_ORDER, emptyPetProgress } from '../../domain/pet-home'
 import { useStore } from '../store'
-import { CAMP_DAY_KEY, campDay } from '../campDay'
+import { CAMP_ALL_GIFTS_KEY, CAMP_DAY_KEY, campDay, testAllGifts } from '../campDay'
 import { LESSONS } from '../../domain/lessons'
 import { LessonPlayer } from '../components/lessons/LessonPlayer'
 
@@ -117,6 +117,10 @@ export function TestPanel({ child }: { child: ChildProfile }) {
               }}>{label}</button>
             ))}
             <button className="btn btn-quiet" onClick={() => patch((c) => ({ ...c, petProgress: { ...c.petProgress, snowman: undefined } }))}>Riv snögubben</button>
+            <button className="btn btn-quiet" onClick={() => { if (testAllGifts()) sessionStorage.removeItem(CAMP_ALL_GIFTS_KEY); else sessionStorage.setItem(CAMP_ALL_GIFTS_KEY, '1'); setOpen(false) }}>
+              Vindskyddet: {testAllGifts() ? 'visa barnets val' : 'visa alla 14 (bara på skärmen)'}
+            </button>
+            <button className="btn btn-quiet" onClick={() => patch((c) => ({ ...c, petProgress: { ...c.petProgress, giftsOut: undefined } }))}>Nollställ gåvovalet</button>
           </div>
 
           <h4 style={H}>Minilektioner (filmerna)</h4>

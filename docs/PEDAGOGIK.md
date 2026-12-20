@@ -291,7 +291,9 @@ de senast klarade kunskapskollarna — firandet ska peka på lärandet.
 Lägret är dubbelt så brett (elden och gläntan) och rullas i sidled; världarnas
 gåvor har sina bestämda platser i gläntans målade vindskydd (Tillägg 11:
 krokar, hyllnischer och en korg) och ligger också i den öppna
-skattkistan. Lösa gåvor på gräset såg utplacerade ut hur de än stod. Vissa kvällar har väder (eldflugor, norrsken, stjärnfall) —
+skattkistan. Lösa gåvor på gräset såg utplacerade ut hur de än stod. Barnet
+väljer fortfarande själv vilka (högst fyra) som hänger framme — valet är
+barnets sätt att inreda, och skyddet blir aldrig överfullt. Vissa kvällar har väder (eldflugor, norrsken, stjärnfall) —
 bestämt av datumet, lika för alla, aldrig en belöning. Mantlarna är
 målade. Tittutleken minns sin runda och det längsta rekordet står i
 minnesboken — ett eget rekord, aldrig jämfört med syskon och utan mynt

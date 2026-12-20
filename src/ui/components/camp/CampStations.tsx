@@ -8,7 +8,7 @@ import { WORLDS, worldById } from '../../../domain/worlds'
 import { bossGiftForWorld, giftById, ownedBossRelics, type WorldGift } from '../../../domain/world-gifts'
 import { RelicArt } from '../battle/RelicArt'
 import '../../../styles/relics.css'
-import type { CampAction } from '../../../engine/camp'
+import { GIFTS_OUT_MAX, shownGifts, type CampAction } from '../../../engine/camp'
 import { CampHero } from './CampHero'
 import { PetHouse } from './PetHouse'
 import { petStageImage, giftImage } from './campArt'
@@ -72,7 +72,7 @@ export function CampStations({ station, child, canInteract, onChange, onMessage,
     return <Wardrobe child={child} canInteract={canInteract} onChange={onChange} onMessage={onMessage} />
   }
   if (station === 'trophies') return <TrophyHall child={child} />
-  return <BookCorner child={child} />
+  return <BookCorner child={child} canInteract={canInteract} onChange={onChange} />
 }
 
 /** En piedestal per värld. Erövrade reliker lyser; de andra står som
@@ -156,7 +156,8 @@ function Wardrobe({ child, canInteract, onChange, onMessage }: {
 }
 
 /** Minnen: varje vän med världen den hittades i, och alla världsgåvor. */
-function BookCorner({ child }: { child: ChildProfile }) {
+function BookCorner({ child, canInteract, onChange }: { child: ChildProfile; canInteract: boolean; onChange(action: CampAction): void }) {
+  const out = shownGifts(child)
   const gifts = (child.worldGifts ?? [])
     .map(giftById)
     .filter((gift): gift is WorldGift => gift !== undefined)
@@ -174,6 +175,7 @@ function BookCorner({ child }: { child: ChildProfile }) {
         ))}
       </div>
       <h3 className="display">Världsgåvor</h3>
+      {gifts.length > 0 && <p className="camp-note">Högst {GIFTS_OUT_MAX} gåvor får plats i vindskyddet i gläntan åt gången. Resten ligger tryggt här.</p>}
       {gifts.length > 0 ? (
         <div className="camp-gift-library">
           {gifts.map((gift) => (
@@ -181,6 +183,11 @@ function BookCorner({ child }: { child: ChildProfile }) {
               {giftImage(gift) ? <img src={giftImage(gift)} alt="" /> : <span aria-hidden="true">{gift.emoji}</span>}
               <strong>{gift.name}</strong>
               <small>{gift.effect}</small>
+              {/* Lägrets och vännernas gåvor går att ställa fram i gläntan —
+                  även för den som inte har skattkistan framme. */}
+              {(gift.kind === 'camp' || gift.kind === 'pet') && (out.includes(gift.id)
+                ? <button className="chip" disabled={!canInteract} onClick={() => onChange({ type: 'gift-show', giftId: gift.id, show: false })}>Hänger i vindskyddet · ställ undan</button>
+                : <button className="chip" disabled={!canInteract || out.length >= GIFTS_OUT_MAX} onClick={() => onChange({ type: 'gift-show', giftId: gift.id, show: true })}>Ställ fram i vindskyddet</button>)}
             </article>
           ))}
         </div>

@@ -13,3 +13,11 @@ export function campDay(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+
+/** Testläget: visa alla fjorton gåvor i vindskyddet, oavsett barnets val
+    — för att granska skyddet fullt. Sparas aldrig på barnet. */
+export const CAMP_ALL_GIFTS_KEY = 'testlage-alla-gavor'
+export function testAllGifts(): boolean {
+  if (!__TESTLAGE__) return false
+  try { return sessionStorage.getItem(CAMP_ALL_GIFTS_KEY) === '1' } catch { return false }
+}

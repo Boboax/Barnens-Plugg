@@ -1400,3 +1400,12 @@ världsgåvorna, i sommar- och vinterskick, plus en numrerad platskarta.
 Bakgrund: gåvorna stod löst på gräset och såg utplacerade ut. Inlagt dec 2026: `gift-shelter` och
 `gift-shelter-winter` i `public/art/camp/`, platserna i
 `ui/components/camp/GiftShelter.tsx` (leveransens koordinater).
+
+## Tillägg 12 (dec 2026) · Eld, rörelse och förankring (upp till 8) — INTE BESTÄLLD
+
+Fristående beställning: `docs/BESTALLNING-TILLAGG-12.md`. Kom ur den
+grafiska genomgången av lägret, gläntan och kartorna: målad eldremsa (i dag
+kodritad), fjärilens vingslag, markfläckar i gräs och snö, ommålad
+rikeskarta i dubbel upplösning och husets målade stil plus en första lokal
+kartdetalj, samt en valfri förgrundsremsa i gläntan. I prioritetsordning —
+beställ uppifrån.

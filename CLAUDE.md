@@ -187,6 +187,10 @@ publikt för Pages på gratisplanen.
   (`SHELTER_PLACES` i `camp/GiftShelter.tsx`, leveransens koordinater,
   ändra dem inte på känn). Ny lägergåva: beställ en plats i skyddet först.
   I gläntan är skyddet EN knapp; gåvorna trycker man på i närbilden.
+  Barnet väljer vilka (högst fyra, `shownGifts`) som hänger framme; skyddet
+  ritas i lager (markskugga, bild, lyktsken, gåvor, korgkant) och varje
+  gåvas rörelse följer hur den sitter (`ShelterKind`). Alla 14 samtidigt
+  finns bara som testlägesknapp.
 - **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
   INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
   högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 24 MB, höjt dec 2026) hämtas först när

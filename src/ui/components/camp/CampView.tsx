@@ -9,8 +9,8 @@ import { displayStage } from '../../../engine/pet-home'
 import { campImage, giftImage, itemImage } from './campArt'
 import { sfx } from '../../../sound'
 import { campSeason } from '../../../domain/seasons'
-import type { CampAction } from '../../../engine/camp'
-import { campDay } from '../../campDay'
+import { GIFTS_OUT_MAX, shownGifts, type CampAction } from '../../../engine/camp'
+import { campDay, testAllGifts } from '../../campDay'
 import { GiftShelter } from './GiftShelter'
 import { CampSeasonItems, CampSeasonSky, SnowmanChoices } from './CampSeasonLayer'
 
@@ -54,28 +54,28 @@ const HIDE_SPOTS = [
 ] as const
 /** Lediga gräsytor dit en vän kan gå på egen hand (elden och gläntan). */
 const STROLL_SPOTS = [
-  { x: 50, y: 68 }, { x: 112, y: 82 }, { x: 183, y: 99 }, { x: 152, y: 82 },
+  { x: 50, y: 68 }, { x: 112, y: 82 }, { x: 183, y: 99 }, { x: 160, y: 74 },
 ] as const
 const GLADE_FROM = 1 // de sista ligger i gläntan
 /** Banan för jage i gläntan — runt mattan, på öppet gräs. */
 const CHASE_PATH = [
-  { x: 112, y: 84 }, { x: 134, y: 84 }, { x: 176, y: 82 }, { x: 184, y: 98 }, { x: 120, y: 99 },
+  { x: 112, y: 84 }, { x: 134, y: 68 }, { x: 176, y: 68 }, { x: 184, y: 98 }, { x: 120, y: 99 },
 ] as const
 const CHASE_STEPS = 9
 
-/** Vad gåvan gör när man trycker på den: en liten rörelse och ibland ett
-    ljud. Bara lek — inget sparas, inget belönas. */
-const GIFT_ACT: Record<string, 'roll' | 'glow' | 'swing' | 'flutter' | 'bounce'> = {
-  'dalen-sifferboll': 'roll', 'skogen-drakboll': 'roll', 'former-sandboll': 'roll', 'samband-spokboll': 'roll',
-  'dalen-lykta': 'glow', 'former-stjarntalt': 'glow', 'samband-spoklykta': 'glow',
-  'monster-vindspel': 'swing', 'skogen-baner': 'swing', 'diagram-segel': 'swing',
-  'monster-fjaril': 'flutter',
-  'brak-honung': 'bounce', 'brak-snokudde': 'bounce', 'diagram-snacka': 'bounce',
+/** Gåvans ljud när man trycker på den (rörelsen bestäms av hur saken
+    sitter i vindskyddet). Bara lek — inget sparas, inget belönas. */
+const GIFT_SOUND: Record<string, 'klang' | 'klick' | 'whoosh'> = {
+  'monster-vindspel': 'klang', 'diagram-snacka': 'whoosh',
+  'dalen-sifferboll': 'klick', 'skogen-drakboll': 'klick', 'former-sandboll': 'klick', 'samband-spokboll': 'klick',
+  'brak-honung': 'klick', 'brak-snokudde': 'klick',
 }
 
-/** I vindskyddet hänger och ligger sakerna: en boll rullar inte ut ur
-    korgen och en fjäril flyger inte genom taket — de gungar och studsar. */
-const SHELTER_ACT: Record<string, string> = { roll: 'bounce', glow: 'glow', swing: 'swing', flutter: 'swing', bounce: 'bounce' }
+/** Reservplatser på gräset: används bara om vindskyddets bild inte går
+    att läsa (då ska gåvorna ändå gå att se och trycka på). */
+const GIFT_SLOTS = [
+  { x: 146, y: 50, width: 8.5 }, { x: 131, y: 56, width: 7.5 }, { x: 160, y: 56, width: 7.5 }, { x: 170, y: 66, width: 7 },
+] as const
 
 const WEATHER_LINE = {
   fireflies: 'I kväll är gläntan full av eldflugor.',
@@ -130,13 +130,24 @@ export function CampView(props: Props) {
   const [chestOpen, setChestOpen] = useState(false)
   const [shelterOpen, setShelterOpen] = useState(false)
   const [shelterNote, setShelterNote] = useState<string>()
+  const [shelterBroken, setShelterBroken] = useState(false)
+  const shelterRef = useRef<HTMLButtonElement>(null)
+  const shelterCloseRef = useRef<HTMLButtonElement>(null)
+  const closeShelter = (): void => { setShelterOpen(false); setShelterNote(undefined); shelterRef.current?.focus({ preventScroll: true }) }
+  // Närbilden stängs med Escape, och fokus går till stängknappen och tillbaka.
+  useEffect(() => {
+    if (!shelterOpen) return
+    shelterCloseRef.current?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') closeShelter() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shelterOpen])
   const [giftAct, setGiftAct] = useState<string>()
   const giftTimer = useRef<number>()
   const playGift = (gift: WorldGift): void => {
-    const kind = GIFT_ACT[gift.id]
-    if (kind === 'swing' && gift.id === 'monster-vindspel') sfx.klang()
-    else if (kind === 'roll' || kind === 'bounce') sfx.klick()
-    else if (gift.id === 'diagram-snacka') sfx.whoosh()
+    const sound = GIFT_SOUND[gift.id]
+    if (sound) sfx[sound]()
     window.clearTimeout(giftTimer.current)
     setGiftAct(undefined)
     // Nästa bildruta, så att samma gåva kan spelas igen direkt.
@@ -182,7 +193,7 @@ export function CampView(props: Props) {
   /** Var en vän står under en gemensam lek, eller undefined. */
   const duoSpot = (petId: string): { x: number; y: number } | undefined => {
     if (!duo || (petId !== duo.a && petId !== duo.b)) return undefined
-    if (duo.kind === 'greet') return duo.step >= 2 ? undefined : { x: 150 + (petId === duo.a ? -6 : 6), y: 82 }
+    if (duo.kind === 'greet') return duo.step >= 2 ? undefined : { x: 150 + (petId === duo.a ? -6 : 6), y: 72 }
     if (duo.step >= CHASE_STEPS) return undefined
     // Den som jagar ligger ett steg efter.
     const i = Math.max(0, duo.step - (petId === duo.b ? 1 : 0))
@@ -221,7 +232,7 @@ export function CampView(props: Props) {
     if (previewPoint) pan(previewPoint.x > 100)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewPoint?.id])
-  const [chestNote, setChestNote] = useState<string>()
+  const [chestPick, setChestPick] = useState<string>()
   const hide = canInteract ? dailyHide(child) : undefined
   const [foundToday, setFoundToday] = useState(() => !!hide && FOUND.has(hide.key))
   const hideActive = hide && !pets.find((p) => p.id === hide.petId)?.care?.resting ? hide : undefined
@@ -281,7 +292,13 @@ export function CampView(props: Props) {
     .map(giftById)
     .filter((gift): gift is WorldGift => gift !== undefined && (gift.kind === 'camp' || gift.kind === 'pet'))
     .slice(-14)
+  // I vindskyddet hänger de gåvor barnet ställt fram (engine/camp:
+  // shownGifts — högst fyra, valda i kistan eller bokhörnan).
+  const shown = shownGifts(child)
+  const out = testAllGifts() ? gifts : shown.map(giftById).filter((gift): gift is WorldGift => gift !== undefined)
+  const isOut = (id: string): boolean => shown.includes(id)
 
+  const picked = gifts.find((g) => g.id === chestPick)
   live.current = { pets, hidingId: hiding?.petId, busy: !!duo || !!act }
   return (
     <>
@@ -307,11 +324,29 @@ export function CampView(props: Props) {
           choosing={dressing} onChoosing={setDressing}
         />
 
-        {/* Gåvornas vindskydd: i gläntan är det EN knapp; gåvorna trycker
-            man på i närbilden, där de är stora nog för ett barnfinger. */}
-        <button className="camp-shelter" aria-label={gifts.length > 0 ? 'Gåvornas vindskydd. Titta närmare på gåvorna' : 'Gåvornas vindskydd. Här hamnar gåvorna från världarna'} onClick={() => setShelterOpen(true)}>
-          <GiftShelter gifts={gifts} winter={season.winter} />
-        </button>
+        {/* Gåvornas vindskydd. I gläntan är hela skyddet EN knapp: på en
+            iPad sitter krokarna under tre millimeter från varandra, så
+            gåvorna trycker man på i närbilden. */}
+        {!shelterBroken ? (
+          <button
+            ref={shelterRef}
+            className="camp-shelter"
+            aria-label={out.length > 0 ? 'Gåvornas vindskydd. Titta närmare på gåvorna' : 'Gåvornas vindskydd. Här hänger gåvorna du ställer fram'}
+            onClick={() => setShelterOpen(true)}
+          >
+            <GiftShelter gifts={out} winter={season.winter} breeze={atGlade && !props.still && !shelterOpen} onBroken={() => setShelterBroken(true)} />
+          </button>
+        ) : out.slice(0, GIFT_SLOTS.length).map((gift, i) => (
+          <button
+            key={gift.id}
+            className={`camp-world-gift${giftAct === gift.id ? ' camp-world-gift--act' : ''}`}
+            style={{ left: `${GIFT_SLOTS[i].x}%`, top: `${GIFT_SLOTS[i].y}%`, width: `${GIFT_SLOTS[i].width}%` }}
+            aria-label={gift.name}
+            onClick={() => playGift(gift)}
+          >
+            <img src={giftImage(gift)} alt="" />
+          </button>
+        ))}
 
         {tent && ownsCampItem(child, tent.id) && (
           <button className="camp-tent" aria-label="Gå in i husdjurstältet" onClick={props.onOpenFriends}>
@@ -439,13 +474,13 @@ export function CampView(props: Props) {
         )}
 
         {shelterOpen && (
-          <div className="camp-shelter-view" role="dialog" aria-label="Gåvornas vindskydd">
-            <GiftShelter gifts={gifts} winter={season.winter} acting={giftAct ? { id: giftAct, kind: SHELTER_ACT[GIFT_ACT[giftAct] ?? 'bounce'] } : undefined} onGift={playGift} />
+          <div className="camp-shelter-view" role="dialog" aria-modal="true" aria-label="Gåvornas vindskydd">
+            <GiftShelter gifts={out} winter={season.winter} actingId={giftAct} onGift={playGift} />
             <div className="camp-chest__plate">
-              <p>{shelterNote ?? (gifts.length > 0
-                ? 'Här har gåvorna från världarna sina platser. Tryck på en!'
-                : 'Här finns en krok, en hylla eller en plats i korgen för varje gåva du får i världarna.')}</p>
-              <button className="chip" onClick={() => { setShelterOpen(false); setShelterNote(undefined) }}>Tillbaka till gläntan</button>
+              <p>{shelterNote ?? (out.length > 0
+                ? 'Här hänger gåvorna du har ställt fram. Tryck på en!'
+                : 'Här finns en krok, en hylla eller en plats i korgen för varje gåva. Ställ fram dem från skattkistan eller bokhörnan.')}</p>
+              <button ref={shelterCloseRef} className="chip" onClick={closeShelter}>Tillbaka till gläntan</button>
             </div>
           </div>
         )}
@@ -455,17 +490,22 @@ export function CampView(props: Props) {
             <img className="camp-chest__bg" src={campImage('treasure-chest-open')} alt="" />
             <div className="camp-chest__shelf">
               {gifts.map((gift) => (
-                <button key={gift.id} aria-label={gift.name} onClick={() => setChestNote(`${gift.name}. ${gift.description}`)}>
+                <button key={gift.id} className={isOut(gift.id) ? 'camp-chest__out' : undefined} aria-label={`${gift.name}${isOut(gift.id) ? ', hänger i vindskyddet' : ''}`} aria-pressed={chestPick === gift.id} onClick={() => setChestPick(gift.id)}>
                   <img src={giftImage(gift)} alt="" />
                 </button>
               ))}
             </div>
             <div className="camp-chest__plate">
-              <p>{chestNote ?? (gifts.length > 0
-                ? 'Här ligger gåvorna från världarna. Tryck på en så får du veta mer.'
-                : 'Kistan är tom än. Gåvorna du får i världarna hamnar här.')}</p>
+              <p>{picked ? `${picked.name}. ${picked.description}` : gifts.length > 0
+                ? `Här ligger gåvorna från världarna. Tryck på en och ställ fram den i vindskyddet i gläntan — högst ${GIFTS_OUT_MAX} åt gången.`
+                : 'Kistan är tom än. Gåvorna du får i världarna hamnar här.'}</p>
+              {picked && canInteract && (isOut(picked.id)
+                ? <button className="chip" onClick={() => props.onChange({ type: 'gift-show', giftId: picked.id, show: false })}>Lägg tillbaka i kistan</button>
+                : shown.length < GIFTS_OUT_MAX
+                  ? <button className="chip" onClick={() => props.onChange({ type: 'gift-show', giftId: picked.id, show: true })}>Ställ fram i vindskyddet</button>
+                  : <strong>Vindskyddet är fullt. Lägg tillbaka en gåva först.</strong>)}
               <button className="chip" onClick={props.onOpenTrophies}>Se troféerna</button>
-              <button className="chip" onClick={() => { setChestOpen(false); setChestNote(undefined) }}>Stäng kistan</button>
+              <button className="chip" onClick={() => { setChestOpen(false); setChestPick(undefined) }}>Stäng kistan</button>
             </div>
           </div>
         )}
