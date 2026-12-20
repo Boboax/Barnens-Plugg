@@ -143,6 +143,9 @@
 }
 .camp-chest__shelf button { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 5px 4px #000a); }
 .camp-chest__shelf img { display: block; width: 100%; }
+/* Gåvor som står framme i gläntan är bleka i kistan; den valda lyser. */
+.camp-chest__shelf .camp-chest__out img { opacity: .4; }
+.camp-chest__shelf button[aria-pressed='true'] { filter: drop-shadow(0 0 8px #ffe9a8) drop-shadow(0 5px 4px #000a); }
 .camp-chest__plate {
   position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(92%, 640px);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px;
@@ -226,15 +229,17 @@
 
 /* Världarnas gåvor står uppställda längs gläntans bortre kant (målade
    bilder, Tillägg 9 F) — och ligger i skattkistan. */
-.camp-world-gifts {
-  position: absolute; left: 124%; top: 36%; width: 52%; z-index: 2;
-  display: grid; grid-template-columns: repeat(7, 1fr); gap: 1% 1.5%;
-}
 .camp-world-gift {
-  width: 100%; min-height: 44px; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer;
+  position: absolute; z-index: 2; transform: translate(-50%, -100%);
+  min-width: 44px; min-height: 44px; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer;
   filter: drop-shadow(0 4px 3px #0008);
 }
 .camp-world-gift img { display: block; width: 100%; }
+/* En mjuk skugga på marken, så att saken står I gläntan och inte ovanpå den. */
+.camp-world-gift::before {
+  content: ''; position: absolute; left: 8%; right: 8%; bottom: -4%; height: 16%; z-index: -1; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(closest-side, #0a1020aa, #0a102000);
+}
 
 /* ---------- Paneler: handelsbod och stationer ---------- */
 
@@ -857,7 +862,9 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 }
 .camp-hide img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
 @keyframes camp-hide-wiggle { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -4deg; } 92% { rotate: 4deg; } }
-.camp-still .camp-hide { animation: none; }
+.camp-still .camp-hide, .camp-hide--found { animation: none; }
+/* Hittad: gömstället står kvar men drar sig undan bakom vännerna. */
+.camp-hide--found { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .camp-hide { animation: none; } }
 
 /* Leksakernas egen lek (dec 2026): bubblor stiger, toner slår ut, snurran
@@ -955,7 +962,7 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 .camp-snowman--empty { filter: none; }
 /* Text på bilden sitter på en egen mörk platta (garanterad kontrast). */
 .camp-snowman__call {
-  position: absolute; left: 0; bottom: 6%; white-space: nowrap;
+  position: absolute; left: 0; bottom: 74%; white-space: nowrap;
   min-height: 44px; display: inline-flex; align-items: center; padding: 8px 14px;
   border: 1px solid #af915b; border-radius: 22px; background: #182823eb; color: #fbeac8; font-weight: 800; font-size: 14px;
 }
