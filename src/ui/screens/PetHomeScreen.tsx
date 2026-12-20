@@ -3,7 +3,8 @@ import type { ChildProfile } from '../../domain/types'
 import { DAILY_PET_COINS, PET_STAGE_NAMES, petSpecies, type CampPet } from '../../domain/pet-home'
 import { catalogItem, type CampCatalogItem } from '../../domain/camp'
 import { worldById } from '../../domain/worlds'
-import { campAccess, homeSecondsLeft, peekSecondsLeft, petGrewUnseen, petStage } from '../../engine/pet-home'
+import { campAccess, homeSecondsLeft, peekSecondsLeft, petGrewUnseen, petStage, recentlyLearned } from '../../engine/pet-home'
+import { momentById } from '../../domain/curriculum'
 import { speak, stopSpeaking } from '../../tts'
 import { fireConfetti } from '../fx/confetti'
 import { useStore } from '../store'
@@ -132,6 +133,7 @@ function Camp({ child }: { child: ChildProfile }) {
 
   const leave = (): void => store.go(store.secondsLeftToday(child) <= 0 ? 'time-up' : 'home')
   const shopRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<HTMLDivElement>(null)
   const open = (next: View): void => {
     setView(next)
     setPlacingId('')
@@ -214,7 +216,7 @@ function Camp({ child }: { child: ChildProfile }) {
         />
       )}
       {fresh && <FreshStartCard pet={fresh} onDone={() => store.dismissPetFreshStart(fresh.id)} />}
-      {grown && <GrowthCard pet={grown} stage={petStage(child, grown)} onDone={() => store.markPetGrowthSeen(grown.id)} />}
+      {grown && <GrowthCard pet={grown} stage={petStage(child, grown)} learned={recentlyLearned(child).map((id) => momentById(id).title)} onDone={() => store.markPetGrowthSeen(grown.id)} />}
 
       {discovering && encounter ? (
         <Discovery
@@ -263,8 +265,10 @@ function Camp({ child }: { child: ChildProfile }) {
           )}
 
           {(view === 'camp' || view === 'shop') && (
+            <div ref={sceneRef}>
             <CampView
               child={child}
+              still={!moving}
               canInteract={canInteract}
               placingId={placingId}
               preview={preview}
@@ -277,6 +281,7 @@ function Camp({ child }: { child: ChildProfile }) {
               onPlace={place}
               onMessage={setMessage}
             />
+            </div>
           )}
           {view === 'shop' && (
             <div ref={shopRef}>
@@ -289,6 +294,7 @@ function Camp({ child }: { child: ChildProfile }) {
               onSelect={setSelectedId}
               onBuy={buy}
               onStartPlacing={startPlacing}
+              onShowPreview={() => sceneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
             />
             </div>
           )}
@@ -341,8 +347,12 @@ function FreshStartCard({ pet, onDone }: { pet: CampPet; onDone(): void }) {
 
 /** Firandet när en vän når ett nytt stadium. Kopplat till barnets lärande
     (behärskade moment), aldrig till poäng eller tid — och säger det. */
-function GrowthCard({ pet, stage, onDone }: { pet: CampPet; stage: ReturnType<typeof petStage>; onDone(): void }) {
-  const text = `${pet.name} har växt! Nu är ${pet.name} ${PET_STAGE_NAMES[stage].toLowerCase()}. Varje sak du lär dig får din vän att växa.`
+function GrowthCard({ pet, stage, learned, onDone }: { pet: CampPet; stage: ReturnType<typeof petStage>; learned: string[]; onDone(): void }) {
+  // Säg VAD barnet lärde sig — då pekar firandet på lärandet, inte på lägret.
+  const why = learned.length > 0
+    ? `Det hände för att du lärde dig ${learned.map((t) => `”${t}”`).join(' och ')}.`
+    : 'Varje sak du lär dig får din vän att växa.'
+  const text = `${pet.name} har växt! Nu är ${pet.name} ${PET_STAGE_NAMES[stage].toLowerCase()}. ${why}`
   useEffect(() => { fireConfetti({ count: 90 }) }, [])
   return (
     <div className="camp-growth" role="dialog" aria-label={`${pet.name} har växt`}>

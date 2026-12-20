@@ -2,7 +2,7 @@ import { speak, ttsAvailable } from '../../../tts'
 import { petStage } from '../../../engine/pet-home'
 import { useEffect, useRef } from 'react'
 import type { ChildProfile } from '../../../domain/types'
-import { CAMP_CATALOG, campItemLimit, campPoint, catalogItem, isCampUnlockMet, type CampCatalogItem } from '../../../domain/camp'
+import { CAMP_CATALOG, CAMP_POINTS, campItemLimit, campPoint, catalogItem, isCampUnlockMet, type CampCatalogItem } from '../../../domain/camp'
 import { itemImage } from './campArt'
 
 /* Handelsboden och packningen. Köpta saker hamnar i packningen och
@@ -27,10 +27,15 @@ interface Props {
   onSelect(itemId: string): void
   onBuy(item: CampCatalogItem): void
   onStartPlacing(instanceId: string): void
+  /** Rulla upp till lägret, där varan syns som skiss. */
+  onShowPreview(): void
 }
 
-export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect, onBuy, onStartPlacing }: Props) {
+export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect, onBuy, onStartPlacing, onShowPreview }: Props) {
   const { coins, items } = child.petProgress
+  /** Är varje plats för den sortens sak redan upptagen? */
+  const placesFull = (item: CampCatalogItem): boolean =>
+    CAMP_POINTS.filter((p) => p.kind === item.kind).every((p) => items.some((i) => i.point === p.id))
   const forSale = CAMP_CATALOG.filter((item) => isCampUnlockMet(item.unlock, child))
   const chosen = forSale.find((item) => item.id === selectedId)
   // Köprutan hamnade under skärmkanten på iPad — barnet tryckte på en vara
@@ -99,7 +104,14 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
                       ? (child.petProgress.pets.some((p) => petStage(child, p) > 1)
                         ? 'Den ställs i lyan. Där kan du se dina vänner som små igen.'
                         : 'Den ställs i lyan. Den fungerar när en vän har vuxit — då kan du se den som liten igen.')
-                      : 'Den hamnar i packningen. Ställ fram den när du vill.'}</p>
+                      : placesFull(chosen)
+                        // Ärligt före köpet: alla platser av den sorten är upptagna.
+                        ? 'Alla platser för den sortens sak är upptagna. Den hamnar i packningen och kan byta plats med en annan.'
+                        : 'Den hamnar i packningen. Ställ fram den när du vill.'}</p>
+                {/* Skissen i lägret ligger ovanför boden — förr rullade den ur bild. */}
+                {['bed', 'rug', 'light', 'toy', 'storage'].includes(chosen.kind) && !placesFull(chosen) && (
+                  <button className="chip" style={{ minHeight: 44 }} onClick={onShowPreview}>Titta i lägret ↑</button>
+                )}
                 <button className="btn btn-primary" disabled={!canInteract || coins < chosen.price} onClick={() => onBuy(chosen)}>
                   {coins < chosen.price ? `Kostar ${chosen.price} mynt` : `Köp · ${chosen.price} mynt`}
                 </button>

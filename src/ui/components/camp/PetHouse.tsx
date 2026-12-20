@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CampItemInstance, CampPet, PetCareActivity, PetStage } from '../../../domain/pet-home'
 import { PET_STAGE_NAMES, petSpecies } from '../../../domain/pet-home'
-import { CAMP_CATALOG, catalogItem } from '../../../domain/camp'
+import { CAMP_CATALOG, CAMP_POINTS, campPoint, catalogItem } from '../../../domain/camp'
 import { worldById } from '../../../domain/worlds'
 import { PetSounds, type PetSoundKind } from '../../pet-sounds'
 import { PetSprite, type PetAction } from './PetSprite'
@@ -29,9 +29,23 @@ const CORNERS = [
 ]
 /** Lyans målade mossbäddar ligger på andra ställen än tältets hörnor. */
 const DEN_SPOTS = [{ x: 37, y: 47 }, { x: 71, y: 46 }, { x: 24, y: 70 }, { x: 75, y: 70 }]
-const cornerIndex = (pet: CampPet, fallback: number): number => {
-  const i = Number(pet.bedPoint?.replace('bed-', '')) - 1
-  return i >= 0 && i < CORNERS.length ? i : fallback
+/** Vilket hörn i lyan varje vän sitter i. En vän med sovplats vid elden
+    (bed-1…4) har sitt eget hörn; en som sover i gläntan — eller ännu inte
+    valt — får första lediga, så två vänner aldrig hamnar i samma hörn. */
+function denCorners(pets: readonly CampPet[]): Map<string, number> {
+  const own = (pet: CampPet): number => {
+    const i = Number(pet.bedPoint?.replace('bed-', '')) - 1
+    return i >= 0 && i < CORNERS.length ? i : -1
+  }
+  const out = new Map<string, number>()
+  const used = new Set<number>()
+  for (const pet of pets) { const i = own(pet); if (i >= 0 && !used.has(i)) { out.set(pet.id, i); used.add(i) } }
+  for (const pet of pets) {
+    if (out.has(pet.id)) continue
+    const free = CORNERS.findIndex((_, i) => !used.has(i))
+    out.set(pet.id, Math.max(free, 0)); used.add(Math.max(free, 0))
+  }
+  return out
 }
 
 /** Vännens plats mitt i rummet (fötterna), i procent av scenen. */
@@ -566,7 +580,7 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
             leker framme i rummet — förr ritades bara de ANDRAS bäddar, så med
             en enda vän syntes köpet aldrig här (granskning dec 2026). */}
         {(() => {
-          const index = cornerIndex(pet, 0)
+          const index = denCorners(pets).get(pet.id) ?? 0
           const spot = hasTent ? CORNERS[index] : DEN_SPOTS[index]
           const owned = items.find((item) => item.point === (pet.bedPoint ?? 'bed-1'))
           const bed = owned && catalogItem(owned.itemId)
@@ -581,7 +595,7 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
 
         {/* De andra vännerna sitter på sina bäddar i bakgrunden. */}
         {pets.filter((p) => p.id !== pet.id).slice(0, 3).map((p, i) => {
-          const index = cornerIndex(p, i + 1)
+          const index = denCorners(pets).get(p.id) ?? i + 1
           const spot = hasTent ? CORNERS[index] : DEN_SPOTS[index]
           const owned = items.find((item) => item.point === (p.bedPoint ?? `bed-${i + 1}`))
           const bed = owned && catalogItem(owned.itemId)
@@ -776,10 +790,11 @@ export function PetHouse({ pets, items, hasTent, toyName, canInteract, stageOf, 
               <label>
                 Sovplats
                 <select value={pet.bedPoint ?? 'bed-1'} disabled={!canInteract} onChange={(e) => onBed(pet.id, e.target.value)}>
-                  {CORNERS.map((corner, i) => <option key={corner.name} value={`bed-${i + 1}`}>{corner.name}</option>)}
+                  {/* Samma namn som vid elden — förr hette platserna olika här och där. */}
+                  {CAMP_POINTS.filter((point) => point.kind === 'bed').map((point) => <option key={point.id} value={point.id}>{point.name}</option>)}
                 </select>
               </label>
-              <p className="den-book__note">Bädden du ställer på samma sovplats i lägret syns också här.</p>
+              <p className="den-book__note">Här sover {pet.name} i lägret{campPoint(pet.bedPoint) ? `: ${campPoint(pet.bedPoint)!.name.toLowerCase()}` : ''}. Bädden du ställer där syns också i lyan.</p>
               <div className="den-book__actions">
                 <button className="chip" onClick={onPacking}>Välj bädd i packningen</button>
                 <button className="btn btn-primary" onClick={() => { setBookOpen(false); setEditing(false) }}>Stäng</button>

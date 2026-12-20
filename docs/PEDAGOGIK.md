@@ -282,7 +282,11 @@ lekstocken lockar närmaste vän, mattan samlar alla, skattkistan öppnar
 Trofésalen, och varje dag har en vän gömt sig på ett av tre ställen
 ("Tittut!"). Såpbubblorna, vindsnurran och trumman har var sin lek med
 bild och ljud. Fler leksaker än lekplatser går att äga: en sak som ställs
-på en upptagen plats byter med den som stod där. Lägret är dubbelt så brett (elden och gläntan) och rullas i sidled; i
+på en upptagen plats byter med den som stod där. Vännerna går en sväng på egen hand och en av dem börjar kvällen i
+gläntan; gåvorna rör sig när man trycker på dem; och när en vän växer säger
+rutan VAD barnet lärde sig ("Det hände för att du lärde dig …"), hämtat ur
+de senast klarade kunskapskollarna — firandet ska peka på lärandet.
+Lägret är dubbelt så brett (elden och gläntan) och rullas i sidled; i
 gläntan står världarnas gåvor uppställda, och de ligger också i den öppna
 skattkistan. Vissa kvällar har väder (eldflugor, norrsken, stjärnfall) —
 bestämt av datumet, lika för alla, aldrig en belöning. Mantlarna är

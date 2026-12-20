@@ -402,6 +402,11 @@ export const sfx = {
   whoosh(): void {
     tone(220, { dur: 0.28, type: 'sine', gain: 0.4, slideTo: 880 })
   },
+  /** Vindspelet — några klara toner som klingar ut. */
+  klang(): void {
+    const c = ensure(); if (!c) return
+    for (const [i, s] of [12, 7, 16, 9].entries()) tone(freq(C5, s), { at: c.currentTime + i * 0.17, dur: 0.7, type: 'sine', gain: 0.4 })
+  },
   /** Lägrets trumma — tre mjuka dunk. */
   trumma(): void {
     const c = ensure(); if (!c) return

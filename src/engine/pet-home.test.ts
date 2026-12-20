@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { AnswerRecord, ChildProfile } from '../domain/types'
 import { DAILY_PET_COINS, HOME_PEEK_SECONDS, HOME_VISIT_SECONDS, emptyPetProgress } from '../domain/pet-home'
 import {
-  adoptPet, completePetPractice, momentsToNextStage, friendsEarned, homeSecondsLeft, markPetGrowthSeen, nextFriendSpecies, petDay,
+  adoptPet, completePetPractice, momentsToNextStage, recentlyLearned, friendsEarned, homeSecondsLeft, markPetGrowthSeen, nextFriendSpecies, petDay,
   dismissFreshStart, displayStage, petGrewUnseen, petStage, releasePet, setShownStage, restartPetGrowth, settleMilestoneBase, spendHomeTime, campAccess, peekSecondsLeft, spendPeekTime,
 } from './pet-home'
 import type { SkillState } from '../domain/types'
@@ -426,5 +426,30 @@ describe('Kvällslägret: dagens uppgifter (dec 2026)', () => {
     expect(dayWorkGoal({ ...c, dailyLimitMinutes: 20 })).toBe(8)
     expect(dayWorkGoal({ ...c, dailyLimitMinutes: 60 })).toBe(24)
     expect(dayWorkGoal({ ...c, dailyLimitMinutes: 10 })).toBe(5)
+  })
+})
+
+describe('vad barnet nyss lärde sig (till "har växt!"-rutan)', () => {
+  const answer = (momentId: string, at: string, context: 'koll' | 'ovning', correct = true) =>
+    ({ at, momentId, correct, context, elapsedMs: 4000, taskRef: { generatorId: 'x', seed: 1, level: 3 } }) as unknown as ChildProfile['answers'][number]
+  it('tar de senast klarade momenten ur kunskapskollarna, nyast först', () => {
+    const base = kid()
+    const ids = ['m1', 'm2', 'm3', 'm4']
+    const skill = (momentId: string, mastery: SkillState['mastery']): SkillState =>
+      ({ momentId, mastery, rating: 500, attempts: 8, correct: 7, recentMisconceptions: [], bossAttempts: 1, starWon: false })
+    const skills = { m1: skill('m1', 'mastered'), m2: skill('m2', 'star'), m3: skill('m3', 'needs-review'), m4: skill('m4', 'in-progress') }
+    const child: ChildProfile = {
+      ...base, skills,
+      answers: [
+        answer(ids[0], '2026-12-01T10:00:00.000Z', 'koll'),
+        answer(ids[1], '2026-12-05T10:00:00.000Z', 'koll'),
+        answer(ids[2], '2026-12-03T10:00:00.000Z', 'koll'),
+        answer(ids[2], '2026-12-09T10:00:00.000Z', 'ovning'), // övning räknas inte
+        answer(ids[3], '2026-12-10T10:00:00.000Z', 'koll'), // inte behärskat
+        answer(ids[0], '2026-12-11T10:00:00.000Z', 'koll', false), // fel svar räknas inte
+      ],
+    }
+    expect(recentlyLearned(child)).toEqual([ids[1], ids[2]])
+    expect(recentlyLearned(base)).toEqual([])
   })
 })

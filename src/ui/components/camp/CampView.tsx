@@ -22,6 +22,8 @@ interface Props {
   placingId: string
   /** Vara som provas i handelsboden — visas som skiss på första lediga plats. */
   preview?: CampCatalogItem
+  /** Rörelser pausade (barnets val eller systemets) — då vandrar ingen. */
+  still?: boolean
   /** Vännen som nyss hälsade (hälsningsposen spelas en gång). */
   greetingPetId: string
   onGreet(pet: CampPet): void
@@ -43,6 +45,22 @@ const HIDE_SPOTS = [
   { art: 'den-hide-log', name: 'stocken', x: 53, y: 99 },
   { art: 'den-hide-bush', name: 'busken i gläntan', x: 111, y: 64 },
 ] as const
+/** Lediga gräsytor dit en vän kan gå på egen hand (elden och gläntan). */
+const STROLL_SPOTS = [
+  { x: 50, y: 68 }, { x: 112, y: 82 }, { x: 183, y: 99 }, { x: 160, y: 74 },
+] as const
+const GLADE_FROM = 1 // de sista ligger i gläntan
+
+/** Vad gåvan gör när man trycker på den: en liten rörelse och ibland ett
+    ljud. Bara lek — inget sparas, inget belönas. */
+const GIFT_ACT: Record<string, 'roll' | 'glow' | 'swing' | 'flutter' | 'bounce'> = {
+  'dalen-sifferboll': 'roll', 'skogen-drakboll': 'roll', 'former-sandboll': 'roll', 'samband-spokboll': 'roll',
+  'dalen-lykta': 'glow', 'former-stjarntalt': 'glow', 'samband-spoklykta': 'glow',
+  'monster-vindspel': 'swing', 'skogen-baner': 'swing', 'diagram-segel': 'swing',
+  'monster-fjaril': 'flutter',
+  'brak-honung': 'bounce', 'brak-snokudde': 'bounce', 'diagram-snacka': 'bounce',
+}
+
 const WEATHER_LINE = {
   fireflies: 'I kväll är gläntan full av eldflugor.',
   'northern-lights': 'Titta upp! Norrskenet dansar över sjön i kväll.',
@@ -89,6 +107,58 @@ export function CampView(props: Props) {
     el.scrollTo({ left: toGlade ? el.scrollWidth : 0, behavior: calm ? 'auto' : 'smooth' })
   }
   const [chestOpen, setChestOpen] = useState(false)
+  const [giftAct, setGiftAct] = useState<string>()
+  const giftTimer = useRef<number>()
+  const playGift = (gift: WorldGift): void => {
+    const kind = GIFT_ACT[gift.id]
+    if (kind === 'swing' && gift.id === 'monster-vindspel') sfx.klang()
+    else if (kind === 'roll' || kind === 'bounce') sfx.klick()
+    else if (gift.id === 'diagram-snacka') sfx.whoosh()
+    window.clearTimeout(giftTimer.current)
+    setGiftAct(undefined)
+    // Nästa bildruta, så att samma gåva kan spelas igen direkt.
+    giftTimer.current = window.setTimeout(() => {
+      setGiftAct(gift.id)
+      giftTimer.current = window.setTimeout(() => setGiftAct(undefined), 1900)
+    }, 30)
+    props.onMessage(gift.kind === 'pet' ? gift.description : gift.effect)
+  }
+  useEffect(() => () => window.clearTimeout(giftTimer.current), [])
+
+  // Vännerna rör sig på egen hand (dec 2026): en av dem börjar kvällen i
+  // gläntan, och då och då går någon en sväng och kommer hem igen. Utan det
+  // stod gläntan tom på djur tills man tryckte på en leksak. Pausade
+  // rörelser = alla sitter hemma.
+  const [roam, setRoam] = useState<Record<string, number>>(() => {
+    const awake = pets.slice(0, 4).filter((p) => !p.care?.resting)
+    if (props.still || awake.length < 2) return {}
+    const day = new Date().getDate()
+    return { [awake[day % awake.length].id]: GLADE_FROM + (day % (STROLL_SPOTS.length - GLADE_FROM)) }
+  })
+  useEffect(() => {
+    if (props.still) { setRoam({}); return }
+    const timer = window.setInterval(() => {
+      setRoam((now) => {
+        const awake = pets.slice(0, 4).filter((p) => !p.care?.resting)
+        if (awake.length === 0) return {}
+        const pet = awake[Math.floor(Math.random() * awake.length)]
+        const next = { ...now }
+        if (pet.id in next) delete next[pet.id] // går hem
+        else if (Object.keys(next).length < Math.max(1, awake.length - 1)) {
+          const free = STROLL_SPOTS.map((_, i) => i).filter((i) => !Object.values(next).includes(i))
+          next[pet.id] = free[Math.floor(Math.random() * free.length)]
+        }
+        return next
+      })
+    }, 22000)
+    return () => window.clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.still, pets.length])
+  // Förhandsvisningen i boden: rulla dit saken skulle stå.
+  useEffect(() => {
+    if (previewPoint) pan(previewPoint.x > 100)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewPoint?.id])
   const [chestNote, setChestNote] = useState<string>()
   const hide = canInteract ? dailyHide(child) : undefined
   const [foundToday, setFoundToday] = useState(() => !!hide && FOUND.has(hide.key))
@@ -157,9 +227,9 @@ export function CampView(props: Props) {
             {gifts.map((gift) => (
               <button
                 key={gift.id}
-                className={`camp-world-gift camp-world-gift--${gift.kind}`}
+                className={`camp-world-gift${giftAct === gift.id ? ` camp-world-gift--${GIFT_ACT[gift.id] ?? 'bounce'}` : ''}`}
                 aria-label={gift.name}
-                onClick={() => props.onMessage(gift.kind === 'pet' ? gift.description : gift.effect)}
+                onClick={() => playGift(gift)}
               >
                 <img src={giftImage(gift)} alt="" />
               </button>
@@ -224,13 +294,14 @@ export function CampView(props: Props) {
           const target = act && campPoint(act.pointId)
           const joins = !!target && !pet.care?.resting && (act!.kind === 'rug' || act!.petId === pet.id)
           // På mattan sitter vännerna i rad; vid lekstocken står vännen intill.
-          const point = !joins || !target ? home
+          const stroll = pet.id in roam && !pet.care?.resting ? STROLL_SPOTS[roam[pet.id]] : undefined
+          const point = !joins || !target ? (stroll ?? home)
             : act!.kind === 'rug' ? { x: target.x + (i - (Math.min(pets.length, 4) - 1) / 2) * 8, y: target.y + 2 }
               : { x: target.x - 7, y: target.y + 4 }
           return (
             <button
               key={pet.id}
-              className="camp-pet"
+              className={`camp-pet${stroll && !joins ? ' camp-pet--stroll' : ''}`}
               style={{ left: `${point.x}%`, top: `${point.y - 4}%` }}
               aria-label={`Hälsa på ${pet.name}`}
               onClick={() => props.onGreet(pet)}

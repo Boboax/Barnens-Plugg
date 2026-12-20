@@ -198,6 +198,7 @@ export const CAMP_POINTS: readonly CampPoint[] = [
   { id: 'toy-4', name: 'Lekplats vid bryggan', kind: 'toy', x: 126, y: 80, width: 11 },
   { id: 'toy-5', name: 'Lekplats vid lyktstolpen', kind: 'toy', x: 168, y: 84, width: 11 },
   { id: 'rug-2', name: 'Gläntans samlingsplats', kind: 'rug', x: 148, y: 94, width: 24 },
+  { id: 'bed-5', name: 'Sovplats i gläntan', kind: 'bed', x: 186, y: 72, width: 15 },
 ]
 
 /** Kvällsvädret (Tillägg 9 D): bestäms av datumet, samma hela kvällen och
