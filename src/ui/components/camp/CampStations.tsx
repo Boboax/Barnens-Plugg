@@ -175,7 +175,7 @@ function BookCorner({ child, canInteract, onChange }: { child: ChildProfile; can
         ))}
       </div>
       <h3 className="display">Världsgåvor</h3>
-      {gifts.length > 0 && <p className="camp-note">Högst {GIFTS_OUT_MAX} gåvor står framme i gläntan åt gången. Resten ligger tryggt här.</p>}
+      {gifts.length > 0 && <p className="camp-note">Högst {GIFTS_OUT_MAX} gåvor får plats i vindskyddet i gläntan åt gången. Resten ligger tryggt här.</p>}
       {gifts.length > 0 ? (
         <div className="camp-gift-library">
           {gifts.map((gift) => (
@@ -186,8 +186,8 @@ function BookCorner({ child, canInteract, onChange }: { child: ChildProfile; can
               {/* Lägrets och vännernas gåvor går att ställa fram i gläntan —
                   även för den som inte har skattkistan framme. */}
               {(gift.kind === 'camp' || gift.kind === 'pet') && (out.includes(gift.id)
-                ? <button className="chip" disabled={!canInteract} onClick={() => onChange({ type: 'gift-show', giftId: gift.id, show: false })}>Står i gläntan · ställ undan</button>
-                : <button className="chip" disabled={!canInteract || out.length >= GIFTS_OUT_MAX} onClick={() => onChange({ type: 'gift-show', giftId: gift.id, show: true })}>Ställ fram i gläntan</button>)}
+                ? <button className="chip" disabled={!canInteract} onClick={() => onChange({ type: 'gift-show', giftId: gift.id, show: false })}>Hänger i vindskyddet · ställ undan</button>
+                : <button className="chip" disabled={!canInteract || out.length >= GIFTS_OUT_MAX} onClick={() => onChange({ type: 'gift-show', giftId: gift.id, show: true })}>Ställ fram i vindskyddet</button>)}
             </article>
           ))}
         </div>

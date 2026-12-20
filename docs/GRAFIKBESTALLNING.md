@@ -1392,10 +1392,20 @@ stället för enbart lager — ett lager som ska träffa tälttaket på pixeln
 skrivs när bilderna finns. I de ommålade bilderna får inget flytta sig
 (`CAMP_POINTS` pekar på bestämda platser).
 
-## Tillägg 11 (dec 2026) · Gåvornas vindskydd i gläntan (3) — EJ BESTÄLLD
+## Tillägg 11 (dec 2026) · Gåvornas vindskydd i gläntan (3) — LEVERERAD och inlagd
 
 Fristående beställning: `docs/BESTALLNING-TILLAGG-11.md`. Ett målat
 vindskydd med fjorton bestämda platser (krokar, nischer, korg, kvist) för
 världsgåvorna, i sommar- och vinterskick, plus en numrerad platskarta.
-Bakgrund: gåvorna stod löst på gräset och såg utplacerade ut. Tills bilden
-finns ligger gåvorna i skattkistan och barnet ställer fram högst fyra.
+Bakgrund: gåvorna stod löst på gräset och såg utplacerade ut. Inlagt dec 2026: `gift-shelter` och
+`gift-shelter-winter` i `public/art/camp/`, platserna i
+`ui/components/camp/GiftShelter.tsx` (leveransens koordinater).
+
+## Tillägg 12 (dec 2026) · Eld, rörelse och förankring (upp till 8) — INTE BESTÄLLD
+
+Fristående beställning: `docs/BESTALLNING-TILLAGG-12.md`. Kom ur den
+grafiska genomgången av lägret, gläntan och kartorna: målad eldremsa (i dag
+kodritad), fjärilens vingslag, markfläckar i gräs och snö, ommålad
+rikeskarta i dubbel upplösning och husets målade stil plus en första lokal
+kartdetalj, samt en valfri förgrundsremsa i gläntan. I prioritetsordning —
+beställ uppifrån.
