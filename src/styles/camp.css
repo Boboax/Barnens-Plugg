@@ -903,3 +903,6 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
   .camp-world-gift--roll img, .camp-world-gift--swing img, .camp-world-gift--flutter img, .camp-world-gift--bounce img { animation: gift-glow 1.2s ease-in-out both; }
 }
 .camp-still .camp-world-gift img { animation-name: gift-glow; }
+/* Gemensam lek: jage går i jämn fart, hälsningen i lugn gång. */
+.camp-pet--chase { transition-duration: 1.15s, 1.15s; transition-timing-function: linear, linear; }
+.camp-pet--walk { transition-duration: 1.6s, 1.6s; }

@@ -37,6 +37,8 @@ export interface DayStats {
   idleMinutes: number
   /** Skärmen rördes, men ingen uppgift besvarades (räknas inte som träningstid). */
   stallMinutes: number
+  /** Extratid barnet själv valde, utan PIN (engine/selftime.ts). */
+  selfExtraMinutes: number
   campMinutes: number
   /** Alla svar, även diagnos och blixt. */
   answers: number
@@ -76,6 +78,7 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
   const activeMinutes = minutes(profile.usageSeconds[date])
   const idleMinutes = minutes(profile.idleSeconds?.[date])
   const stallMinutes = minutes(profile.stallSeconds?.[date])
+  const selfExtraMinutes = minutes(profile.selfExtraSeconds?.[date])
   const campMinutes = minutes(profile.campSeconds?.[date])
   const med = median(trained.map((a) => a.elapsedMs))
 
@@ -154,7 +157,7 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
   }
 
   return {
-    date, activeMinutes, idleMinutes, stallMinutes, campMinutes,
+    date, activeMinutes, idleMinutes, stallMinutes, selfExtraMinutes, campMinutes,
     answers: day.length, trained: trained.length, correct, accuracy, guesses,
     medianSeconds: med === null ? null : Math.round(med / 100) / 10,
     perMinute,

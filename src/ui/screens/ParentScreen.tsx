@@ -1,3 +1,4 @@
+import { SELF_EXTRA_CHOICES, selfExtraLimitMinutes } from '../../engine/selftime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
 import { areaName, supportNeeds, weeklyReport } from '../../engine/report'
@@ -835,6 +836,20 @@ function ChildSettings({ child }: { child: ChildProfile }) {
           onChange={(e) => store.updateChild(child.id, { dailyLimitMinutes: Number(e.target.value) })}
           style={{ flex: 1, maxWidth: 260, accentColor: '#4A56C6' }}
         />
+      </label>
+      {/* Barnets egen extratid utan PIN (dec 2026, engine/selftime.ts). */}
+      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 14, fontWeight: 700, padding: '6px 0' }}>
+        <span>
+          🙋 Får räkna lite till själv
+          <span style={{ display: 'block', color: '#5E6070', fontSize: 12.5, fontWeight: 600 }}>När dagens tid är slut kan barnet välja 10 minuter till, utan PIN, upp till det här taket per dag. Ger inga mynt och ingen extra lägertid.</span>
+        </span>
+        <select
+          value={selfExtraLimitMinutes(child)}
+          onChange={(e) => store.updateChild(child.id, { selfExtraLimitMinutes: Number(e.target.value) })}
+          style={{ minHeight: 44, padding: '0 10px', borderRadius: 10, fontSize: 14, fontWeight: 800, fontFamily: 'inherit' }}
+        >
+          {SELF_EXTRA_CHOICES.map((n) => <option key={n} value={n}>{n === 0 ? 'Av' : `${n} min per dag`}</option>)}
+        </select>
       </label>
       {/* Extra tid i förväg (dec 2026): förr gick den bara att ge på barnets
           "tiden är slut"-skärm. Gäller bara i dag, som där. */}

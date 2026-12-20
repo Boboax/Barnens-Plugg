@@ -100,7 +100,9 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         slut stängs träningen för dagen; du kan ge extra minuter med PIN-koden. Tiden räknas bara medan barnet
         faktiskt besvarar uppgifter (eller ser en genomgång) — att bara röra skärmen räcker inte. Kvällslägret
         öppnar när tiden är gjord och barnet har gjort dagens uppgifter; rätt eller fel spelar ingen roll. Tiden följer plattans datum:
-        lås gärna "Datum och tid" med iPadens Skärmtid, så kan dagen inte ställas om.
+        lås gärna "Datum och tid" med iPadens Skärmtid, så kan dagen inte ställas om. När tiden är slut
+        kan barnet själv välja tio minuter till, utan PIN, upp till ett tak du sätter per barn (förvalt 20 minuter per dag,
+        går att stänga av). Det ger inga mynt och ingen extra lägertid.
       </Step>
 
       <Step

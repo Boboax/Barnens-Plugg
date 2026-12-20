@@ -282,7 +282,9 @@ lekstocken lockar närmaste vän, mattan samlar alla, skattkistan öppnar
 Trofésalen, och varje dag har en vän gömt sig på ett av tre ställen
 ("Tittut!"). Såpbubblorna, vindsnurran och trumman har var sin lek med
 bild och ljud. Fler leksaker än lekplatser går att äga: en sak som ställs
-på en upptagen plats byter med den som stod där. Vännerna går en sväng på egen hand och en av dem börjar kvällen i
+på en upptagen plats byter med den som stod där. Vännerna går en sväng på egen hand, och ibland leker två av dem jage
+i gläntan eller möts och hälsar — de gör saker MED VARANDRA, utan att
+barnet behöver göra eller vinna något. En av dem börjar kvällen i
 gläntan; gåvorna rör sig när man trycker på dem; och när en vän växer säger
 rutan VAD barnet lärde sig ("Det hände för att du lärde dig …"), hämtat ur
 de senast klarade kunskapskollarna — firandet ska peka på lärandet.
@@ -340,6 +342,19 @@ höll klockan igång, och lägret öppnade när minuterna var slut. Fyra ändrin
   (`closed-work`); texten är saklig och pekar på i morgon.
 - **Föräldern ser det**: "Tid utan svar" i Dag för dag, en signal vid minst
   tre minuter, och en not i Översikten när det hänt flera dagar.
+
+**Räkna lite till — utan PIN** (dec 2026, förälderns förslag och beslut).
+När dagens tid är slut kan barnet självt välja tio minuter till
+(`engine/selftime.ts`), upp till ett tak per dag som föräldern sätter per
+barn (av / 10 / 20 / 30 min; standard 20). Skälet: lust att räkna ska inte
+behöva vänta på en vuxen med kod. Avvägningen mot "hjärnan lär sig bäst med
+vila" löses med taket — föräldern äger fortfarande ramen, och förälderns
+egen extratid med PIN finns kvar. Tre spärrar håller det ärligt:
+extratiden ger INGA mynt och ingen extra lägertid (princip 3 — annars blir
+den ett sätt att tjäna), den är aktivitetsbaserad som all annan mattetid,
+och knappen säger "Bara om du har lust". Valet syns i "Dag för dag"
+("Valde själv att räkna mer") — som en glad iakttagelse, inte en signal.
+Chatten kan aldrig ge den (princip 5).
 
 **Räkna till 100** (förskoleklass VT, okt 2026, förälderns önskan): barn som
 inte når 100 fastnar nästan alltid vid tiotalsövergångarna (29 → 30) och på

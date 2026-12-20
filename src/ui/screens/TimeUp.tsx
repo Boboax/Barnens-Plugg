@@ -4,10 +4,12 @@ import { Icon } from '../components/Icon'
 import { useStore } from '../store'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { homeSecondsLeft } from '../../engine/pet-home'
+import { SELF_EXTRA_STEP_MINUTES, selfExtraLeftMinutes } from '../../engine/selftime'
 
 /* Tiden är slut — vänligt och bestämt. Sköts av appens kod, inte av AI.
-   En förälder kan bevilja extratid här med PIN — beslutet ligger alltså
-   alltid hos en vuxen, aldrig hos barnet eller chatten. */
+   Barnet kan själv ta "lite till" upp till ett tak som föräldern satt
+   (engine/selftime.ts — inga mynt, ingen extra lägertid). Mer än så kräver
+   förälderns PIN. Chatten når ingetdera. */
 
 export function TimeUp() {
   const store = useStore()
@@ -18,6 +20,8 @@ export function TimeUp() {
   const [checking, setChecking] = useState(false)
   // iPad-remsan bakom home-indikatorn följer nattscenens kant.
   useDocumentBackground('#14132A')
+
+  const selfLeft = child ? selfExtraLeftMinutes(child, new Date().toISOString().slice(0, 10)) : 0
 
   const grant = async (minutes: number): Promise<void> => {
     if (!child || checking) return
@@ -57,6 +61,16 @@ export function TimeUp() {
         Vi ses imorgon, då väntar äventyret igen!
       </p>
       <button className="btn btn-primary" onClick={store.leaveChild}>Hejdå Pi!</button>
+      {selfLeft > 0 && (
+        <>
+          <button className="btn btn-quiet" onClick={() => { store.takeSelfExtra(); store.go('home') }}>
+            Jag vill räkna lite till ({Math.min(SELF_EXTRA_STEP_MINUTES, selfLeft)} min)
+          </button>
+          <p style={{ color: 'var(--muted)', fontWeight: 700, fontSize: 13.5, maxWidth: 380, margin: 0 }}>
+            Bara om du har lust. Det ger inga extra mynt.
+          </p>
+        </>
+      )}
       {/* Lägret har en egen kort klocka som inte drar av mattetiden — en
           kvällsstund med vännerna är ett mjukt avslut, inte mer skärmtid
           (15 min/dag, kan inte fyllas på). */}

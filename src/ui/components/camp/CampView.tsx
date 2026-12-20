@@ -50,6 +50,11 @@ const STROLL_SPOTS = [
   { x: 50, y: 68 }, { x: 112, y: 82 }, { x: 183, y: 99 }, { x: 160, y: 74 },
 ] as const
 const GLADE_FROM = 1 // de sista ligger i gläntan
+/** Banan för jage i gläntan — runt mattan, på öppet gräs. */
+const CHASE_PATH = [
+  { x: 112, y: 84 }, { x: 134, y: 68 }, { x: 176, y: 68 }, { x: 184, y: 98 }, { x: 120, y: 99 },
+] as const
+const CHASE_STEPS = 9
 
 /** Vad gåvan gör när man trycker på den: en liten rörelse och ibland ett
     ljud. Bara lek — inget sparas, inget belönas. */
@@ -135,9 +140,48 @@ export function CampView(props: Props) {
     const day = new Date().getDate()
     return { [awake[day % awake.length].id]: GLADE_FROM + (day % (STROLL_SPOTS.length - GLADE_FROM)) }
   })
+  // Två vänner gör något TILLSAMMANS (dec 2026): jage runt gläntan eller
+  // en hälsning. Inga nya bilder — de befintliga lek- och gladremsorna
+  // regisseras. Händer då och då, aldrig på beställning och aldrig som
+  // belöning.
+  const [duo, setDuo] = useState<{ kind: 'chase' | 'greet'; a: string; b: string; step: number } | null>(null)
+  const duoTimer = useRef<number>()
+  const live = useRef({ pets, hidingId: '' as string | undefined, busy: false })
+  useEffect(() => () => window.clearTimeout(duoTimer.current), [])
+  const startDuo = (kind: 'chase' | 'greet', a: CampPet, b: CampPet): void => {
+    window.clearTimeout(duoTimer.current)
+    setRoam((now) => { const next = { ...now }; delete next[a.id]; delete next[b.id]; return next })
+    setDuo({ kind, a: a.id, b: b.id, step: 0 })
+    props.onMessage(kind === 'chase' ? `${a.name} och ${b.name} leker jage i gläntan!` : `${a.name} och ${b.name} hälsar på varandra.`)
+    const last = kind === 'chase' ? CHASE_STEPS : 2
+    const tick = (step: number): void => {
+      if (step > last) { setDuo(null); return }
+      setDuo((d) => (d ? { ...d, step } : d))
+      duoTimer.current = window.setTimeout(() => tick(step + 1), kind === 'chase' ? 1150 : step === 1 ? 3600 : 1700)
+    }
+    duoTimer.current = window.setTimeout(() => tick(1), kind === 'chase' ? 1150 : 1700)
+  }
+  /** Var en vän står under en gemensam lek, eller undefined. */
+  const duoSpot = (petId: string): { x: number; y: number } | undefined => {
+    if (!duo || (petId !== duo.a && petId !== duo.b)) return undefined
+    if (duo.kind === 'greet') return duo.step >= 2 ? undefined : { x: 150 + (petId === duo.a ? -6 : 6), y: 72 }
+    if (duo.step >= CHASE_STEPS) return undefined
+    // Den som jagar ligger ett steg efter.
+    const i = Math.max(0, duo.step - (petId === duo.b ? 1 : 0))
+    return CHASE_PATH[i % CHASE_PATH.length]
+  }
+
   useEffect(() => {
-    if (props.still) { setRoam({}); return }
+    if (props.still) { setRoam({}); setDuo(null); window.clearTimeout(duoTimer.current); return }
     const timer = window.setInterval(() => {
+      const r = Math.random()
+      const free = live.current.pets.slice(0, 4).filter((p) => !p.care?.resting && p.id !== live.current.hidingId)
+      if (r < 0.36 && free.length >= 2 && !live.current.busy) {
+        const a = free[Math.floor(Math.random() * free.length)]
+        const rest = free.filter((p) => p.id !== a.id)
+        startDuo(r < 0.18 ? 'chase' : 'greet', a, rest[Math.floor(Math.random() * rest.length)])
+        return
+      }
       setRoam((now) => {
         const awake = pets.slice(0, 4).filter((p) => !p.care?.resting)
         if (awake.length === 0) return {}
@@ -206,6 +250,7 @@ export function CampView(props: Props) {
     .filter((gift): gift is WorldGift => gift !== undefined && (gift.kind === 'camp' || gift.kind === 'pet'))
     .slice(-14)
 
+  live.current = { pets, hidingId: hiding?.petId, busy: !!duo || !!act }
   return (
     <>
       <div className="camp-scene" aria-label="Ditt läger med vänner och saker">
@@ -295,18 +340,19 @@ export function CampView(props: Props) {
           const joins = !!target && !pet.care?.resting && (act!.kind === 'rug' || act!.petId === pet.id)
           // På mattan sitter vännerna i rad; vid lekstocken står vännen intill.
           const stroll = pet.id in roam && !pet.care?.resting ? STROLL_SPOTS[roam[pet.id]] : undefined
-          const point = !joins || !target ? (stroll ?? home)
+          const together = !pet.care?.resting ? duoSpot(pet.id) : undefined
+          const point = !joins || !target ? (together ?? stroll ?? home)
             : act!.kind === 'rug' ? { x: target.x + (i - (Math.min(pets.length, 4) - 1) / 2) * 8, y: target.y + 2 }
               : { x: target.x - 7, y: target.y + 4 }
           return (
             <button
               key={pet.id}
-              className={`camp-pet${stroll && !joins ? ' camp-pet--stroll' : ''}`}
+              className={`camp-pet${joins ? '' : together ? (duo!.kind === 'chase' ? ' camp-pet--chase' : ' camp-pet--walk') : duo && (pet.id === duo.a || pet.id === duo.b) ? ' camp-pet--walk' : stroll ? ' camp-pet--stroll' : ''}`}
               style={{ left: `${point.x}%`, top: `${point.y - 4}%` }}
               aria-label={`Hälsa på ${pet.name}`}
               onClick={() => props.onGreet(pet)}
             >
-              <PetSprite species={pet.species} stage={displayStage(child, pet)} action={joins ? (act!.kind === 'toy' ? 'play' : 'happy') : 'idle'} greeting={greetingPetId === pet.id} resting={pet.care?.resting} />
+              <PetSprite species={pet.species} stage={displayStage(child, pet)} action={joins ? (act!.kind === 'toy' ? 'play' : 'happy') : together ? (duo!.kind === 'chase' ? 'play' : duo!.step >= 1 ? 'happy' : 'idle') : 'idle'} greeting={greetingPetId === pet.id} resting={pet.care?.resting} />
               <span className="camp-pet__name">{pet.name}</span>
             </button>
           )
