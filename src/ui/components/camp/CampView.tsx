@@ -72,6 +72,28 @@ const GIFT_ACT: Record<string, 'roll' | 'glow' | 'swing' | 'flutter' | 'bounce'>
   'brak-honung': 'bounce', 'brak-snokudde': 'bounce', 'diagram-snacka': 'bounce',
 }
 
+/** Var gåvorna står i gläntan (dec 2026): utspridda som om någon ställt
+    dit dem — lyktor och banér längre bak, bollarna där man leker — i
+    stället för i ett rutnät ("allt står på rad", barnets ord). Procent av
+    EN skärmbredd, nederkant mitt på saken. Ytorna är fria från
+    möbleringsplatser, gömställen och årstidens saker (SPOT). */
+const GIFT_SPOT: Record<string, { x: number; y: number; width: number }> = {
+  'skogen-baner': { x: 129, y: 46, width: 7 },
+  'monster-vindspel': { x: 136, y: 53, width: 6.5 },
+  'former-stjarntalt': { x: 145, y: 47, width: 9 },
+  'monster-fjaril': { x: 152, y: 41, width: 5 },
+  'samband-spoklykta': { x: 153, y: 54, width: 6 },
+  'diagram-segel': { x: 160, y: 46, width: 7 },
+  'brak-snokudde': { x: 168, y: 50, width: 6.5 },
+  'dalen-lykta': { x: 128, y: 60, width: 6 },
+  'dalen-sifferboll': { x: 138, y: 64, width: 5.5 },
+  'skogen-drakboll': { x: 146, y: 67, width: 5.5 },
+  'former-sandboll': { x: 157, y: 62, width: 5.5 },
+  'brak-honung': { x: 166, y: 63, width: 6 },
+  'diagram-snacka': { x: 173, y: 65, width: 5.5 },
+  'samband-spokboll': { x: 153, y: 73, width: 5.5 },
+}
+
 const WEATHER_LINE = {
   fireflies: 'I kväll är gläntan full av eldflugor.',
   'northern-lights': 'Titta upp! Norrskenet dansar över sjön i kväll.',
@@ -217,7 +239,11 @@ export function CampView(props: Props) {
   const [chestNote, setChestNote] = useState<string>()
   const hide = canInteract ? dailyHide(child) : undefined
   const [foundToday, setFoundToday] = useState(() => !!hide && FOUND.has(hide.key))
-  const hiding = hide && !foundToday && !pets.find((p) => p.id === hide.petId)?.care?.resting ? hide : undefined
+  const hideActive = hide && !pets.find((p) => p.id === hide.petId)?.care?.resting ? hide : undefined
+  const hiding = hideActive && !foundToday ? hideActive : undefined
+  // Gömstället STÅR KVAR när vännen är hittad (dec 2026): förr försvann
+  // stocken när man tryckte på den, och det såg ut som ett fel.
+  const hideSpot = hideActive
   useEffect(() => {
     if (hiding) props.onMessage('Någon har gömt sig i lägret i dag. Kan du hitta vem?')
     else if (season.winter && canInteract && !child.petProgress.snowman?.step) props.onMessage('Det har snöat i gläntan! Där går det att bygga en snögubbe.')
@@ -228,6 +254,8 @@ export function CampView(props: Props) {
 
   const [act, setAct] = useState<{ kind: 'toy' | 'rug'; pointId: string; petId?: string; toy?: string } | null>(null)
   const actTimer = useRef<number>()
+  /** Vems tur det är vid varje leksak (se playWith). */
+  const toyTurn = useRef<Record<string, number>>({})
   useEffect(() => () => window.clearTimeout(actTimer.current), [])
   const playWith = (kind: 'toy' | 'rug', pointId: string, itemName: string, itemId?: string): void => {
     const point = campPoint(pointId)
@@ -235,10 +263,16 @@ export function CampView(props: Props) {
     if (!point || awake.length === 0) { props.onMessage('Vännerna sover. Lek en annan gång!'); return }
     window.clearTimeout(actTimer.current)
     if (kind === 'toy') {
-      const near = [...awake].sort((a, b) => {
+      // Vännerna TURAS OM (dec 2026): förr kom alltid den som bodde närmast,
+      // så de andra gick aldrig att få till leksaken. Första trycket hämtar
+      // den närmaste, nästa tryck nästa vän, och så vidare runt.
+      const byDistance = [...awake].sort((a, b) => {
         const d = (p: CampPet): number => { const q = campPoint(p.bedPoint) ?? CAMP_POINTS[pets.indexOf(p)]; return Math.hypot(q.x - point.x, q.y - point.y) }
         return d(a) - d(b)
-      })[0]
+      })
+      const turn = toyTurn.current[pointId] ?? 0
+      toyTurn.current[pointId] = turn + 1
+      const near = byDistance[turn % byDistance.length]
       setAct({ kind, pointId, petId: near.id, toy: itemId })
       // Varje leksak har sin egen lek: något att se och något att höra.
       if (itemId === 'toy-bubbles') { sfx.bubblor(); props.onMessage(`${near.name} jagar såpbubblor!`) }
@@ -262,6 +296,8 @@ export function CampView(props: Props) {
     .map(giftById)
     .filter((gift): gift is WorldGift => gift !== undefined && (gift.kind === 'camp' || gift.kind === 'pet'))
     .slice(-14)
+    // Det som står längst bak ritas först, så att det närmaste hamnar överst.
+    .sort((a, b) => (GIFT_SPOT[a.id]?.y ?? 0) - (GIFT_SPOT[b.id]?.y ?? 0))
 
   live.current = { pets, hidingId: hiding?.petId, busy: !!duo || !!act }
   return (
@@ -288,20 +324,21 @@ export function CampView(props: Props) {
           choosing={dressing} onChoosing={setDressing}
         />
 
-        {gifts.length > 0 && (
-          <div className="camp-world-gifts" aria-label="Dina världsgåvor i lägret">
-            {gifts.map((gift) => (
-              <button
-                key={gift.id}
-                className={`camp-world-gift${giftAct === gift.id ? ` camp-world-gift--${GIFT_ACT[gift.id] ?? 'bounce'}` : ''}`}
-                aria-label={gift.name}
-                onClick={() => playGift(gift)}
-              >
-                <img src={giftImage(gift)} alt="" />
-              </button>
-            ))}
-          </div>
-        )}
+        {gifts.map((gift, i) => {
+          // En gåva utan egen plats (framtida) ställs i en gles rad längst bak.
+          const spot = GIFT_SPOT[gift.id] ?? { x: 126 + i * 3.4, y: 40, width: 5 }
+          return (
+            <button
+              key={gift.id}
+              className={`camp-world-gift${giftAct === gift.id ? ` camp-world-gift--${GIFT_ACT[gift.id] ?? 'bounce'}` : ''}`}
+              style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.width}%` }}
+              aria-label={gift.name}
+              onClick={() => playGift(gift)}
+            >
+              <img src={giftImage(gift)} alt="" />
+            </button>
+          )
+        })}
 
         {tent && ownsCampItem(child, tent.id) && (
           <button className="camp-tent" aria-label="Gå in i husdjurstältet" onClick={props.onOpenFriends}>
@@ -379,19 +416,23 @@ export function CampView(props: Props) {
           )
         })}
 
-        {hiding && (
+        {hideSpot && (
           <button
-            className="camp-hide"
-            style={{ left: `${hiding.spot.x}%`, top: `${hiding.spot.y}%` }}
-            aria-label={`Titta bakom ${hiding.spot.name}`}
+            className={`camp-hide${hiding ? '' : ' camp-hide--found'}`}
+            style={{ left: `${hideSpot.spot.x}%`, top: `${hideSpot.spot.y}%` }}
+            aria-label={hiding ? `Titta bakom ${hideSpot.spot.name}` : `${hideSpot.spot.name}. Här gömde sig en vän i dag`}
             onClick={() => {
+              const pet = pets.find((p) => p.id === hideSpot.petId)
+              if (!hiding) {
+                if (pet) props.onMessage(`Här gömde sig ${pet.name} i dag. I morgon gömmer sig någon på ett nytt ställe.`)
+                return
+              }
               FOUND.add(hiding.key)
               setFoundToday(true)
-              const pet = pets.find((p) => p.id === hiding.petId)
               if (pet) { props.onGreet(pet); props.onMessage(`Tittut! ${pet.name} hade gömt sig bakom ${hiding.spot.name}!`) }
             }}
           >
-            <img src={campImage(hiding.spot.art)} alt="" draggable={false} />
+            <img src={campImage(hideSpot.spot.art)} alt="" draggable={false} />
           </button>
         )}
 
