@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 11 (dec 2026) — Gåvornas vindskydd i gläntan
 
-**Status: EJ BESTÄLLD.** Det här dokumentet är hela beställningen och går att läsa för sig.
+**Status: LEVERERAD och inlagd (dec 2026).** Det här dokumentet är hela beställningen och går att läsa för sig.
 
 ## Uppdraget i korthet
 

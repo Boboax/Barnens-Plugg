@@ -121,9 +121,6 @@ export interface PetProgress {
   /** Vinterns snögubbe (dec 2026): byggsteg och val. Optionellt — saknas
       = inte påbörjad. Göms utanför vintern men sparas till nästa. */
   snowman?: Snowman
-  /** Världsgåvorna som barnet ställt fram i gläntan (högst GIFTS_OUT_MAX).
-      Saknas = de senaste gåvorna står framme. Övriga ligger i skattkistan. */
-  giftsOut?: string[]
 }
 
 /** Träningsvanans milstolpe: en ny vän per så här många träningsdagar.

@@ -45,7 +45,7 @@ export function CampSeasonSky({ season, still }: { season: CampSeason; still?: b
   )
 }
 
-/** Renen kikar fram bakom granen vid sjön då och då, och drar sig undan. */
+/** Renen kikar fram bakom gåvornas vindskydd då och då, och drar sig undan. */
 function Reindeer({ still }: { still?: boolean }) {
   return (
     <div className={`camp-reindeer${still ? ' camp-reindeer--still' : ''}`} aria-hidden="true">

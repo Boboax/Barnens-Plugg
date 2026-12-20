@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { CAMP_ART_GLOB_IGNORES, CAMP_ART_PRECACHED, campArtManifest } from './camp-art-build'
 import { SNOWMAN_BODY, SNOWMAN_PARTS } from './domain/seasons'
+import { WORLD_GIFTS } from './domain/world-gifts'
+import { SHELTER_PLACES } from './ui/components/camp/GiftShelter'
 
 /* Vaktregel för bildbudgeten.
 
@@ -71,6 +73,13 @@ describe('bildbudget', () => {
       if (!statSync(join(campDir, name)).isDirectory()) continue
       expect(CAMP_ART_GLOB_IGNORES.some((g) => g.includes(`/art/camp/${name}/`)), name).toBe(true)
     }
+  })
+
+  it('varje gåva som visas i lägret har en plats i vindskyddet, och skyddets bilder finns', () => {
+    for (const gift of WORLD_GIFTS.filter((g) => g.kind === 'camp' || g.kind === 'pet')) expect(SHELTER_PLACES[gift.id], gift.id).toBeDefined()
+    expect(Object.keys(SHELTER_PLACES)).toHaveLength(14)
+    expect(camp.files).toContain('gift-shelter.webp')
+    expect(camp.files).toContain('gift-shelter-winter.webp')
   })
 
   it('vinterns och julens bilder finns på disk', () => {

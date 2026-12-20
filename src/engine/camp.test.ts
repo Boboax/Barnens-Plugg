@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ChildProfile, Household } from '../domain/types'
 import { CAMP_CATALOG, CAMP_POINTS, OUTFITS, campWeather, isCampUnlockMet, ownedTreats } from '../domain/camp'
 import { HOME_VISIT_SECONDS, emptyPetProgress, type CampPet } from '../domain/pet-home'
-import { GIFTS_OUT_MAX, shownGifts, changeCamp } from './camp'
+import { changeCamp } from './camp'
 import { migrate } from '../storage/db'
 
 /* Kvällslägrets handelsbod och omsorg. Porterat från referensgrenens
@@ -356,34 +356,5 @@ describe('snögubben (vintern)', () => {
     const c = kid()
     expect(c.petProgress.snowman).toBeUndefined()
     expect(changeCamp(c, build, at).petProgress.snowman?.step).toBe(1)
-  })
-})
-
-describe('världsgåvorna i gläntan', () => {
-  const withGifts = (ids: string[], patch: Partial<ChildProfile['petProgress']> = {}): ChildProfile => ({ ...kid(patch), worldGifts: ids })
-  const all = ['dalen-blomfro', 'dalen-sifferboll', 'dalen-lykta', 'dalen-sigill', 'skogen-drakboll', 'skogen-baner', 'brak-honung', 'brak-snokudde']
-  const show = (giftId: string, on = true) => ({ type: 'gift-show', giftId, show: on }) as const
-
-  it('utan eget val står de tre senaste lägergåvorna framme — aldrig kartans eller bossens', () => {
-    expect(shownGifts(withGifts(all))).toEqual(['skogen-baner', 'brak-honung', 'brak-snokudde'])
-    expect(shownGifts(withGifts(['dalen-blomfro', 'dalen-sigill']))).toEqual([])
-  })
-
-  it('barnet ställer fram och lägger tillbaka, högst fyra åt gången', () => {
-    let c = withGifts(all)
-    c = changeCamp(c, show('dalen-lykta'), at)
-    expect(shownGifts(c)).toHaveLength(GIFTS_OUT_MAX)
-    expect(changeCamp(c, show('dalen-sifferboll'), at)).toBe(c) // fullt
-    c = changeCamp(c, show('brak-honung', false), at)
-    c = changeCamp(c, show('dalen-sifferboll'), at)
-    expect(shownGifts(c)).toEqual(['skogen-baner', 'brak-snokudde', 'dalen-lykta', 'dalen-sifferboll'])
-  })
-
-  it('nekar gåvor barnet inte äger, kartgåvor och val som inget ändrar', () => {
-    const c = withGifts(all)
-    expect(changeCamp(c, show('samband-spokboll'), at)).toBe(c)
-    expect(changeCamp(c, show('dalen-blomfro'), at)).toBe(c)
-    expect(changeCamp(c, show('brak-honung'), at)).toBe(c)
-    expect(changeCamp(c, show('dalen-lykta', false), at)).toBe(c)
   })
 })

@@ -2,7 +2,6 @@ import type { ChildProfile } from '../domain/types'
 import type { CampPet, PetCareActivity, PetProgress, PetStage } from '../domain/pet-home'
 import { CAMP_POINTS, OUTFITS, campItemLimit, campPoint, catalogItem, isCampUnlockMet, ownsOutfit } from '../domain/camp'
 import { SNOWMAN_START, type SnowmanPart } from '../domain/seasons'
-import { giftById } from '../domain/world-gifts'
 import { homeSecondsLeft, setShownStage } from './pet-home'
 
 /* ============================================================
@@ -17,24 +16,6 @@ import { homeSecondsLeft, setShownStage } from './pet-home'
    - Bara petProgress ändras. skills/answers rörs aldrig.
    ============================================================ */
 
-/** Så många världsgåvor får stå framme i gläntan samtidigt (dec 2026).
-    Alla fjorton på en gång blev en rad prylar utan sammanhang; nu bor de
-    i skattkistan och barnet väljer några få att ställa fram. */
-export const GIFTS_OUT_MAX = 4
-
-/** Gåvor som går att ställa fram (lägrets och vännernas — inte kartans
-    och inte bossrelikerna, som har Trofésalen). */
-export function displayableGifts(child: ChildProfile): string[] {
-  return (child.worldGifts ?? []).filter((id) => { const k = giftById(id)?.kind; return k === 'camp' || k === 'pet' })
-}
-
-/** Gåvorna som står framme: barnets val, annars de tre senaste. */
-export function shownGifts(child: ChildProfile): string[] {
-  const owned = displayableGifts(child)
-  const chosen = child.petProgress.giftsOut
-  return chosen ? chosen.filter((id) => owned.includes(id)).slice(0, GIFTS_OUT_MAX) : owned.slice(-3)
-}
-
 export type CampAction =
   | { type: 'buy'; itemId: string; purchaseId: string }
   /** point saknas = packa undan. */
@@ -46,8 +27,6 @@ export type CampAction =
   | { type: 'outfit'; outfitId: string }
   /** Tidsmaskinen: visa vännen i en tidigare ålder (eller tillbaka till nu). */
   | { type: 'time'; petId: string; stage: PetStage }
-  /** Ställ fram en världsgåva i gläntan, eller lägg tillbaka den i kistan. */
-  | { type: 'gift-show'; giftId: string; show: boolean }
   /** Snögubben: lägg nästa snöboll (steg 0 → 3). */
   | { type: 'snowman-build' }
   /** Snögubben: välj halsduk, huvudbonad eller näsa (först när den är klar). */
@@ -100,14 +79,6 @@ function applyAction(
         items: p.items.map((i) => (i.id === owned.id ? { ...i, point: action.point }
           : action.point !== undefined && i.point === action.point ? { ...i, point: undefined } : i)),
       }
-    }
-
-    case 'gift-show': {
-      const out = shownGifts(child)
-      if (!displayableGifts(child).includes(action.giftId)) return undefined
-      if (action.show === out.includes(action.giftId)) return undefined
-      if (action.show && out.length >= GIFTS_OUT_MAX) return undefined
-      return { ...p, giftsOut: action.show ? [...out, action.giftId] : out.filter((id) => id !== action.giftId) }
     }
 
     // Snögubben är ren lek: inga mynt, inga köp, inget som låses upp.

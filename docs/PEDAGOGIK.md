@@ -289,9 +289,9 @@ gläntan; gåvorna rör sig när man trycker på dem; och när en vän växer s�
 rutan VAD barnet lärde sig ("Det hände för att du lärde dig …"), hämtat ur
 de senast klarade kunskapskollarna — firandet ska peka på lärandet.
 Lägret är dubbelt så brett (elden och gläntan) och rullas i sidled; världarnas
-gåvor ligger i den öppna skattkistan, och barnet ställer själv fram
-högst fyra av dem i gläntan (alla fjorton på en gång blev en rad prylar
-utan sammanhang; en målad plats för dem är beställd, Tillägg 11). Vissa kvällar har väder (eldflugor, norrsken, stjärnfall) —
+gåvor har sina bestämda platser i gläntans målade vindskydd (Tillägg 11:
+krokar, hyllnischer och en korg) och ligger också i den öppna
+skattkistan. Lösa gåvor på gräset såg utplacerade ut hur de än stod. Vissa kvällar har väder (eldflugor, norrsken, stjärnfall) —
 bestämt av datumet, lika för alla, aldrig en belöning. Mantlarna är
 målade. Tittutleken minns sin runda och det längsta rekordet står i
 minnesboken — ett eget rekord, aldrig jämfört med syskon och utan mynt
