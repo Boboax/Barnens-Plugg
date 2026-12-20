@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChildProfile, Household } from '../domain/types'
-import { CAMP_CATALOG, CAMP_POINTS, OUTFITS, isCampUnlockMet, ownedTreats } from '../domain/camp'
+import { CAMP_CATALOG, CAMP_POINTS, OUTFITS, campWeather, isCampUnlockMet, ownedTreats } from '../domain/camp'
 import { HOME_VISIT_SECONDS, emptyPetProgress, type CampPet } from '../domain/pet-home'
 import { changeCamp } from './camp'
 import { migrate } from '../storage/db'
@@ -90,8 +90,11 @@ describe('Kvällslägret: placering', () => {
     c = changeCamp(c, buy('fern-bed', 'one'), at)
     c = changeCamp(c, buy('moon-bed', 'two'), at)
     c = changeCamp(c, { type: 'place', instanceId: 'one', point: 'bed-1' }, at)
-    expect(changeCamp(c, { type: 'place', instanceId: 'two', point: 'bed-1' }, at)).toBe(c)
     expect(changeCamp(c, { type: 'place', instanceId: 'two', point: 'light-1' }, at)).toBe(c)
+    // Upptagen plats: sakerna byter, den gamla hamnar i packningen.
+    const swapped = changeCamp(c, { type: 'place', instanceId: 'two', point: 'bed-1' }, at)
+    expect(swapped.petProgress.items.find((i) => i.id === 'two')?.point).toBe('bed-1')
+    expect(swapped.petProgress.items.find((i) => i.id === 'one')?.point).toBeUndefined()
     c = changeCamp(c, { type: 'place', instanceId: 'two', point: 'bed-2' }, at)
     c = changeCamp(c, { type: 'place', instanceId: 'one' }, at)
     expect(c.petProgress.items).toHaveLength(2)
@@ -201,14 +204,14 @@ describe('Kvällslägret: hela boden öppen', () => {
   it('bara följeslagarmantlarna väntar på rätt vän', () => {
     const fk = { ...kid(), seenWorlds: [], conqueredWorlds: [] }
     const locked = OUTFITS.filter((o) => !isCampUnlockMet(o.unlock, fk)).map((o) => o.id)
-    expect(locked).toEqual(['dune-companion', 'reef-companion'])
+    expect(locked).toEqual(['dune-companion', 'reef-companion', 'crystal-companion'])
   })
 })
 
 describe('Kvällslägret: godis till vännerna', () => {
   it('varje vän har två godissorter, och de syns först när den vännen bor i lägret', () => {
     const treats = CAMP_CATALOG.filter((i) => i.kind === 'treat')
-    for (const species of ['woodland-frog', 'dune-fox', 'reef-axolotl']) {
+    for (const species of ['woodland-frog', 'dune-fox', 'reef-axolotl', 'crystal-dragon']) {
       expect(treats.filter((t) => t.unlock.kind === 'pet-species' && t.unlock.species === species)).toHaveLength(2)
     }
     const onlyFrog = kid()
@@ -308,5 +311,20 @@ describe('lägrets platser', () => {
       const w = Math.min(B.x1, 66) - Math.max(B.x0, 55)
       expect(w > 1.5 && B.y0 < 70, `${p.id} står under hjälten`).toBe(false)
     }
+  })
+})
+
+describe('gläntan och kvällsvädret', () => {
+  it('det finns en lekplats för varje leksak som går att äga', () => {
+    const toys = CAMP_CATALOG.filter((i) => i.kind === 'toy').reduce((n, i) => n + (i.maxOwned === 'pets' ? 4 : i.maxOwned), 0)
+    expect(CAMP_POINTS.filter((p) => p.kind === 'toy').length).toBeGreaterThanOrEqual(toys)
+  })
+  it('de fyra första platserna är vännernas sovplatser (CampView räknar med det)', () => {
+    expect(CAMP_POINTS.slice(0, 4).map((p) => p.kind)).toEqual(['bed', 'bed', 'bed', 'bed'])
+  })
+  it('vädret är samma hela kvällen och alla sorter förekommer under en månad', () => {
+    expect(campWeather('2026-12-20')).toBe(campWeather('2026-12-20'))
+    const seen = new Set(Array.from({ length: 31 }, (_, d) => campWeather(`2027-01-${String(d + 1).padStart(2, '0')}`)))
+    expect([...seen].sort()).toEqual(['clear', 'fireflies', 'northern-lights', 'shooting-star'])
   })
 })

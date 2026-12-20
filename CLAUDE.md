@@ -167,6 +167,12 @@ publikt för Pages på gratisplanen.
   föräldern godkänt det, och den ska stå i `PENDING_ART` i
   `src/art-consistency.test.ts` (testet faller annars). Bakgrund:
   tidsmaskinen gick ut som platt vektorteckning bland målade saker (okt 2026).
+- **Lägret är dubbelt så brett** (dec 2026): `evening-camp-wide` rullas i
+  sidled (`.camp-scroll` → `.camp-wide` → `.camp-stage`). `CAMP_POINTS`
+  räknas fortfarande i procent av EN skärmbredd — x över 100 ligger i
+  gläntan. Nya platser läggs SIST (de fyra första är vännernas sovplatser)
+  och får inte överlappa (`camp.test.ts`). Allt som ska följa med när man
+  rullar måste ligga i `.camp-stage`, inte direkt i `.camp-scene`.
 - **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
   INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
   högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 24 MB, höjt dec 2026) hämtas först när

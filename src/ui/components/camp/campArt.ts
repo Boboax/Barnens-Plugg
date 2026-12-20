@@ -13,6 +13,11 @@ export const campIcon = (name: string): string => `${base}art/camp/icons/${name}
 
 export const itemImage = (item: CampCatalogItem): string => `${base}art/camp/items/${item.art}.webp`
 
+/** Målad bild av en världsgåva (Tillägg 9 F) — bara lägrets och vännernas
+    gåvor är målade; världs- och bossgåvor har sina egna bilder på kartan. */
+export const giftImage = (gift: { id: string; kind: string }): string | undefined =>
+  gift.kind === 'camp' || gift.kind === 'pet' ? `${base}art/camp/gifts/gift-${gift.id}.webp` : undefined
+
 /** Tidsmaskinens fyra rutor där sanden rinner (Tillägg 8), sida vid sida. */
 export const TIME_MACHINE_SAND = `${base}art/camp/items/time-machine-sand.webp`
 

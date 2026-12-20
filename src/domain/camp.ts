@@ -74,6 +74,24 @@ export const CAMP_CATALOG: readonly CampCatalogItem[] = [
     description: 'En tunnel och en hängande leksak.',
     unlock: { kind: 'always' }, maxOwned: 2,
   },
+  /* Leksaker med EGEN lek (dec 2026, Tillägg 9 A): ett tryck vid elden
+     gör något man ser och hör — bubblor stiger, snurran snurrar, trumman
+     låter. Ren lek: inga mynt, ingen tid, inget sparas. */
+  {
+    id: 'toy-bubbles', name: 'Såpbubblor', price: 60, kind: 'toy', art: 'toy-bubbles',
+    description: 'Blås bubblor som vännerna jagar.',
+    unlock: { kind: 'always' }, maxOwned: 1,
+  },
+  {
+    id: 'toy-pinwheel', name: 'Vindsnurra', price: 40, kind: 'toy', art: 'toy-pinwheel',
+    description: 'Snurrar i kvällsbrisen när någon blåser.',
+    unlock: { kind: 'always' }, maxOwned: 1,
+  },
+  {
+    id: 'toy-drum', name: 'Trumma', price: 80, kind: 'toy', art: 'toy-drum',
+    description: 'Slå takten så dansar tonerna.',
+    unlock: { kind: 'always' }, maxOwned: 1,
+  },
   {
     // Äldsta barnets idé (okt 2026): få vännerna små igen när man vill. Bara
     // utseendet — tillväxten (behärskade moment) räknas vidare som vanligt,
@@ -123,6 +141,16 @@ export const CAMP_CATALOG: readonly CampCatalogItem[] = [
     description: 'Gelé som pirrar som bubblor i vattnet.',
     unlock: { kind: 'pet-species', species: 'reef-axolotl' }, maxOwned: 1,
   },
+  {
+    id: 'dragon-ember-berry', name: 'Glödbär', price: 30, kind: 'treat', art: 'treat-dragon-ember-berry',
+    description: 'Varma bär som lyser som små lyktor.',
+    unlock: { kind: 'pet-species', species: 'crystal-dragon' }, maxOwned: 1,
+  },
+  {
+    id: 'dragon-crystal-candy', name: 'Kristallkaramell', price: 50, kind: 'treat', art: 'treat-dragon-crystal-candy',
+    description: 'En glittrande karamell som knastrar som is.',
+    unlock: { kind: 'pet-species', species: 'crystal-dragon' }, maxOwned: 1,
+  },
 ]
 
 /** Godiset en art kan få ur skålen (köpt), i katalogordning. */
@@ -158,9 +186,30 @@ export const CAMP_POINTS: readonly CampPoint[] = [
   { id: 'light-3', name: 'Ljuset vid sjön', kind: 'light', x: 57, y: 42, width: 12 },
   { id: 'toy-1', name: 'Lekplats vid stigen', kind: 'toy', x: 64, y: 86, width: 11 },
   { id: 'toy-2', name: 'Lekplats vid tältet', kind: 'toy', x: 26, y: 93, width: 11 },
+  // Fem leksaker går att äga men bara tre ryms — en leksak som ställs på en
+  // upptagen plats byter med den som stod där (engine/camp.ts, 'place').
+  { id: 'toy-3', name: 'Lekplats i gläntan', kind: 'toy', x: 34, y: 63, width: 10 },
   { id: 'storage-1', name: 'Skattplatsen', kind: 'storage', x: 91, y: 80, width: 14 },
-  { id: 'storage-2', name: 'Bokplatsen', kind: 'storage', x: 35, y: 55, width: 10 },
+  { id: 'storage-2', name: 'Bokplatsen', kind: 'storage', x: 36, y: 53, width: 10 },
+  // Gläntan (dec 2026, Tillägg 9 G): lägerbilden är dubbelt så bred och
+  // rullas i sidled. x över 100 ligger i den högra halvan — samma enhet
+  // som förut (procent av EN skärmbredd), så gamla platser står kvar.
+  // Nya platser läggs SIST: de fyra första är vännernas sovplatser.
+  { id: 'toy-4', name: 'Lekplats vid bryggan', kind: 'toy', x: 126, y: 80, width: 11 },
+  { id: 'toy-5', name: 'Lekplats vid lyktstolpen', kind: 'toy', x: 168, y: 84, width: 11 },
+  { id: 'rug-2', name: 'Gläntans samlingsplats', kind: 'rug', x: 148, y: 94, width: 24 },
 ]
+
+/** Kvällsvädret (Tillägg 9 D): bestäms av datumet, samma hela kvällen och
+    lika för alla — bara stämning, aldrig belöning. Varannan kväll ungefär
+    är himlen som vanligt, så att vädret förblir något att upptäcka. */
+export type CampWeather = 'clear' | 'fireflies' | 'northern-lights' | 'shooting-star'
+const WEATHER_CYCLE: readonly CampWeather[] = ['clear', 'fireflies', 'clear', 'northern-lights', 'clear', 'shooting-star', 'fireflies']
+export function campWeather(day: string): CampWeather {
+  let h = 0
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return WEATHER_CYCLE[h % WEATHER_CYCLE.length]
+}
 
 export const catalogItem = (id: string): CampCatalogItem | undefined =>
   CAMP_CATALOG.find((item) => item.id === id)
@@ -183,7 +232,8 @@ export const campItemLimit = (item: CampCatalogItem, child: ChildProfile): numbe
 export const ownsCampItem = (child: ChildProfile, itemId: string): boolean =>
   child.petProgress.items.some((owned) => owned.itemId === itemId)
 
-/* Mantlarna är ett eget lager över hjältebilden och syns bara i lägret
+/* Mantlarna är MÅLADE (dec 2026, Tillägg 9 C): en bild per hjälte och
+   mantel, så tyg och veck ser ut som resten av lägret. De syns bara i lägret
    (striden får dem i etapp 3). Alla är öppna utom följeslagarmantlarna,
    som kräver rätt vän i lägret. */
 export interface Outfit {
@@ -191,31 +241,38 @@ export interface Outfit {
   name: string
   color: string
   trim: string
+  /** Bildnyckel för den målade manteln: art/camp/mantles/mantle-{hjälte}-{art}.
+      Saknas = hjälten i sina egna resekläder. */
+  art?: string
   price: number
   unlock: CampUnlock
 }
 
 export const OUTFITS: readonly Outfit[] = [
-  { id: 'traveller', name: 'Resenärens mantel', color: '#33694c', trim: '#c9ac68', price: 0, unlock: { kind: 'always' } },
+  { id: 'traveller', name: 'Resenärens dräkt', color: '#33694c', trim: '#c9ac68', price: 0, unlock: { kind: 'always' } },
   {
-    id: 'starlight', name: 'Stjärnmantel', color: '#544078', trim: '#e4cba0', price: 80,
+    id: 'starlight', name: 'Stjärnmantel', color: '#544078', trim: '#e4cba0', art: 'starlight', price: 80,
     unlock: { kind: 'always' },
   },
   {
-    id: 'sunset', name: 'Solnedgångsmantel', color: '#a74f32', trim: '#f0bf63', price: 100,
+    id: 'sunset', name: 'Solnedgångsmantel', color: '#a74f32', trim: '#f0bf63', art: 'sunset', price: 100,
     unlock: { kind: 'always' },
   },
   {
-    id: 'moss-companion', name: 'Skogsgrodans mantel', color: '#477044', trim: '#b9d47a', price: 120,
+    id: 'moss-companion', name: 'Skogsgrodans mantel', color: '#477044', trim: '#b9d47a', art: 'moss', price: 120,
     unlock: { kind: 'pet-species', species: 'woodland-frog' },
   },
   {
-    id: 'dune-companion', name: 'Sandrävens mantel', color: '#9a6338', trim: '#f0cd79', price: 120,
+    id: 'dune-companion', name: 'Sandrävens mantel', color: '#9a6338', trim: '#f0cd79', art: 'dune', price: 120,
     unlock: { kind: 'pet-species', species: 'dune-fox' },
   },
   {
-    id: 'reef-companion', name: 'Korallaxolotlens mantel', color: '#39777c', trim: '#f09b9c', price: 120,
+    id: 'reef-companion', name: 'Korallaxolotlens mantel', color: '#39777c', trim: '#f09b9c', art: 'reef', price: 120,
     unlock: { kind: 'pet-species', species: 'reef-axolotl' },
+  },
+  {
+    id: 'crystal-companion', name: 'Kristalldrakens mantel', color: '#5d4a7a', trim: '#6fd3cf', art: 'crystal', price: 120,
+    unlock: { kind: 'pet-species', species: 'crystal-dragon' },
   },
 ]
 

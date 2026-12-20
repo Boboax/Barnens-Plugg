@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ChildProfile } from '../../../domain/types'
 import type { CampPet } from '../../../domain/pet-home'
-import { CAMP_POINTS, campPoint, catalogItem, ownsCampItem, type CampCatalogItem } from '../../../domain/camp'
+import { CAMP_POINTS, campPoint, campWeather, catalogItem, ownsCampItem, type CampCatalogItem } from '../../../domain/camp'
 import { giftById, type WorldGift } from '../../../domain/world-gifts'
 import { CampHero } from './CampHero'
 import { PetSprite } from './PetSprite'
 import { displayStage } from '../../../engine/pet-home'
-import { campImage, itemImage } from './campArt'
+import { campImage, giftImage, itemImage } from './campArt'
+import { sfx } from '../../../sound'
 
 /* Lägervyn: den målade kvällsscenen med elden, vännerna, hjälten och de
    saker barnet ställt fram. Allt interaktivt ligger som knappar ovanpå
@@ -40,7 +41,14 @@ const HIDE_SPOTS = [
   { art: 'den-hide-mushroom', name: 'svampen', x: 93, y: 97 },
   { art: 'den-hide-bush', name: 'busken', x: 7, y: 74 },
   { art: 'den-hide-log', name: 'stocken', x: 53, y: 99 },
+  { art: 'den-hide-bush', name: 'busken i gläntan', x: 111, y: 64 },
 ] as const
+const WEATHER_LINE = {
+  fireflies: 'I kväll är gläntan full av eldflugor.',
+  'northern-lights': 'Titta upp! Norrskenet dansar över sjön i kväll.',
+  'shooting-star': 'Håll utkik mot himlen. I kväll faller stjärnor.',
+} as const
+
 /** Redan hittade i dag (flyktigt — efter omstart får man leta igen). */
 const FOUND = new Set<string>()
 
@@ -69,18 +77,32 @@ export function CampView(props: Props) {
   // av vännerna gömt sig bakom svampen, busken eller stocken — olika vän och
   // ställe varje dag, bestämt av datum och barn (samma hela dagen, ingen
   // slump vid varje besök). Bara en lek: inget mynt, ingen tid, inget sparas.
+  const weather = campWeather(new Date().toISOString().slice(0, 10))
+  // Lägret är dubbelt så brett som skärmen (elden + gläntan) och rullas i
+  // sidled — med fingret eller med knapparna i kanten.
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [atGlade, setAtGlade] = useState(false)
+  const pan = (toGlade: boolean): void => {
+    const el = scrollRef.current
+    if (!el) return
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ left: toGlade ? el.scrollWidth : 0, behavior: calm ? 'auto' : 'smooth' })
+  }
+  const [chestOpen, setChestOpen] = useState(false)
+  const [chestNote, setChestNote] = useState<string>()
   const hide = canInteract ? dailyHide(child) : undefined
   const [foundToday, setFoundToday] = useState(() => !!hide && FOUND.has(hide.key))
   const hiding = hide && !foundToday && !pets.find((p) => p.id === hide.petId)?.care?.resting ? hide : undefined
   useEffect(() => {
     if (hiding) props.onMessage('Någon har gömt sig i lägret i dag. Kan du hitta vem?')
+    else if (weather !== 'clear') props.onMessage(WEATHER_LINE[weather])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const [act, setAct] = useState<{ kind: 'toy' | 'rug'; pointId: string; petId?: string } | null>(null)
+  const [act, setAct] = useState<{ kind: 'toy' | 'rug'; pointId: string; petId?: string; toy?: string } | null>(null)
   const actTimer = useRef<number>()
   useEffect(() => () => window.clearTimeout(actTimer.current), [])
-  const playWith = (kind: 'toy' | 'rug', pointId: string, itemName: string): void => {
+  const playWith = (kind: 'toy' | 'rug', pointId: string, itemName: string, itemId?: string): void => {
     const point = campPoint(pointId)
     const awake = pets.slice(0, 4).filter((p) => !p.care?.resting)
     if (!point || awake.length === 0) { props.onMessage('Vännerna sover. Lek en annan gång!'); return }
@@ -90,23 +112,40 @@ export function CampView(props: Props) {
         const d = (p: CampPet): number => { const q = campPoint(p.bedPoint) ?? CAMP_POINTS[pets.indexOf(p)]; return Math.hypot(q.x - point.x, q.y - point.y) }
         return d(a) - d(b)
       })[0]
-      setAct({ kind, pointId, petId: near.id })
-      props.onMessage(`${near.name} leker vid ${itemName.toLowerCase()}!`)
+      setAct({ kind, pointId, petId: near.id, toy: itemId })
+      // Varje leksak har sin egen lek: något att se och något att höra.
+      if (itemId === 'toy-bubbles') { sfx.bubblor(); props.onMessage(`${near.name} jagar såpbubblor!`) }
+      else if (itemId === 'toy-drum') { sfx.trumma(); props.onMessage(`${near.name} dansar till trumman!`) }
+      else if (itemId === 'toy-pinwheel') { sfx.whoosh(); props.onMessage(`${near.name} blåser på vindsnurran!`) }
+      else props.onMessage(`${near.name} leker vid ${itemName.toLowerCase()}!`)
     } else {
       setAct({ kind, pointId })
       props.onMessage(awake.length === 1 ? `${awake[0].name} myser på mattan.` : 'Alla samlas på mattan!')
     }
     actTimer.current = window.setTimeout(() => setAct(null), 5000)
   }
+  /** Namnet på saken som redan står på platsen (en annan än den man flyttar). */
+  const taken = (pointId: string): string | undefined => {
+    const there = items.find((i) => i.point === pointId && i.id !== placingId)
+    return there && catalogItem(there.itemId)?.name
+  }
+  const fx = act?.toy === 'toy-bubbles' ? 'bubbles' : act?.toy === 'toy-drum' ? 'drum' : undefined
+  const fxPoint = fx ? campPoint(act!.pointId) : undefined
   const gifts = (child.worldGifts ?? [])
     .map(giftById)
     .filter((gift): gift is WorldGift => gift !== undefined && (gift.kind === 'camp' || gift.kind === 'pet'))
-    .slice(-8)
+    .slice(-14)
 
   return (
     <>
       <div className="camp-scene" aria-label="Ditt läger med vänner och saker">
-        <img className="camp-scene-background" src={campImage('evening-camp')} alt="Ett läger vid en sjö i skymningen" />
+       <div className="camp-scroll" ref={scrollRef} onScroll={(e) => setAtGlade(e.currentTarget.scrollLeft > e.currentTarget.clientWidth / 2)}>
+        <div className="camp-wide">
+        <img className="camp-scene-background" src={campImage('evening-camp-wide')} alt="Ett läger vid en sjö i skymningen, med en glänta intill" />
+        {weather === 'northern-lights' && <div className="camp-weather camp-weather--lights" style={{ backgroundImage: `url(${campImage('weather-northern-lights')})` }} aria-hidden="true" />}
+        {weather === 'fireflies' && <div className="camp-weather camp-weather--flies" style={{ backgroundImage: `url(${campImage('weather-fireflies')})` }} aria-hidden="true" />}
+        {weather === 'shooting-star' && <img className="camp-weather camp-weather--star" src={campImage('weather-shooting-star')} alt="" aria-hidden="true" />}
+        <div className="camp-stage">
         <div className="camp-glow" aria-hidden="true" />
         <div className="camp-fire" aria-hidden="true"><i /><i /><i /><b /><b /><b /></div>
         <div className="camp-fireflies" aria-hidden="true">
@@ -122,7 +161,7 @@ export function CampView(props: Props) {
                 aria-label={gift.name}
                 onClick={() => props.onMessage(gift.kind === 'pet' ? gift.description : gift.effect)}
               >
-                <span aria-hidden="true">{gift.emoji}</span>
+                <img src={giftImage(gift)} alt="" />
               </button>
             ))}
           </div>
@@ -138,23 +177,37 @@ export function CampView(props: Props) {
           const point = campPoint(instance.point)
           const item = catalogItem(instance.itemId)
           if (!point || !item) return null
+          const spinning = item.id === 'toy-pinwheel' && act?.toy === 'toy-pinwheel' && act.pointId === point.id
           return (
             <button
               key={instance.id}
               className={`camp-placed ${item.kind === 'light' ? 'camp-light' : ''}`}
               style={{ left: `${point.x}%`, top: `${point.y}%`, width: `${point.width}%` }}
-              aria-label={item.id === 'treasure-chest' ? 'Skattkistan. Öppna och titta på dina troféer' : item.kind === 'toy' || item.kind === 'rug' ? `${item.name}. Tryck så leker vännerna` : `${item.name}, ${point.name}. Flytta eller packa undan`}
+              aria-label={item.id === 'treasure-chest' ? 'Skattkistan. Öppna och titta i den' : item.kind === 'toy' || item.kind === 'rug' ? `${item.name}. Tryck så leker vännerna` : `${item.name}, ${point.name}. Flytta eller packa undan`}
               disabled={!canInteract}
               onClick={() => (item.kind === 'toy' || item.kind === 'rug'
-                ? playWith(item.kind, instance.point!, item.name)
-                // Skattkistan är lägrets minnesskrin: den öppnar troféerna.
-                : item.id === 'treasure-chest' ? props.onOpenTrophies()
+                ? playWith(item.kind, instance.point!, item.name, item.id)
+                // Skattkistan är lägrets minnesskrin: den öppnas i närbild.
+                : item.id === 'treasure-chest' ? setChestOpen(true)
                   : props.onStartPlacing(instance.id))}
             >
-              <img src={itemImage(item)} alt="" />
+              {spinning
+                ? <span className="camp-spin" style={{ backgroundImage: `url(${campImage('toy-pinwheel-spin')})` }} aria-hidden="true" />
+                : <img src={itemImage(item)} alt="" />}
             </button>
           )
         })}
+
+        {fx && fxPoint && (
+          <img
+            key={`${act!.pointId}-${fx}`}
+            className={`camp-fx camp-fx--${fx}`}
+            style={{ left: `${fxPoint.x}%`, top: `${fxPoint.y}%` }}
+            src={campImage(fx === 'bubbles' ? 'toy-bubbles-fx' : 'toy-drum-fx')}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
 
         {preview && previewPoint && (
           <img
@@ -213,18 +266,45 @@ export function CampView(props: Props) {
             key={point.id}
             className="camp-placement-target"
             style={{ left: `${point.x}%`, top: `${point.y}%` }}
-            disabled={!canInteract || items.some((i) => i.point === point.id && i.id !== placingId)}
-            aria-label={`Ställ på ${point.name.toLowerCase()}`}
+            disabled={!canInteract}
+            aria-label={taken(point.id) ? `Byt mot ${taken(point.id)!.toLowerCase()} på ${point.name.toLowerCase()}` : `Ställ på ${point.name.toLowerCase()}`}
             onClick={() => props.onPlace(point.id)}
           >
-            ＋<span>{point.name}</span>
+            {taken(point.id) ? '⇄' : '＋'}<span>{taken(point.id) ? `Byt mot ${taken(point.id)!.toLowerCase()}` : point.name}</span>
           </button>
         ))}
+        </div>
+        </div>
+       </div>
+
+        <button className="camp-pan" data-side={atGlade ? 'left' : 'right'} onClick={() => pan(!atGlade)}>
+          {atGlade ? '‹ Elden' : 'Gläntan ›'}
+        </button>
+
+        {chestOpen && (
+          <div className="camp-chest" role="dialog" aria-label="Skattkistan">
+            <img className="camp-chest__bg" src={campImage('treasure-chest-open')} alt="" />
+            <div className="camp-chest__shelf">
+              {gifts.map((gift) => (
+                <button key={gift.id} aria-label={gift.name} onClick={() => setChestNote(`${gift.name}. ${gift.description}`)}>
+                  <img src={giftImage(gift)} alt="" />
+                </button>
+              ))}
+            </div>
+            <div className="camp-chest__plate">
+              <p>{chestNote ?? (gifts.length > 0
+                ? 'Här ligger gåvorna från världarna. Tryck på en så får du veta mer.'
+                : 'Kistan är tom än. Gåvorna du får i världarna hamnar här.')}</p>
+              <button className="chip" onClick={props.onOpenTrophies}>Se troféerna</button>
+              <button className="chip" onClick={() => { setChestOpen(false); setChestNote(undefined) }}>Stäng kistan</button>
+            </div>
+          </div>
+        )}
       </div>
 
       {placingItem && (
         <div className="camp-placement-bar">
-          <strong>Välj en ledig plats för {placingItem.name.toLowerCase()}.</strong>
+          <strong>Välj en plats för {placingItem.name.toLowerCase()}. Står något där byter de plats.</strong>
           <button className="chip" disabled={!canInteract || !placing?.point} onClick={() => props.onPlace(undefined)}>
             Packa undan
           </button>

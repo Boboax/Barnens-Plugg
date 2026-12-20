@@ -96,6 +96,61 @@
   border: 1px solid #aa895a88; border-radius: 20px; background: #1a2332; box-shadow: 0 14px 40px #0006;
 }
 .camp-scene-background { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Lägret är dubbelt så brett som ramen (elden till vänster, gläntan till
+   höger) och rullas i sidled. Allt i scenen ligger i .camp-stage, som är
+   EN skärmbredd — procentkoordinaterna betyder alltså samma sak som förr,
+   och x över 100 hamnar i gläntan. */
+.camp-scroll {
+  position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+}
+.camp-scroll::-webkit-scrollbar { display: none; }
+.camp-wide { position: relative; width: 200%; height: 100%; }
+.camp-wide::before, .camp-wide::after { content: ''; position: absolute; top: 0; width: 50%; height: 1px; scroll-snap-align: start; pointer-events: none; }
+.camp-wide::before { left: 0; }
+.camp-wide::after { left: 50%; }
+.camp-stage { position: absolute; left: 0; top: 0; width: 50%; height: 100%; }
+.camp-pan {
+  position: absolute; top: 12px; z-index: 12; min-height: 44px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid #af915b; border-radius: 22px; background: #182823eb; color: #fbeac8; font-weight: 800; font-size: 15px;
+}
+.camp-pan[data-side='right'] { right: 12px; }
+.camp-pan[data-side='left'] { left: 12px; }
+
+/* Kvällsväder (målade lager, Tillägg 9 D) — bara stämning. */
+.camp-weather { position: absolute; pointer-events: none; }
+.camp-weather--lights { inset: 0; background-size: 50% 100%; background-repeat: repeat-x; animation: camp-lights 9s ease-in-out infinite alternate; }
+.camp-weather--flies { inset: 0; background-size: 50% 100%; background-repeat: repeat-x; animation: camp-glow 3.4s ease-in-out infinite alternate; }
+.camp-weather--star { left: 14%; top: 2%; width: 20%; opacity: 0; animation: camp-star 11s ease-in 2s infinite; }
+@keyframes camp-lights { from { opacity: .7; } to { opacity: 1; } }
+@keyframes camp-star {
+  0% { opacity: 0; transform: translate(-30%, -30%); }
+  4% { opacity: 1; }
+  12% { opacity: 0; transform: translate(40%, 35%); }
+  100% { opacity: 0; transform: translate(40%, 35%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camp-weather--lights, .camp-weather--flies { animation: none; }
+  .camp-weather--star { animation: none; opacity: .8; }
+}
+
+/* Skattkistan i närbild: gåvorna står på hyllorna i den målade kistan. */
+.camp-chest { position: absolute; inset: 0; z-index: 20; background: #10161c; }
+.camp-chest__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.camp-chest__shelf {
+  position: absolute; left: 22%; top: 29%; width: 56%; height: 35%;
+  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: 1fr 1fr; align-items: end; justify-items: center; gap: 0 1%;
+}
+.camp-chest__shelf button { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 5px 4px #000a); }
+.camp-chest__shelf img { display: block; width: 100%; }
+.camp-chest__plate {
+  position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(92%, 640px);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px;
+  border: 1px solid #b8893c; border-radius: 14px; background: linear-gradient(#FBF4E2, #F0E6CD); color: #35302E;
+}
+.camp-chest__plate p { flex: 1 1 100%; margin: 0; text-align: center; font-weight: 800; }
+.camp-chest__plate .chip { min-height: 44px; }
+
 .camp-glow {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(ellipse at 70% 60%, #ffb54630, transparent 30%);
@@ -158,7 +213,6 @@
 .camp-player { position: absolute; left: 55%; top: 43%; z-index: 3; width: 11%; height: 29%; padding: 0; border: 0; background: none; cursor: pointer; }
 .camp-hero { position: relative; width: 100%; height: 100%; aspect-ratio: 400 / 640; isolation: isolate; }
 .camp-hero > img { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: contain; }
-.camp-cloak { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; filter: drop-shadow(0 5px 4px #0006); }
 
 .camp-placement-target {
   position: absolute; z-index: 9; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px;
@@ -170,18 +224,17 @@
 }
 .camp-placement-target:disabled { background: #57484b; opacity: .7; }
 
+/* Världarnas gåvor står uppställda längs gläntans bortre kant (målade
+   bilder, Tillägg 9 F) — och ligger i skattkistan. */
 .camp-world-gifts {
-  position: absolute; right: 3%; bottom: 5%; z-index: 5; max-width: 43%;
-  display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: flex-end; gap: 5px;
+  position: absolute; left: 124%; top: 36%; width: 52%; z-index: 2;
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 1% 1.5%;
 }
 .camp-world-gift {
-  width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer;
-  border: 2px solid #b8893c; border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #fff7c7, #7a4d28 72%);
-  box-shadow: 0 4px 8px #0008, 0 0 13px #ffd45a66;
+  width: 100%; min-height: 44px; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer;
+  filter: drop-shadow(0 4px 3px #0008);
 }
-.camp-world-gift--pet { border-color: #91c8a8; background: radial-gradient(circle at 36% 30%, #e8fff2, #315d4b 72%); }
-.camp-world-gift span { font-size: 23px; filter: drop-shadow(0 2px 2px #0005); }
+.camp-world-gift img { display: block; width: 100%; }
 
 /* ---------- Paneler: handelsbod och stationer ---------- */
 
@@ -246,6 +299,7 @@
   border: 1px solid #cbb687; border-radius: 13px; background: #f6ecce; color: #35302e; box-shadow: 0 3px 9px #0002;
 }
 .camp-gift-library article > span { font-size: 38px; }
+.camp-gift-library article > img { width: 64px; height: 64px; object-fit: contain; }
 .camp-gift-library small { color: #6b5b40; font-weight: 700; line-height: 1.3; }
 
 /* ---------- Vännerna (omsorg, ev. inne i tältet) ---------- */
@@ -698,7 +752,6 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
   .camp-wardrobe { grid-template-columns: 1fr; }
   .camp-fitting { height: 300px; }
   .camp-placement-target span { width: 72px; }
-  .camp-world-gift { width: 36px; height: 36px; }
   .camp-discovery { flex-direction: column; gap: 0; }
   .camp-find-scene { height: 175px; }
   .camp-welcome { margin: 25px 16px; }
@@ -806,3 +859,29 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 @keyframes camp-hide-wiggle { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -4deg; } 92% { rotate: 4deg; } }
 .camp-still .camp-hide { animation: none; }
 @media (prefers-reduced-motion: reduce) { .camp-hide { animation: none; } }
+
+/* Leksakernas egen lek (dec 2026): bubblor stiger, toner slår ut, snurran
+   snurrar. Bilderna är målade (Tillägg 9 A); här rörs de bara. */
+.camp-fx { position: absolute; z-index: 6; width: 26%; pointer-events: none; }
+.camp-fx--bubbles { transform: translate(-50%, -100%); animation: camp-fx-rise 4.6s ease-out both; }
+.camp-fx--drum { transform: translate(-50%, -105%); transform-origin: 50% 100%; animation: camp-fx-burst 2.6s ease-out both; }
+@keyframes camp-fx-rise {
+  0% { opacity: 0; transform: translate(-50%, -70%) scale(.45); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-46%, -170%) scale(1.05); }
+}
+@keyframes camp-fx-burst {
+  0% { opacity: 0; transform: translate(-50%, -85%) scale(.3); }
+  18% { opacity: 1; transform: translate(-50%, -105%) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -125%) scale(1.08); }
+}
+.camp-spin { display: block; width: 100%; aspect-ratio: 1; background-size: 400% 100%; animation: camp-spin .36s steps(4, jump-none) infinite; }
+@keyframes camp-spin { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .camp-fx--bubbles, .camp-fx--drum { animation: camp-fx-fade 3s ease-out both; }
+  .camp-spin { animation-duration: 1.2s; }
+}
+@keyframes camp-fx-fade { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.camp-still .camp-fx--bubbles, .camp-still .camp-fx--drum { animation: camp-fx-fade 3s ease-out both; }

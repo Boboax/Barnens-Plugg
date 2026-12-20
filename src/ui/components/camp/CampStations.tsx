@@ -11,7 +11,7 @@ import '../../../styles/relics.css'
 import type { CampAction } from '../../../engine/camp'
 import { CampHero } from './CampHero'
 import { PetHouse } from './PetHouse'
-import { petStageImage } from './campArt'
+import { petStageImage, giftImage } from './campArt'
 import { displayStage, momentsToNextStage, petStage } from '../../../engine/pet-home'
 
 /* Lägrets stationer: vännerna (omsorg, i lyan eller tältet), garderoben
@@ -122,7 +122,7 @@ function Wardrobe({ child, canInteract, onChange, onMessage }: {
         <span>{trying && !owned ? 'Provar · inget köpt ännu' : child.name}</span>
       </div>
       <div>
-        <p>Prova en mantel. Följeslagarmantlarna dyker upp när rätt vän har flyttat in. Manteln syns i lägret och påverkar inte matteäventyren.</p>
+        <p>Prova en mantel. Resenärens dräkt är dina egna kläder. Följeslagarmantlarna dyker upp när rätt vän har flyttat in. Manteln syns i lägret och påverkar inte matteäventyren.</p>
         <div className="camp-outfits">
           {outfits.map((o) => (
             <button key={o.id} className="camp-outfit-option" aria-pressed={active.id === o.id} onClick={() => setTrying(o.id)}>
@@ -178,7 +178,7 @@ function BookCorner({ child }: { child: ChildProfile }) {
         <div className="camp-gift-library">
           {gifts.map((gift) => (
             <article key={gift.id}>
-              <span aria-hidden="true">{gift.emoji}</span>
+              {giftImage(gift) ? <img src={giftImage(gift)} alt="" /> : <span aria-hidden="true">{gift.emoji}</span>}
               <strong>{gift.name}</strong>
               <small>{gift.effect}</small>
             </article>

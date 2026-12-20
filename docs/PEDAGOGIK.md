@@ -280,7 +280,13 @@ djur som växer med det barnet behärskar.
 **Mer att göra, inget att vinna (dec 2026).** Sakerna i lägret gör något:
 lekstocken lockar närmaste vän, mattan samlar alla, skattkistan öppnar
 Trofésalen, och varje dag har en vän gömt sig på ett av tre ställen
-("Tittut!"). Tittutleken minns sin runda och det längsta rekordet står i
+("Tittut!"). Såpbubblorna, vindsnurran och trumman har var sin lek med
+bild och ljud. Fler leksaker än lekplatser går att äga: en sak som ställs
+på en upptagen plats byter med den som stod där. Lägret är dubbelt så brett (elden och gläntan) och rullas i sidled; i
+gläntan står världarnas gåvor uppställda, och de ligger också i den öppna
+skattkistan. Vissa kvällar har väder (eldflugor, norrsken, stjärnfall) —
+bestämt av datumet, lika för alla, aldrig en belöning. Mantlarna är
+målade. Tittutleken minns sin runda och det längsta rekordet står i
 minnesboken — ett eget rekord, aldrig jämfört med syskon och utan mynt
 eller annan belöning. Minnesboken säger också hur många moment på kartan
 som återstår innan vännen växer: kopplingen mellan lärande och läger ska
