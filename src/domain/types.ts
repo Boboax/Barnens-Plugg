@@ -364,6 +364,13 @@ export interface ChildProfile {
   /** Extratid som förälder beviljat (PIN-skyddat): ISO-datum → sekunder.
       Optionellt fält = bakåtkompatibelt med äldre profiler/exportfiler. */
   extraSeconds?: Record<string, number>
+  /** Den del av dagens extratid som barnet tagit SJÄLV, utan PIN
+      (engine/selftime.ts). Ingår i extraSeconds; bokförs för sig så att
+      föräldern ser den i "Dag för dag". */
+  selfExtraSeconds?: Record<string, number>
+  /** Tak per dag för barnets egen extratid, i minuter (0 = avstängt).
+      Saknas = standardtaket i engine/selftime.ts. */
+  selfExtraLimitMinutes?: number
   /** Pausad tid per dag: appen låg framme på en träningsskärm men ingen
       pekning på 90 s (klockan stod still). Föräldrarapportens fokusmått —
       skiljer "satt av tiden" från "tränade". Optionellt = bakåtkompatibelt. */

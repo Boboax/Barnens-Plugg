@@ -146,6 +146,7 @@ function carryOver(winner: ChildProfile, other: ChildProfile): ChildProfile {
     next = {
       ...next,
       dailyLimitMinutes: other.dailyLimitMinutes,
+      selfExtraLimitMinutes: other.selfExtraLimitMinutes,
       chatEnabled: other.chatEnabled,
       hero: other.hero,
       schoolYear: other.schoolYear,
@@ -167,7 +168,8 @@ function carryOver(winner: ChildProfile, other: ChildProfile): ChildProfile {
   }
   const usageSeconds = maxPerDay(next.usageSeconds, other.usageSeconds) ?? next.usageSeconds
   const extraSeconds = maxPerDay(next.extraSeconds, other.extraSeconds)
-  if (usageSeconds !== next.usageSeconds || extraSeconds !== next.extraSeconds) next = { ...next, usageSeconds, extraSeconds }
+  const selfExtraSeconds = maxPerDay(next.selfExtraSeconds, other.selfExtraSeconds)
+  if (usageSeconds !== next.usageSeconds || extraSeconds !== next.extraSeconds || selfExtraSeconds !== next.selfExtraSeconds) next = { ...next, usageSeconds, extraSeconds, selfExtraSeconds }
   return next
 }
 

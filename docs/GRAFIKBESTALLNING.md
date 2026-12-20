@@ -1371,3 +1371,12 @@ skalade och flyttade så att foten står still mot den stillastående bilden).
 Allt är inbyggt: gläntan (rullbart läger), målade mantlar, kvällsväder,
 den öppna kistan och gåvorna som målade saker. Fler hjältefigurer ingår inte — en ny hjälte behöver
 helfigur, porträtt och stridsposer och blir ett eget tillägg.
+
+## Tillägg 10 (dec 2026) · Årstider och högtider i kvällslägret (10) — EJ BESTÄLLD
+
+Fristående beställning: `docs/BESTALLNING-TILLAGG-10.md`. Tre årstidslager
+över lägerpanoramat (vinter, höst, vår), två kakel med fallande snö och
+löv, och fem saker som ställs fram vid jul, lucia, midsommar, påsk och i
+slutet av oktober. Inget är byggt i appen — koden skrivs när bilderna
+finns. Årstidslagren måste passa exakt över lägerbilden; går det inte
+levereras hela bilden ommålad i stället (står i beställningen).

@@ -168,6 +168,7 @@ function DayRow({ day, open, onToggle }: { day: DayStats; open: boolean; onToggl
             <Fact label="Aktiv tid" value={`${day.activeMinutes} min`} />
             <Fact label="Pauser (orörd)" value={`${day.idleMinutes} min`} />
             <Fact label="Tid utan svar" value={`${day.stallMinutes} min`} />
+            {day.selfExtraMinutes > 0 && <Fact label="Valde själv att räkna mer" value={`+${day.selfExtraMinutes} min`} />}
             <Fact label="Pass" value={`${day.sessions}`} />
             <Fact label="Uppgifter" value={`${day.answers}`} />
             <Fact label="Rätt (träning)" value={day.accuracy !== null ? `${day.correct} av ${day.trained} · ${Math.round(day.accuracy * 100)} %` : '–'} />

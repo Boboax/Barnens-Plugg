@@ -211,6 +211,11 @@ publikt för Pages på gratisplanen.
   får spelas klart (`GRACE_SCREENS`), men varje NY omgång går via storens
   `outOfTime()` — i `startSession/startBattle/startBlixt/startGuardian` och
   i slutskärmarnas "Försök igen". Ny omstartsknapp: kalla `store.outOfTime()`.
+- **Egen extratid utan PIN** (dec 2026, `engine/selftime.ts`): barnet kan
+  på tidsslutskärmen välja 10 min till, upp till förälderns tak per dag
+  (`selfExtraLimitMinutes`: 0/10/20/30, standard 20). Den får ALDRIG ge
+  mynt, lägertid eller något annat — och aldrig bli nåbar från chatten.
+  Bokförs i `selfExtraSeconds` (synkas som dagsmax) och syns i Dag för dag.
 - **Stående iPad:** strids- och kollvyerna staplar figurerna över uppgiften
   (`battle.css`, `orientation: portrait`). Prova nya layouter i 768×1024 —
   tre kolumner i bredd klämde ihop knappsatsen till oanvändbar.

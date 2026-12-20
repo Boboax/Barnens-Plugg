@@ -885,3 +885,24 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 }
 @keyframes camp-fx-fade { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
 .camp-still .camp-fx--bubbles, .camp-still .camp-fx--drum { animation: camp-fx-fade 3s ease-out both; }
+
+/* En vän som går en sväng på egen hand tar god tid på sig. */
+.camp-pet--stroll { transition-duration: 4.5s, 4.5s; }
+/* Gåvorna gör något när man trycker (dec 2026). */
+.camp-world-gift--roll img { animation: gift-roll 1.8s ease-in-out both; }
+.camp-world-gift--glow img { animation: gift-glow 1.8s ease-in-out both; }
+.camp-world-gift--swing img { transform-origin: 50% 8%; animation: gift-swing 1.8s ease-in-out both; }
+.camp-world-gift--flutter img { animation: gift-flutter 1.8s ease-in-out both; }
+.camp-world-gift--bounce img { transform-origin: 50% 100%; animation: gift-bounce .9s ease-out both; }
+@keyframes gift-roll { 0%, 100% { transform: none; } 50% { transform: translateX(70%) rotate(300deg); } }
+@keyframes gift-glow { 0%, 100% { filter: none; } 40%, 70% { filter: brightness(1.5) drop-shadow(0 0 14px #ffe9a8); } }
+@keyframes gift-swing { 0%, 100% { rotate: 0deg; } 20% { rotate: 12deg; } 45% { rotate: -10deg; } 70% { rotate: 6deg; } 88% { rotate: -3deg; } }
+@keyframes gift-flutter { 0%, 100% { transform: none; } 25% { transform: translate(40%, -90%) rotate(12deg); } 50% { transform: translate(-30%, -140%) rotate(-10deg); } 75% { transform: translate(-45%, -60%) rotate(8deg); } }
+@keyframes gift-bounce { 0%, 100% { transform: none; } 30% { transform: scale(1.12, .82); } 60% { transform: scale(.94, 1.1) translateY(-12%); } }
+@media (prefers-reduced-motion: reduce) {
+  .camp-world-gift--roll img, .camp-world-gift--swing img, .camp-world-gift--flutter img, .camp-world-gift--bounce img { animation: gift-glow 1.2s ease-in-out both; }
+}
+.camp-still .camp-world-gift img { animation-name: gift-glow; }
+/* Gemensam lek: jage går i jämn fart, hälsningen i lugn gång. */
+.camp-pet--chase { transition-duration: 1.15s, 1.15s; transition-timing-function: linear, linear; }
+.camp-pet--walk { transition-duration: 1.6s, 1.6s; }

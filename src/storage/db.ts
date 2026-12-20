@@ -223,6 +223,7 @@ export function migrate(input: Household): Household {
         seenWorlds: backfillSeenWorlds(c.skills, c.conqueredWorlds, c.seenWorlds),
         usageSeconds: pruneDays(c.usageSeconds) ?? {},
         extraSeconds: pruneDays(c.extraSeconds),
+        selfExtraSeconds: pruneDays(c.selfExtraSeconds),
       })),
     // Även POSTERNA kontrolleras: en kopia med "rewards": [null] gav vit
     // skärm vid varje start, med föräldraläget bakom kraschen.

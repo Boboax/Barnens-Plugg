@@ -190,6 +190,24 @@ export function dismissFreshStart(child: ChildProfile, petId: string): ChildProf
   return withProgress(child, { pets: p.pets.map((pet) => (pet.id === petId ? { ...pet, freshStart: undefined } : pet)) })
 }
 
+/**
+ * Momenten barnet senast klarade (nyast först) — till "har växt!"-rutan, så
+ * att vännens växande pekar på det barnet faktiskt lärde sig och inte på
+ * mynt eller tid. Momenten saknar tidsstämpel för behärskning; den läses ur
+ * svarshistoriken: senaste rätta svaret i en kunskapskoll (äldre data: boss)
+ * för ett moment som i dag räknas som behärskat.
+ */
+export function recentlyLearned(child: ChildProfile, max = 2): string[] {
+  const latest = new Map<string, string>()
+  for (const a of child.answers) {
+    if (!a.correct || (a.context !== 'koll' && a.context !== 'boss')) continue
+    const skill = child.skills[a.momentId]
+    if (!skill || !GROWN.has(skill.mastery)) continue
+    if ((latest.get(a.momentId) ?? '') < a.at) latest.set(a.momentId, a.at)
+  }
+  return [...latest.entries()].sort((a, b) => (a[1] < b[1] ? 1 : -1)).slice(0, max).map(([id]) => id)
+}
+
 /** Har vännen vuxit sedan barnet senast såg den? (för "har växt!"-rutan) */
 export const petGrewUnseen = (child: ChildProfile, pet: CampPet): boolean =>
   petStage(child, pet) > (pet.seenStage ?? 1)

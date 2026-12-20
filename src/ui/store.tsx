@@ -18,6 +18,7 @@ import { emptyHousehold, loadHousehold, requestPersistentStorage, saveHousehold 
 import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, remoteLacks, reviveRemoved, syncRound, type SyncConfig } from '../storage/sync'
 import { hashPin, verifyPin } from '../storage/pin'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
+import { takeSelfExtra } from '../engine/selftime'
 import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
 import { changeCamp, type CampAction } from '../engine/camp'
 import { practicedOnEarlierDay } from '../engine/rating'
@@ -87,7 +88,7 @@ interface StoreValue {
   /** Ta bort en barnprofil för gott (föräldraläget, dubbelbekräftat).
       Id:t sparas i removedChildIds så att synken inte väcker liv i den. */
   removeChild(id: string): void
-  updateChild(id: string, patch: Partial<Pick<ChildProfile, 'name' | 'color' | 'dailyLimitMinutes' | 'chatEnabled' | 'schoolYear' | 'hero'>>): void
+  updateChild(id: string, patch: Partial<Pick<ChildProfile, 'name' | 'color' | 'dailyLimitMinutes' | 'selfExtraLimitMinutes' | 'chatEnabled' | 'schoolYear' | 'hero'>>): void
 
   // Träning
   recordAnswer(task: Task, correct: boolean, elapsedMs: number, context: AnswerRecord['context'], givenAnswer?: number | string, scratchPng?: string, hotStreak?: number, knownMisconception?: MisconceptionTag): void
@@ -156,6 +157,9 @@ interface StoreValue {
   addIdle(seconds: number): void
   /** Tid då skärmen rördes men inget arbete gjordes (räknas inte som mattetid). */
   addStall(seconds: number): void
+  /** Barnet tar själv en omgång extratid, utan PIN — upp till förälderns
+      tak (engine/selftime.ts). */
+  takeSelfExtra(): void
   /** Förälder beviljar extra minuter idag (PIN-kollad i UI:t, se TimeUp). */
   grantExtraTime(childId: string, minutes: number): void
   /** Kollar PIN utan att låsa upp föräldraläget (extratid från barnets skärm). */
@@ -843,6 +847,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ...c,
         stallSeconds: { ...c.stallSeconds, [todayISO()]: (c.stallSeconds?.[todayISO()] ?? 0) + seconds },
       }))
+    },
+
+    takeSelfExtra: () => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => takeSelfExtra(c, todayISO()))
     },
 
     grantExtraTime: (childId, minutes) => {
