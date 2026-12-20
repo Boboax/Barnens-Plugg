@@ -1,3 +1,4 @@
+import { WORLD_GIFTS } from '../../domain/world-gifts'
 import { dayWorkGoal } from '../../engine/daywork'
 import { useState } from 'react'
 import type { ChildProfile } from '../../domain/types'
@@ -58,6 +59,7 @@ export function TestPanel({ child }: { child: ChildProfile }) {
           <h4 style={H}>Kvällslägret</h4>
           <div style={ROW}>
             <button className="btn btn-quiet" onClick={() => patch((c) => ({ ...c, petProgress: { ...c.petProgress, coins: c.petProgress.coins + 200 } }))}>+200 mynt</button>
+            <button className="btn btn-quiet" onClick={() => patch((c) => ({ ...c, worldGifts: WORLD_GIFTS.map((g) => g.id) }))}>Alla världsgåvor</button>
             {/* Lägret öppnar när hela dagens mattetid är gjord (okt 2026). */}
             <button className="btn btn-quiet" onClick={() => patch((c) => ({
               ...c,

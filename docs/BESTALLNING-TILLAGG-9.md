@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 9 (dec 2026) — Kvällslägret
 
-**Status: del A och B LEVERERADE 20 dec 2026 och inlagda i appen (8 bilder). Delarna G, D, E, F och C återstår (37 bilder).** Det här dokumentet är hela beställningen och går att läsa för sig: stil, referensbilder, filnamn, mått och en färdig prompt per bild. Inget behöver hämtas från `docs/GRAFIKBESTALLNING.md`.
+**Status: ALLA 45 BILDER LEVERERADE 20 dec 2026 och inlagda i appen.** Vid inläggningen: mantlarna är beskurna till figuren, tre av trollkarlens mantlar (dune, reef, crystal) fick en vit ljuskant bortrensad ur alfakanalen, och vindsnurrans rutor är linjerade mot den stillastående bilden. Inget är ommålat. Det här dokumentet är hela beställningen och går att läsa för sig: stil, referensbilder, filnamn, mått och en färdig prompt per bild. Inget behöver hämtas från `docs/GRAFIKBESTALLNING.md`.
 
 ## Uppdraget i korthet
 

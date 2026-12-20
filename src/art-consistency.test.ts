@@ -2,7 +2,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { CAMP_CATALOG } from './domain/camp'
+import { CAMP_CATALOG, OUTFITS } from './domain/camp'
+import { WORLD_GIFTS } from './domain/world-gifts'
 
 /* Vaktregel för grafikens enhetlighet (förälderns krav, okt 2026).
 
@@ -51,6 +52,22 @@ describe('grafikens enhetlighet', () => {
     for (const [art, order] of Object.entries(PENDING_ART)) {
       expect(orders, `${art} ska vara beställd`).toContain(`${art}.png`)
       expect(orders).toContain(order)
+    }
+  })
+})
+
+describe('målade mantlar och gåvor (Tillägg 9)', () => {
+  const file = (rel: string): string => fileURLToPath(new URL(`../public/art/camp/${rel}`, import.meta.url))
+  it('varje mantel finns målad för alla tre hjältarna', () => {
+    for (const outfit of OUTFITS.filter((o) => o.art)) {
+      for (const hero of ['riddare', 'bagskytt', 'trollkarl']) {
+        expect(existsSync(file(`mantles/mantle-${hero}-${outfit.art}.webp`)), `${hero} i ${outfit.id}`).toBe(true)
+      }
+    }
+  })
+  it('varje gåva till lägret och vännerna har en målad bild', () => {
+    for (const gift of WORLD_GIFTS.filter((g) => g.kind === 'camp' || g.kind === 'pet')) {
+      expect(existsSync(file(`gifts/gift-${gift.id}.webp`)), gift.id).toBe(true)
     }
   })
 })

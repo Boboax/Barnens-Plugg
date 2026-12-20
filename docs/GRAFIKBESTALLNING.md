@@ -1358,7 +1358,7 @@ frame 4: almost all sand in the bottom, the last grains falling.
 Keep the whole object inside its own frame with a little space around it. Transparent background (PNG), no shadow, no text, no frame lines between the frames.
 ```
 
-## Tillägg 9 (dec 2026) · Mer att göra i kvällslägret (45) — DEL A–B LEVERERADE 20 dec, inlagda; resten ej beställd
+## Tillägg 9 (dec 2026) · Mer att göra i kvällslägret (45) — LEVERERAD 20 dec, alla 45 inlagda
 
 Hela beställningen står i ett eget, fristående dokument så att den går att
 lämna över som den är: `docs/BESTALLNING-TILLAGG-9.md` (stil, referenser,
@@ -1368,5 +1368,6 @@ kvällsväder (3), öppnad skattkista (1), världarnas gåvor (14) och målade
 mantlar (18). Lägrets bildtak är höjt till 24 MB för att rymma dem.
 Leksakerna och drakens godis är inbyggda (vindsnurrans fyra rutor är
 skalade och flyttade så att foten står still mot den stillastående bilden).
-Resten byggs när bilderna finns, så att ingen platshållare går ut. Fler hjältefigurer ingår inte — en ny hjälte behöver
+Allt är inbyggt: gläntan (rullbart läger), målade mantlar, kvällsväder,
+den öppna kistan och gåvorna som målade saker. Fler hjältefigurer ingår inte — en ny hjälte behöver
 helfigur, porträtt och stridsposer och blir ett eget tillägg.
