@@ -10,6 +10,7 @@ import { currentMomentId } from '../../engine/progress'
 import { GROWTH_VERSION, STAGE_FROM, masteredCount, petDay, petStage } from '../../engine/pet-home'
 import { PET_ORDER, emptyPetProgress } from '../../domain/pet-home'
 import { useStore } from '../store'
+import { CAMP_DAY_KEY, campDay } from '../campDay'
 import { LESSONS } from '../../domain/lessons'
 import { LessonPlayer } from '../components/lessons/LessonPlayer'
 
@@ -105,6 +106,17 @@ export function TestPanel({ child }: { child: ChildProfile }) {
             <button className="btn btn-quiet" onClick={() => patch((c) => ({ ...c, conqueredWorlds: WORLDS.map((w) => w.id) }))}>
               Erövra alla världar (alla reliker)
             </button>
+          </div>
+
+          <h4 style={H}>Lägrets årstid (dag: {campDay()})</h4>
+          <div style={ROW}>
+            {[['', 'Dagens datum'], ['2026-12-01', '1 dec'], ['2026-12-06', '2:a advent'], ['2026-12-13', 'Lucia'], ['2026-12-20', '4:e advent'], ['2026-12-23', '23 dec'], ['2026-12-24', 'Julafton'], ['2026-12-27', '27 dec'], ['2026-12-31', 'Nyårsafton'], ['2027-01-15', '15 jan'], ['2027-03-01', '1 mars']].map(([day, label]) => (
+              <button key={label} className="btn btn-quiet" onClick={() => {
+                if (day) sessionStorage.setItem(CAMP_DAY_KEY, day); else sessionStorage.removeItem(CAMP_DAY_KEY)
+                setOpen(false)
+              }}>{label}</button>
+            ))}
+            <button className="btn btn-quiet" onClick={() => patch((c) => ({ ...c, petProgress: { ...c.petProgress, snowman: undefined } }))}>Riv snögubben</button>
           </div>
 
           <h4 style={H}>Minilektioner (filmerna)</h4>

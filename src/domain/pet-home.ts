@@ -1,3 +1,5 @@
+import type { Snowman } from './seasons'
+
 /* ============================================================
    Kvällslägret: husdjur, mynt och ägda föremål.
 
@@ -116,6 +118,9 @@ export interface PetProgress {
       Träningsvanan är en milstolpe: var HABIT_DAYS:e dag ger en ny vän.
       Optionellt — saknas = 0. */
   practiceDays?: number
+  /** Vinterns snögubbe (dec 2026): byggsteg och val. Optionellt — saknas
+      = inte påbörjad. Göms utanför vintern men sparas till nästa. */
+  snowman?: Snowman
 }
 
 /** Träningsvanans milstolpe: en ny vän per så här många träningsdagar.

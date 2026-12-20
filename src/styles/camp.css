@@ -906,3 +906,96 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 /* Gemensam lek: jage går i jämn fart, hälsningen i lugn gång. */
 .camp-pet--chase { transition-duration: 1.15s, 1.15s; transition-timing-function: linear, linear; }
 .camp-pet--walk { transition-duration: 1.6s, 1.6s; }
+
+/* ---------- Årstiden i lägret: vinter och jul (Tillägg 10) ---------- */
+
+/* Snöfallet: en kakelbild som upprepas över hela panoramat och sjunker
+   långsamt. Lagret är dubbelt så högt som scenen och flyttas en scenhöjd
+   (två kakel) per varv, så skarven aldrig syns. */
+.camp-snowfall {
+  position: absolute; left: 0; top: -100%; width: 100%; height: 200%; pointer-events: none; opacity: .75;
+  background-size: auto 25%; background-repeat: repeat;
+  animation: camp-snowfall 46s linear infinite;
+}
+@keyframes camp-snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-2%, 50%, 0); } }
+.camp-still .camp-snowfall { animation: none; }
+
+/* Dekoren tar aldrig tryck — den får inte stjäla en knapp från barnet. */
+.camp-season-item {
+  position: absolute; z-index: 2; transform: translate(-50%, -100%); pointer-events: none;
+  filter: drop-shadow(0 4px 3px #0006);
+}
+.camp-season-item--front { z-index: 3; }
+
+/* Renen: en lucka vid granens kant. Renen glider ut ur luckan och in igen,
+   så den ser ut att komma fram bakom granen. */
+.camp-reindeer {
+  position: absolute; left: 155.2%; top: 20%; width: 7%; height: 17%; z-index: 1;
+  overflow: hidden; pointer-events: none;
+}
+.camp-reindeer img {
+  position: absolute; left: 0; bottom: 0; width: 100%; transform: translateX(-100%);
+  animation: camp-reindeer 47s ease-in-out 6s infinite;
+}
+@keyframes camp-reindeer {
+  0%, 100% { transform: translateX(-100%); }
+  4% { transform: translateX(-48%); }
+  14% { transform: translateX(-48%); }
+  18% { transform: translateX(-100%); }
+}
+.camp-still .camp-reindeer img, .camp-reindeer--still img { animation: none; }
+
+/* Snögubben: alla lager har samma bildyta och origo (768 × 1024). */
+.camp-snowman {
+  position: absolute; z-index: 3; aspect-ratio: 3 / 4; transform: translate(-50%, -100%);
+  padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 5px 4px #0006);
+}
+.camp-snowman:disabled { cursor: default; opacity: 1; }
+.camp-snowman img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.camp-snowman--empty { filter: none; }
+/* Text på bilden sitter på en egen mörk platta (garanterad kontrast). */
+.camp-snowman__call {
+  position: absolute; left: 0; bottom: 6%; white-space: nowrap;
+  min-height: 44px; display: inline-flex; align-items: center; padding: 8px 14px;
+  border: 1px solid #af915b; border-radius: 22px; background: #182823eb; color: #fbeac8; font-weight: 800; font-size: 14px;
+}
+.camp-snowman:disabled .camp-snowman__call { display: none; }
+.camp-snowman__new { animation: camp-snowball .6s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 90%; }
+@keyframes camp-snowball {
+  0% { transform: translateY(-14%) scale(.92); opacity: 0; }
+  55% { transform: translateY(2%) scale(1.03, .97); opacity: 1; }
+  100% { transform: none; }
+}
+.camp-snowman__puff {
+  position: absolute; left: 12%; width: 76%; height: 16%; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(circle at 12% 60%, #fff 0 9%, transparent 11%),
+    radial-gradient(circle at 30% 30%, #eef4ff 0 7%, transparent 9%),
+    radial-gradient(circle at 52% 70%, #fff 0 6%, transparent 8%),
+    radial-gradient(circle at 72% 35%, #eef4ff 0 8%, transparent 10%),
+    radial-gradient(circle at 90% 62%, #fff 0 9%, transparent 11%);
+  filter: blur(2px); animation: camp-snowpuff .8s ease-out;
+}
+.camp-snowman__puff[data-step='1'] { top: 86%; }
+.camp-snowman__puff[data-step='2'] { top: 60%; }
+.camp-snowman__puff[data-step='3'] { top: 34%; }
+@keyframes camp-snowpuff {
+  0% { opacity: 0; transform: scale(.5); }
+  30% { opacity: .95; }
+  100% { opacity: 0; transform: scale(1.5) translateY(-20%); }
+}
+.camp-scene > .camp-snowman-bar {
+  position: absolute; left: 50%; bottom: 10px; z-index: 12; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 10px 14px; justify-content: center;
+  box-shadow: 0 6px 18px #0008;
+}
+.camp-snowman-bar__row { display: inline-flex; gap: 6px; }
+.camp-snowman-bar__pick {
+  position: relative; width: 56px; height: 56px; padding: 0; overflow: hidden; cursor: pointer;
+  border: 2px solid #b39d69; border-radius: 12px; background: #2a3a55;
+}
+.camp-snowman-bar__pick img { position: absolute; max-width: none; }
+.camp-snowman-bar__pick[aria-pressed='true'] { border-color: #263329; box-shadow: 0 0 0 3px #f1c453; }
+@media (prefers-reduced-motion: reduce) {
+  .camp-snowfall, .camp-reindeer img, .camp-snowman__new, .camp-snowman__puff { animation: none; }
+}

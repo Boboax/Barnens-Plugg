@@ -343,6 +343,14 @@ höll klockan igång, och lägret öppnade när minuterna var slut. Fyra ändrin
 - **Föräldern ser det**: "Tid utan svar" i Dag för dag, en signal vid minst
   tre minuter, och en not i Översikten när det hänt flera dagar.
 
+**Årstiden i lägret** (dec 2026, Tillägg 10). På vintern ligger det snö i
+lägret, i december är det julpyntat, tomten flyger över himlen då och då
+och adventsljusen tänds söndag för söndag. Allt följer datumet och är lika
+för alla barn: inget köps, inget tjänas och inget hänger på hur det gått i
+matten (princip 3). Snögubben i gläntan bygger barnet med tre tryck och
+klär sedan själv — skapande utan belöning. Lägertiden är densamma som
+förut; julen ger inte mer tid.
+
 **Räkna lite till — utan PIN** (dec 2026, förälderns förslag och beslut).
 När dagens tid är slut kan barnet självt välja tio minuter till
 (`engine/selftime.ts`), upp till ett tak per dag som föräldern sätter per

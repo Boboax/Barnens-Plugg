@@ -26,6 +26,11 @@ export const CAMP_ART_GLOB_IGNORES = [
   '**/art/camp/*.*',
   '**/art/camp/anim/**',
   '**/art/camp/icons/**',
+  '**/art/camp/season/**',
+  // Mantlar och gåvor visas bara i lägret (saknades här till dec 2026 och
+  // följde därför med installationen i onödan).
+  '**/art/camp/mantles/**',
+  '**/art/camp/gifts/**',
   '**/art/camp/items/!(pet-tent).*',
 ]
 

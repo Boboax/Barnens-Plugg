@@ -3,7 +3,8 @@ import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { CAMP_ART_PRECACHED, campArtManifest } from './camp-art-build'
+import { CAMP_ART_GLOB_IGNORES, CAMP_ART_PRECACHED, campArtManifest } from './camp-art-build'
+import { SNOWMAN_BODY, SNOWMAN_PARTS } from './domain/seasons'
 
 /* Vaktregel för bildbudgeten.
 
@@ -60,5 +61,23 @@ describe('bildbudget', () => {
     // Cachenamnet bär en kontrollsumma, så en utbytt bild ger ny hämtning.
     expect(camp.cache).toMatch(/^lager-bilder-[0-9a-f]{10}$/)
     expect(camp.files.length).toBeGreaterThan(100)
+  })
+
+  it('varje undermapp i lägret hålls utanför installationen', () => {
+    // Mantlar och gåvor saknades i listan och följde med installationen
+    // utan att budgeten såg det (dec 2026).
+    const campDir = join(publicDir, 'art', 'camp')
+    for (const name of readdirSync(campDir)) {
+      if (!statSync(join(campDir, name)).isDirectory()) continue
+      expect(CAMP_ART_GLOB_IGNORES.some((g) => g.includes(`/art/camp/${name}/`)), name).toBe(true)
+    }
+  })
+
+  it('vinterns och julens bilder finns på disk', () => {
+    const season = ['season-winter', 'season-christmas', 'fall-snow', 'holiday-santa-sleigh', 'holiday-sled', 'holiday-christmas-tree',
+      'holiday-gifts-1', 'holiday-gifts-2', 'holiday-gifts-3', 'holiday-advent-1', 'holiday-advent-2', 'holiday-advent-3', 'holiday-advent-4',
+      'holiday-lucia', 'holiday-gingerbread', 'holiday-reindeer', 'holiday-new-year',
+      ...SNOWMAN_BODY, ...Object.values(SNOWMAN_PARTS).flatMap((p) => [...p.options])]
+    for (const name of season) expect(camp.files, name).toContain(`season/${name}.webp`)
   })
 })

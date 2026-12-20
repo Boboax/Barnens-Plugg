@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 10 (dec 2026) — Årstider och högtider i kvällslägret
 
-**Status: EJ BESTÄLLD.** Det här dokumentet är hela beställningen och går att läsa för sig.
+**Status: LEVERERAD (grenen `grafik/leverans`). Vinter och jul är inlagda; vår, höst och övriga högtider väntar.** Det här dokumentet är hela beställningen och går att läsa för sig.
 
 ## Uppdraget i korthet
 

@@ -1372,7 +1372,15 @@ Allt är inbyggt: gläntan (rullbart läger), målade mantlar, kvällsväder,
 den öppna kistan och gåvorna som målade saker. Fler hjältefigurer ingår inte — en ny hjälte behöver
 helfigur, porträtt och stridsposer och blir ett eget tillägg.
 
-## Tillägg 10 (dec 2026) · Årstider och högtider i kvällslägret (10) — EJ BESTÄLLD
+## Tillägg 10 (dec 2026) · Årstider och högtider i kvällslägret — LEVERERAD, vinter och jul inlagda
+
+Leveransen (grenen `grafik/leverans`, `leverans/TILLAGG-10.md` och
+`leverans/JUL-SNOGUBBE.md`) blev större än beställningen: fem hela
+panoraman, högtidssaker, effekter, snögubbe i lager och en tomteflygning.
+Inlagt i `public/art/camp/season/` (dec 2026): vinter- och julpanoramat,
+snöfallet, tomten, kälken, granen med paket, adventsljusstaken, lucia,
+pepparkakshuset, renen, nyårshattarna och snögubbens nio lager. INTE
+inlagt än: vår, höst, halloween och övriga högtider.
 
 Fristående beställning: `docs/BESTALLNING-TILLAGG-10.md`. Tre HELA
 lägerbilder ommålade för vinter, höst och vår (sommaren är dagens bild),
