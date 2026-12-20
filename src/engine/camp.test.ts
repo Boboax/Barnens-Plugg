@@ -328,3 +328,33 @@ describe('gläntan och kvällsvädret', () => {
     expect([...seen].sort()).toEqual(['clear', 'fireflies', 'northern-lights', 'shooting-star'])
   })
 })
+
+describe('snögubben (vintern)', () => {
+  const build = { type: 'snowman-build' } as const
+
+  it('byggs i tre steg och stannar där — utan att röra mynt eller saker', () => {
+    let c = kid()
+    for (const step of [1, 2, 3]) {
+      c = changeCamp(c, build, at)
+      expect(c.petProgress.snowman).toEqual({ step, scarf: 0, hat: 0, nose: 0 })
+    }
+    expect(changeCamp(c, build, at)).toBe(c)
+    expect(c.petProgress.coins).toBe(200)
+    expect(c.petProgress.items).toEqual([])
+  })
+
+  it('valen går först när gubben är klar, och samma val igen ändrar inget', () => {
+    const half = kid({ snowman: { step: 2, scarf: 0, hat: 0, nose: 0 } })
+    expect(changeCamp(half, { type: 'snowman-pick', part: 'hat', option: 1 }, at)).toBe(half)
+    const done = kid({ snowman: { step: 3, scarf: 0, hat: 0, nose: 0 } })
+    const picked = changeCamp(done, { type: 'snowman-pick', part: 'hat', option: 1 }, at)
+    expect(picked.petProgress.snowman).toEqual({ step: 3, scarf: 0, hat: 1, nose: 0 })
+    expect(changeCamp(picked, { type: 'snowman-pick', part: 'hat', option: 1 }, at)).toBe(picked)
+  })
+
+  it('en profil utan snögubbe (äldre sparfil) börjar från noll', () => {
+    const c = kid()
+    expect(c.petProgress.snowman).toBeUndefined()
+    expect(changeCamp(c, build, at).petProgress.snowman?.step).toBe(1)
+  })
+})

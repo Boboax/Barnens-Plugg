@@ -173,6 +173,15 @@ publikt för Pages på gratisplanen.
   gläntan. Nya platser läggs SIST (de fyra första är vännernas sovplatser)
   och får inte överlappa (`camp.test.ts`). Allt som ska följa med när man
   rullar måste ligga i `.camp-stage`, inte direkt i `.camp-scene`.
+- **Årstiden i lägret** (dec 2026, Tillägg 10): `domain/seasons.ts`
+  bestämmer av DATUMET (lokal svensk dag, `ui/campDay.ts`) vilken
+  lägerbild och vilka saker som visas — vinter dec–feb, jul 1–30 dec
+  (tomten flyger hela julen: `<jul-flyg>`, leveransens kod i
+  `camp/julflyg.ts`). Dekoren tar aldrig tryck och står på ytor utanför
+  `CAMP_POINTS`, gåvorna och gömställena (`SPOT` i `CampSeasonLayer.tsx`).
+  Snögubben (hela vintern) sparas i `petProgress.snowman` via
+  `changeCamp` — aldrig mynt, köp eller belöning. Vår, höst och övriga
+  högtider är levererade (grenen `grafik/leverans`) men inte inkopplade.
 - **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
   INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
   högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 24 MB, höjt dec 2026) hämtas först när

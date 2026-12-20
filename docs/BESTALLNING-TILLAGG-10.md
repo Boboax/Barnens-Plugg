@@ -1,22 +1,22 @@
 # Grafikbeställning · Tillägg 10 (dec 2026) — Årstider och högtider i kvällslägret
 
-**Status: EJ BESTÄLLD.** Det här dokumentet är hela beställningen och går att läsa för sig.
+**Status: LEVERERAD (grenen `grafik/leverans`). Vinter och jul är inlagda; vår, höst och övriga högtider väntar.** Det här dokumentet är hela beställningen och går att läsa för sig.
 
 ## Uppdraget i korthet
 
-Måla **10 bilder** så att kvällslägret följer året: snö på vintern, löv på hösten, blommor på våren, och en sak som dyker upp vid jul, lucia, midsommar, påsk och i slutet av oktober. Inget köps och inget är en belöning — lägret ser bara ut som årstiden.
+Måla **10 bilder** så att kvällslägret följer året. Varje årstid får en **egen, helt ommålad lägerbild** (vinter, höst, vår — sommaren är dagens bild), och ovanpå den läggs genomskinliga lager: fallande snö och löv, och en sak som dyker upp vid jul, lucia, midsommar, påsk och i slutet av oktober. Inget köps och inget är en belöning — lägret ser bara ut som årstiden.
 
 | Del | Vad | Bilder | Prioritet |
 | --- | --- | --- | --- |
-| A | Årstider | 5 | 1 — vintern först (`season-winter.png`, `fall-snow.png`) |
+| A | Årstider | 5 | 1 — vintern först (`camp-winter.png`, `fall-snow.png`) |
 | B | Högtider | 5 | 2 — julgranen och lucia först |
 
 ## Regler för alla bilder
 
-1. **Stil:** börja varje bild med stil-prompten nedan, följd av bildens egen prompt. Där bildens prompt säger något annat än stil-prompten (lager med många små motiv) gäller bildens prompt.
+1. **Stil:** börja varje bild med stil-prompten nedan, följd av bildens egen prompt. Där bildens prompt säger något annat än stil-prompten (hela lägerbilder; kakel med många små motiv) gäller bildens prompt.
 2. **Referenser:** bifoga de referensbilder som står under bilden och jämför resultatet sida vid sida med dem.
-3. **Format:** PNG med transparent bakgrund (alfa). Mått och filnamn exakt som angivet.
-4. **Årstidslagren (del A, de tre första)** ska passa EXAKT över lägerbilden: samma storlek och beskärning, bara det nya målat, allt annat helt genomskinligt. Lägg lagret över lägerbilden och kontrollera att snön ligger på tälttaket och inte bredvid. Går det inte att få lagret att passa: leverera i stället hela lägerbilden ommålad för årstiden (3072×1024, inte transparent, samma tält, eld, sjö och kista på samma platser) och skriv det i leveransen.
+3. **Format:** PNG. De tre lägerbilderna (1–3) är HELA bilder utan genomskinlighet; alla övriga har transparent bakgrund (alfa). Mått och filnamn exakt som angivet.
+4. **Lägerbilderna (1–3) är samma plats i ny årstid.** Utgå från den bifogade lägerbilden (bild-till-bild, inte en ny komposition): samma storlek och beskärning, och tältet, elden, stenarna, stockarna, det stora trädet, lyktan, sjön, bryggan, det fallna trädet och bergen på EXAKT samma platser och i samma storlek. Appen ställer saker och figurer på bestämda punkter i bilden, så inget får flytta sig. Mitten av gräset ska vara lugn och fri (där står barnens saker), och det ska fortfarande vara kväll med varmt eldsken till vänster och månljus till höger. Kontrollera genom att växla mellan originalet och den nya bilden: bara årstiden ska ändras.
 5. **Inget i bilden utöver motivet:** ingen text, ingen ram, ingen markskugga, ingen ljusskiva bakom.
 6. **Leverans:** committa filerna till mappen `leverans/` på grenen `grafik/leverans` — inte till `main` och inte till `public/`. Går inte det: ge filerna till föräldern, som laddar upp dem i chatten med Claude.
 
@@ -30,9 +30,9 @@ You are creating art for a Swedish children's math app ("Räknarnas rike") for k
 
 | # | Del | Filnamn | Mått |
 | --- | --- | --- | --- |
-| 1 | A | `season-winter.png` | 3072×1024 |
-| 2 | A | `season-autumn.png` | 3072×1024 |
-| 3 | A | `season-spring.png` | 3072×1024 |
+| 1 | A | `camp-winter.png` | 3072×1024 (hel bild) |
+| 2 | A | `camp-autumn.png` | 3072×1024 (hel bild) |
+| 3 | A | `camp-spring.png` | 3072×1024 (hel bild) |
 | 4 | A | `fall-snow.png` | 1024×1024 |
 | 5 | A | `fall-leaves.png` | 1024×1024 |
 | 6 | B | `holiday-christmas-tree.png` | 768×1024 |
@@ -41,44 +41,44 @@ You are creating art for a Swedish children's math app ("Räknarnas rike") for k
 | 9 | B | `holiday-easter.png` | 640×640 |
 | 10 | B | `holiday-pumpkin.png` | 640×640 |
 
-## Del A · Årstider (lager över lägret)
+## Del A · Årstider (ny lägerbild per årstid + fallande lager)
 
-### 1. `season-winter.png` — 3072×1024
+### 1. `camp-winter.png` — 3072×1024 (hel bild)
 
-Vinter (december–februari). Genomskinligt lager över hela lägret.
-
-Bifoga:
-- Lägret (panoramat): https://boboax.github.io/Barnens-Plugg/art/camp/evening-camp-wide.webp (i repot: `public/art/camp/evening-camp-wide.webp`)
-
-```
-Make a transparent overlay for the attached camp panorama, exactly the same size and framing (3072×1024). Paint ONLY the things described below, placed so they fit the attached picture precisely (on the tent roof, the ground, the stones, the tree branches where they are in the picture). Everything else must be fully transparent — do not repaint the scene, the sky, the tent, the lake or any object. Same soft painterly style and the same lighting as the attached picture: warm campfire glow from the left half, cool moonlight elsewhere. No characters, no animals, no text, no frame. Winter: a soft layer of fresh snow on the big tent roof, on top of the stones and logs, on the tree roots and along the far edges of the grass; thin patches of snow on the open grass with plenty of green still showing through in the middle (objects are placed there); a little frost on the ferns; snow on the fallen tree and the jetty in the right half. The area around the campfire stays free of snow.
-```
-
-### 2. `season-autumn.png` — 3072×1024
-
-Höst (september–november). Genomskinligt lager.
+Vinter (december–februari). Hela lägret ommålat.
 
 Bifoga:
 - Lägret (panoramat): https://boboax.github.io/Barnens-Plugg/art/camp/evening-camp-wide.webp (i repot: `public/art/camp/evening-camp-wide.webp`)
 
 ```
-Make a transparent overlay for the attached camp panorama, exactly the same size and framing (3072×1024). Paint ONLY the things described below, placed so they fit the attached picture precisely (on the tent roof, the ground, the stones, the tree branches where they are in the picture). Everything else must be fully transparent — do not repaint the scene, the sky, the tent, the lake or any object. Same soft painterly style and the same lighting as the attached picture: warm campfire glow from the left half, cool moonlight elsewhere. No characters, no animals, no text, no frame. Autumn: scattered fallen leaves in warm yellow, orange and russet lying on the grass, gathered a little thicker along the edges, around the tree roots and by the stones; a few leaves on the tent roof and on the fallen tree; some branches at the top edge with yellow and orange leaves. Keep the middle of the grass mostly clear (objects are placed there).
+Repaint the attached camp panorama as the same place in winter. This is an edit of the attached picture, not a new composition: keep exactly the same size and framing (3072×1024) and keep the tent, the campfire, the stones and logs, the big tree, the lantern post, the lake, the jetty, the fallen tree and the mountains in exactly the same positions and sizes. Same soft painterly style, still evening, same lighting: warm campfire glow in the left half, cool moonlight elsewhere. A full picture with no transparency. No characters, no animals, no text, no frame. Keep the middle of the grass calm and uncluttered (objects are placed there by the app). Winter: fresh snow covering the ground with a few trodden paths and a clear ring of bare ground around the campfire; snow on the tent roof, the stones, the logs, the tree roots, the fallen tree and the jetty; the big tree with bare, snow-dusted branches; snow-covered spruces and mountains; the lake frozen at the edges with moonlight on the ice; a crisp clear starry sky. The snow on the open ground should be a soft blue-grey in the moonlight, not bright white, so that pale objects and name labels placed on it stay readable.
 ```
 
-### 3. `season-spring.png` — 3072×1024
+### 2. `camp-autumn.png` — 3072×1024 (hel bild)
 
-Vår (mars–maj). Genomskinligt lager.
+Höst (september–november). Hela lägret ommålat.
 
 Bifoga:
 - Lägret (panoramat): https://boboax.github.io/Barnens-Plugg/art/camp/evening-camp-wide.webp (i repot: `public/art/camp/evening-camp-wide.webp`)
 
 ```
-Make a transparent overlay for the attached camp panorama, exactly the same size and framing (3072×1024). Paint ONLY the things described below, placed so they fit the attached picture precisely (on the tent roof, the ground, the stones, the tree branches where they are in the picture). Everything else must be fully transparent — do not repaint the scene, the sky, the tent, the lake or any object. Same soft painterly style and the same lighting as the attached picture: warm campfire glow from the left half, cool moonlight elsewhere. No characters, no animals, no text, no frame. Spring: small clusters of wild flowers along the edges of the grass, around the tree roots and by the stones — white wood anemones, blue hepatica, yellow coltsfoot — and a few fresh light-green shoots on the nearest branches at the top edge. Keep the middle of the grass clear (objects are placed there).
+Repaint the attached camp panorama as the same place in autumn. This is an edit of the attached picture, not a new composition: keep exactly the same size and framing (3072×1024) and keep the tent, the campfire, the stones and logs, the big tree, the lantern post, the lake, the jetty, the fallen tree and the mountains in exactly the same positions and sizes. Same soft painterly style, still evening, same lighting: warm campfire glow in the left half, cool moonlight elsewhere. A full picture with no transparency. No characters, no animals, no text, no frame. Keep the middle of the grass calm and uncluttered (objects are placed there by the app). Autumn: the big tree and the deciduous trees in warm yellow, orange and russet; fallen leaves on the grass, gathered thicker along the edges, around the tree roots and by the stones, a few on the tent roof and the fallen tree; the grass slightly faded; a thin evening mist over the lake; a few mushrooms by the tree roots.
+```
+
+### 3. `camp-spring.png` — 3072×1024 (hel bild)
+
+Vår (mars–maj). Hela lägret ommålat.
+
+Bifoga:
+- Lägret (panoramat): https://boboax.github.io/Barnens-Plugg/art/camp/evening-camp-wide.webp (i repot: `public/art/camp/evening-camp-wide.webp`)
+
+```
+Repaint the attached camp panorama as the same place in spring. This is an edit of the attached picture, not a new composition: keep exactly the same size and framing (3072×1024) and keep the tent, the campfire, the stones and logs, the big tree, the lantern post, the lake, the jetty, the fallen tree and the mountains in exactly the same positions and sizes. Same soft painterly style, still evening, same lighting: warm campfire glow in the left half, cool moonlight elsewhere. A full picture with no transparency. No characters, no animals, no text, no frame. Keep the middle of the grass calm and uncluttered (objects are placed there by the app). Spring: fresh light-green grass and new pale-green leaves on the big tree; clusters of wild flowers along the edges of the grass, around the tree roots and by the stones — white wood anemones, blue hepatica, yellow coltsfoot; a last small patch of melting snow in the far shade; a slightly lighter, soft evening sky.
 ```
 
 ### 4. `fall-snow.png` — 1024×1024
 
-Fallande snö. Ska gå att upprepa sömlöst åt alla håll (kakel).
+Fallande snö, läggs som lager över vinterbilden. Ska gå att upprepa sömlöst åt alla håll (kakel).
 
 Bifoga:
 - Lägret (panoramat): https://boboax.github.io/Barnens-Plugg/art/camp/evening-camp-wide.webp (i repot: `public/art/camp/evening-camp-wide.webp`)
@@ -89,7 +89,7 @@ A seamless, tileable transparent texture of softly falling snowflakes: about for
 
 ### 5. `fall-leaves.png` — 1024×1024
 
-Fallande löv. Ska gå att upprepa sömlöst åt alla håll (kakel).
+Fallande löv, läggs som lager över höstbilden. Ska gå att upprepa sömlöst åt alla håll (kakel).
 
 Bifoga:
 - Lägret (panoramat): https://boboax.github.io/Barnens-Plugg/art/camp/evening-camp-wide.webp (i repot: `public/art/camp/evening-camp-wide.webp`)

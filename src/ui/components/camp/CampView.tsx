@@ -8,6 +8,10 @@ import { PetSprite } from './PetSprite'
 import { displayStage } from '../../../engine/pet-home'
 import { campImage, giftImage, itemImage } from './campArt'
 import { sfx } from '../../../sound'
+import { campSeason } from '../../../domain/seasons'
+import type { CampAction } from '../../../engine/camp'
+import { campDay } from '../../campDay'
+import { CampSeasonItems, CampSeasonSky, SnowmanChoices } from './CampSeasonLayer'
 
 /* Lägervyn: den målade kvällsscenen med elden, vännerna, hjälten och de
    saker barnet ställt fram. Allt interaktivt ligger som knappar ovanpå
@@ -34,6 +38,8 @@ interface Props {
   onStartPlacing(instanceId: string): void
   onPlace(point?: string): void
   onMessage(text: string): void
+  /** Lägrets ändringar (här: snögubben) — går via engine/camp. */
+  onChange(action: CampAction): void
 }
 
 const FIREFLIES = Array.from({ length: 9 }, (_, i) => i)
@@ -43,7 +49,7 @@ const HIDE_SPOTS = [
   { art: 'den-hide-mushroom', name: 'svampen', x: 93, y: 97 },
   { art: 'den-hide-bush', name: 'busken', x: 7, y: 74 },
   { art: 'den-hide-log', name: 'stocken', x: 53, y: 99 },
-  { art: 'den-hide-bush', name: 'busken i gläntan', x: 111, y: 64 },
+  { art: 'den-hide-bush', name: 'busken i gläntan', x: 118, y: 66 },
 ] as const
 /** Lediga gräsytor dit en vän kan gå på egen hand (elden och gläntan). */
 const STROLL_SPOTS = [
@@ -100,7 +106,12 @@ export function CampView(props: Props) {
   // av vännerna gömt sig bakom svampen, busken eller stocken — olika vän och
   // ställe varje dag, bestämt av datum och barn (samma hela dagen, ingen
   // slump vid varje besök). Bara en lek: inget mynt, ingen tid, inget sparas.
-  const weather = campWeather(new Date().toISOString().slice(0, 10))
+  // Årstiden (Tillägg 10): vinter och jul följer datumet, lika för alla.
+  // Eldflugor hör sommaren till — på vintern är den kvällen klar.
+  const season = campSeason(campDay())
+  const clock = campWeather(new Date().toISOString().slice(0, 10))
+  const weather = season.winter && clock === 'fireflies' ? 'clear' : clock
+  const [dressing, setDressing] = useState(false)
   // Lägret är dubbelt så brett som skärmen (elden + gläntan) och rullas i
   // sidled — med fingret eller med knapparna i kanten.
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -209,6 +220,8 @@ export function CampView(props: Props) {
   const hiding = hide && !foundToday && !pets.find((p) => p.id === hide.petId)?.care?.resting ? hide : undefined
   useEffect(() => {
     if (hiding) props.onMessage('Någon har gömt sig i lägret i dag. Kan du hitta vem?')
+    else if (season.winter && canInteract && !child.petProgress.snowman?.step) props.onMessage('Det har snöat i gläntan! Där går det att bygga en snögubbe.')
+    else if (season.christmas) props.onMessage('Det är jul i lägret. Håll utkik mot himlen!')
     else if (weather !== 'clear') props.onMessage(WEATHER_LINE[weather])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -256,16 +269,24 @@ export function CampView(props: Props) {
       <div className="camp-scene" aria-label="Ditt läger med vänner och saker">
        <div className="camp-scroll" ref={scrollRef} onScroll={(e) => setAtGlade(e.currentTarget.scrollLeft > e.currentTarget.clientWidth / 2)}>
         <div className="camp-wide">
-        <img className="camp-scene-background" src={campImage('evening-camp-wide')} alt="Ett läger vid en sjö i skymningen, med en glänta intill" />
+        <img className="camp-scene-background" src={campImage(season.background === 'summer' ? 'evening-camp-wide' : `season/season-${season.background}`)} alt={season.winter ? 'Ett snöigt läger vid en sjö i skymningen, med en glänta intill' : 'Ett läger vid en sjö i skymningen, med en glänta intill'} />
         {weather === 'northern-lights' && <div className="camp-weather camp-weather--lights" style={{ backgroundImage: `url(${campImage('weather-northern-lights')})` }} aria-hidden="true" />}
         {weather === 'fireflies' && <div className="camp-weather camp-weather--flies" style={{ backgroundImage: `url(${campImage('weather-fireflies')})` }} aria-hidden="true" />}
         {weather === 'shooting-star' && <img className="camp-weather camp-weather--star" src={campImage('weather-shooting-star')} alt="" aria-hidden="true" />}
+        <CampSeasonSky season={season} still={props.still} />
         <div className="camp-stage">
         <div className="camp-glow" aria-hidden="true" />
         <div className="camp-fire" aria-hidden="true"><i /><i /><i /><b /><b /><b /></div>
-        <div className="camp-fireflies" aria-hidden="true">
-          {FIREFLIES.map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}
-        </div>
+        {!season.winter && (
+          <div className="camp-fireflies" aria-hidden="true">
+            {FIREFLIES.map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}
+          </div>
+        )}
+        <CampSeasonItems
+          child={child} season={season} canInteract={canInteract} still={props.still}
+          onChange={props.onChange} onMessage={props.onMessage}
+          choosing={dressing} onChoosing={setDressing}
+        />
 
         {gifts.length > 0 && (
           <div className="camp-world-gifts" aria-label="Dina världsgåvor i lägret">
@@ -397,6 +418,11 @@ export function CampView(props: Props) {
         <button className="camp-pan" data-side={atGlade ? 'left' : 'right'} onClick={() => pan(!atGlade)}>
           {atGlade ? '‹ Elden' : 'Gläntan ›'}
         </button>
+
+        {/* Valen ligger I scenen, så att snögubben syns medan man väljer. */}
+        {dressing && season.winter && !placingItem && (
+          <SnowmanChoices child={child} canInteract={canInteract} onChange={props.onChange} onClose={() => setDressing(false)} />
+        )}
 
         {chestOpen && (
           <div className="camp-chest" role="dialog" aria-label="Skattkistan">

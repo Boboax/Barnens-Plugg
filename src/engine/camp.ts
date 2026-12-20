@@ -1,6 +1,7 @@
 import type { ChildProfile } from '../domain/types'
 import type { CampPet, PetCareActivity, PetProgress, PetStage } from '../domain/pet-home'
 import { CAMP_POINTS, OUTFITS, campItemLimit, campPoint, catalogItem, isCampUnlockMet, ownsOutfit } from '../domain/camp'
+import { SNOWMAN_START, type SnowmanPart } from '../domain/seasons'
 import { homeSecondsLeft, setShownStage } from './pet-home'
 
 /* ============================================================
@@ -26,6 +27,10 @@ export type CampAction =
   | { type: 'outfit'; outfitId: string }
   /** Tidsmaskinen: visa vännen i en tidigare ålder (eller tillbaka till nu). */
   | { type: 'time'; petId: string; stage: PetStage }
+  /** Snögubben: lägg nästa snöboll (steg 0 → 3). */
+  | { type: 'snowman-build' }
+  /** Snögubben: välj halsduk, huvudbonad eller näsa (först när den är klar). */
+  | { type: 'snowman-pick'; part: SnowmanPart; option: 0 | 1 }
 
 export function changeCamp(child: ChildProfile, action: CampAction, at: Date): ChildProfile {
   const p = child.petProgress
@@ -74,6 +79,19 @@ function applyAction(
         items: p.items.map((i) => (i.id === owned.id ? { ...i, point: action.point }
           : action.point !== undefined && i.point === action.point ? { ...i, point: undefined } : i)),
       }
+    }
+
+    // Snögubben är ren lek: inga mynt, inga köp, inget som låses upp.
+    case 'snowman-build': {
+      const s = p.snowman ?? SNOWMAN_START
+      if (s.step >= 3) return undefined
+      return { ...p, snowman: { ...s, step: (s.step + 1) as 1 | 2 | 3 } }
+    }
+
+    case 'snowman-pick': {
+      const s = p.snowman ?? SNOWMAN_START
+      if (s.step < 3 || s[action.part] === action.option || (action.option !== 0 && action.option !== 1)) return undefined
+      return { ...p, snowman: { ...s, [action.part]: action.option } }
     }
 
     case 'time': {

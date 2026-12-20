@@ -269,6 +269,7 @@ function Camp({ child }: { child: ChildProfile }) {
             <CampView
               child={child}
               still={!moving}
+              onChange={store.changeCamp}
               canInteract={canInteract}
               placingId={placingId}
               preview={preview}
