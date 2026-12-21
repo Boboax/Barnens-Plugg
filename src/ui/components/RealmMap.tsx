@@ -8,6 +8,9 @@ import { Pi } from './Pi'
 import { Ambience } from './Ambience'
 import { CloudSvg, Sprite, type SpriteName } from './WorldSprites'
 import { worldTheme } from '../worldThemes'
+import { earnedMapChanges, isPaintedOnMap, MAP_SIZE, newMapChanges } from '../../domain/map-changes'
+import { speak, stopSpeaking, ttsAvailable } from '../../tts'
+import { Icon } from './Icon'
 import { giftById, ownedBossRelics, type WorldGift } from '../../domain/world-gifts'
 
 /* ============================================================
@@ -105,6 +108,10 @@ interface RealmMapProps {
   child: ChildProfile
   currentWorldId: string
   onPick(worldId: string): void
+  /** Pi har pekat ut en målad förändring (visas bara första gången). */
+  onChangeSeen(id: string): void
+  /** False medan kartans egen introduktion visas — en sak i taget. */
+  announce: boolean
 }
 
 /* Stämningspartiklar utplacerade vid kartans olika trakter (deterministiskt,
@@ -152,7 +159,13 @@ function AmbientLife() {
   )
 }
 
-export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
+export function RealmMap({ child, currentWorldId, onPick, onChangeSeen, announce }: RealmMapProps) {
+  // Riket förändras: målade bilder på kartan. Nya pekas ut av Pi en i taget;
+  // övriga ligger bara där.
+  const changes = earnedMapChanges(child)
+  const unseen = announce ? newMapChanges(child) : []
+  const showing = unseen[0]
+  const waiting = new Set(unseen.slice(1).map((c) => c.id))
   const [zoomTo, setZoomTo] = useState<{ x: number; y: number } | null>(null)
   const [artOk, setArtOk] = useState(false)
   const zooming = useRef(false)
@@ -160,10 +173,10 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
   // Rullar den breda kartan (smal skärm) till barnets värld när bilden kommit.
   useEffect(() => {
     const box = scrollRef.current
-    const here = REGIONS.find((r) => r.worldId === currentWorldId)
+    const here = REGIONS.find((r) => r.worldId === (showing?.worldId ?? currentWorldId))
     if (!box || !here || !artOk || box.scrollWidth <= box.clientWidth) return
     box.scrollLeft = (here.art.x / 100) * box.scrollWidth - box.clientWidth / 2
-  }, [artOk, currentWorldId])
+  }, [artOk, currentWorldId, showing?.worldId])
   // Ommålad dec 2026 (Tillägg 12): dubbel upplösning och husets mjuka stil.
   // Landmärkena står kvar pixel för pixel, så REGIONS gäller oförändrat.
   const artUrl = `${import.meta.env.BASE_URL}art/riket-v2.webp`
@@ -173,7 +186,7 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
   const mapGifts = [
     ...(child.worldGifts ?? []).map(giftById).filter((gift): gift is WorldGift => gift?.kind === 'world'),
     ...ownedBossRelics(child),
-  ]
+  ].filter((gift) => !artOk || !isPaintedOnMap(gift.id))
   /* Dimma ("fog of war"): oupptäckta delar av riket ligger i moln. Sedan
      Expeditionsmodellen (årsgrindar i stället för världsboss-grind) är en
      värld ÖPPEN när den har något NÅBART moment — upplåst av årsgrinden eller
@@ -358,6 +371,17 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
                 style={{ filter: 'drop-shadow(0 0 3px rgba(243,194,74,.75))' }} />
             </svg>
           )}
+
+          {/* Målade förändringar, i kartans egna pixelkoordinater. Under
+              ringarna, och de tar aldrig tryck. */}
+          {artOk && changes.map((c) => !waiting.has(c.id) && (
+            <span key={c.id} className={`map-change${c.id === showing?.id ? ' map-change--new' : ''}`} style={{
+              left: `${(c.box.x / MAP_SIZE.w) * 100}%`, top: `${(c.box.y / MAP_SIZE.h) * 100}%`,
+              width: `${(c.box.w / MAP_SIZE.w) * 100}%`, height: `${(c.box.h / MAP_SIZE.h) * 100}%`,
+            }}>
+              <img src={`${import.meta.env.BASE_URL}art/${c.art}.webp`} alt={c.alt} />
+            </span>
+          ))}
 
           {/* Stämningsliv ovanpå målningen: eldflugor i skogarna, vattenglimt
               vid havet, kristallgnistor i grottan, snö på berget. */}
@@ -574,6 +598,19 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
           </div>
         </div>
       </div>
+
+      {/* Pis rad om det nya. Utanför den rullande kartan, så att den alltid
+          syns. Barnet stänger själv — då räknas förändringen som sedd. */}
+      {artOk && showing && !zoomTo && (
+        <div key={showing.id} className="map-news pop" role="status">
+          <Pi mood="glad" size={52} />
+          <p>{showing.piLine}</p>
+          {ttsAvailable() && (
+            <button className="chip" onClick={() => speak(showing.piLine)} aria-label="Läs upp vad Pi säger"><Icon name="ljud" size={18} /></button>
+          )}
+          <button className="btn btn-primary" onClick={() => { stopSpeaking(); sfx.klick(); onChangeSeen(showing.id) }}>Så fint!</button>
+        </div>
+      )}
     </div>
   )
 }

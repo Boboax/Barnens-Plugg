@@ -196,6 +196,7 @@ export function migrate(input: Household): Household {
         ...(c.conqueredYears !== undefined && !Array.isArray(c.conqueredYears) ? { conqueredYears: [] } : {}),
         ...(c.conqueredWorlds !== undefined && !Array.isArray(c.conqueredWorlds) ? { conqueredWorlds: [] } : {}),
         ...(c.seenWorlds !== undefined && !Array.isArray(c.seenWorlds) ? { seenWorlds: undefined } : {}),
+        ...(c.seenMapChanges !== undefined && !Array.isArray(c.seenMapChanges) ? { seenMapChanges: undefined } : {}),
         diagnosis: c.diagnosis && typeof c.diagnosis === 'object' && Array.isArray(c.diagnosis.probes)
           ? c.diagnosis
           : { passesDone: 1, passesTotal: 1, done: true, probes: [] },

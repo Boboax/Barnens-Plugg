@@ -4,6 +4,7 @@ import { worldById } from '../../../domain/worlds'
 import { sfx } from '../../../sound'
 import { fireConfetti } from '../../fx/confetti'
 import { useDocumentBackground } from '../../useDocumentBackground'
+import { isPaintedOnMap } from '../../../domain/map-changes'
 import { RelicArt } from './RelicArt'
 import '../../../styles/relics.css'
 
@@ -57,7 +58,7 @@ export function RelicReveal({ relic, bossName, onShown, onClose }: {
         <span className="relic-reveal__eyebrow">{world.emoji} {bossName} är besegrad</span>
         <h2 id="relic-title" className="display">{relic.name}</h2>
         <p>{relic.description}</p>
-        <small>En legendarisk relik — den enda i sitt slag. Den står nu i lägrets trofésal och lyser på kartan.</small>
+        <small>En legendarisk relik — den enda i sitt slag. {isPaintedOnMap(relic.id) ? 'Den står nu i lägrets trofésal. Titta på kartan sen, där har något förändrats!' : 'Den står nu i lägrets trofésal och lyser på kartan.'}</small>
         <button className="btn btn-primary" disabled={!landed} onClick={onClose}>Ta emot reliken ✦</button>
       </section>
     </main>

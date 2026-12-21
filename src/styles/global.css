@@ -499,3 +499,37 @@ button.chip { min-height: 44px; }
 @media (orientation: portrait) and (max-width: 900px) {
   .home-plaque { top: 36px !important; }
 }
+
+/* Riket förändras (domain/map-changes.ts): målade bilder på rikeskartan.
+   Skenet första gången är en suddig ljusfläck bakom bilden — aldrig målad
+   i grafiken, så att den kan släckas när Pi pekat ut det nya. */
+.map-change { position: absolute; z-index: 1; pointer-events: none; }
+.map-change img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-change--new { z-index: 4; }
+.map-change--new::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 215, 1) 0%, rgba(255, 226, 120, .9) 35%, rgba(255, 196, 60, .45) 55%, rgba(255, 196, 60, 0) 72%);
+  animation: map-change-glow 2.4s ease-in-out infinite;
+}
+.map-change--new img { animation: map-change-in 1.8s ease-out both; }
+@keyframes map-change-in { from { opacity: 0; transform: translateY(12%) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes map-change-glow { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .map-change--new img, .map-change--new::before { animation: none; }
+}
+.map-news {
+  position: absolute; z-index: 20; left: 50%; bottom: 12px; translate: -50% 0;
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 24px);
+  padding: 10px 14px; border-radius: 16px; border: 2px solid #C9B489;
+  background: linear-gradient(180deg, #FBF4E2, #F0E6CD); color: #35302E;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+}
+.map-news p { margin: 0; font-weight: 800; font-size: 16px; line-height: 1.35; max-width: 320px; }
+.map-news button { flex: none; min-height: 44px; }
+/* Smal skärm: kortare ruta i överkant, annars täcker den bron Pi pratar om. */
+@media (max-width: 500px) {
+  .map-news { top: 8px; bottom: auto; gap: 8px; padding: 8px 10px; width: calc(100% - 16px); max-width: none; }
+  .map-news p { font-size: 14px; flex: 1; }
+}
+/* På knappen "Hela Matteriket" tills Pi pekat ut det nya på kartan. */
+.map-new-tag { background: linear-gradient(#FFE7A8, #F3C24A); color: #3A2E14; border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 900; }

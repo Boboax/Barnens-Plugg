@@ -446,6 +446,11 @@ export interface ChildProfile {
       Styr även dimman på rikeskartan (öppen-men-osedd värld avslöjas). */
   seenWorlds?: string[]
 
+  /** Målade förändringar på rikeskartan som Pi redan pekat ut
+      (domain/map-changes.ts). Styr bara intoningen första gången, aldrig
+      vad som syns. Optionellt = bakåtkompatibelt. */
+  seenMapChanges?: string[]
+
   /** Kvällslägret: mynt, husdjur och ägda föremål (domain/pet-home.ts).
       Obligatoriskt sedan schema v2 — migreringen ger gamla barn ett tomt
       läger. Allt är kosmetiskt och läses aldrig av motorn. */

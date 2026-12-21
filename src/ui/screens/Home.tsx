@@ -15,6 +15,7 @@ import { Avatar } from '../components/Avatar'
 import { Icon, type IconName, BelongIcon, isBelongIcon } from '../components/Icon'
 import { Pi } from '../components/Pi'
 import { RealmMap } from '../components/RealmMap'
+import { newMapChanges } from '../../domain/map-changes'
 import { Ambience } from '../components/Ambience'
 import { SoundToggle } from '../components/SoundToggle'
 import { TestPanel } from '../testlage/TestPanel'
@@ -423,7 +424,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
 
         {inRealm ? (
           <div style={{ flex: 1, position: 'relative', margin: '10px -18px -14px' }}>
-            <RealmMap child={child} currentWorldId={focusWorldId} onPick={enterWorld} />
+            <RealmMap child={child} currentWorldId={focusWorldId} onPick={enterWorld} onChangeSeen={store.markMapChangeSeen} announce={child.seenMapIntro === true} />
           </div>
         ) : (
           <>
@@ -733,7 +734,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
         {/* Tillbaka till översikten över hela riket. */}
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 6, position: 'relative', zIndex: 3 }}>
           <button className="chip" onClick={() => setView('riket')} style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name="karta" size={17} /> Hela Matteriket
+            <Icon name="karta" size={17} /> Hela Matteriket{newMapChanges(child).length > 0 && <span className="map-new-tag">Nytt!</span>}
           </button>
         </div>
           </>

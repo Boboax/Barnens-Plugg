@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 14 (dec 2026) — Flickor som hjältar
 
-**Status: BESTÄLLD, omgång 1 först.** Dokumentet är hela beställningen och går att läsa för sig.
+**Status: omgång 1 LEVERERAD dec 2026, väntar på förälderns godkännande.** Sköldmöns sköld ska rättas före omgång 2 (se 1b). Dokumentet är hela beställningen och går att läsa för sig.
 
 ## Varför
 
@@ -44,7 +44,17 @@ Sköldmö, helfigur till spelarvalet och lägret.
 Bifoga: `public/art/hero/bagskytt.webp` (stil och skala) och `public/art/hero/riddare.webp` (samma sorts hjälte: hållning och hur stor utrustningen är)
 
 ```
-A new original hero: a brave girl of about nine with warm dark-brown skin, brown eyes and long black hair in two thick braids. She wears practical bronze-and-steel armour — breastplate, shoulder guards, knee guards — over a forest-green tunic and brown trousers, sturdy leather boots, and a brown belt with a small pouch. She carries a one-handed steel sword and a ROUND shield, deep green with a bronze rim and an inlaid geometric star pattern made of triangles. Full body, standing upright and facing the viewer, confident and friendly, same age, body proportions and framing as the attached heroes. She is an equal of the attached heroes, not a costume variant: her own face, hair, colours and equipment. An invented character who does not resemble any real person or known film or game character.
+A new original hero: a brave girl of about nine with fair freckled skin, blue-grey eyes and long blonde hair in two thick braids. She wears practical bronze-and-steel armour — breastplate, shoulder guards, knee guards — over a forest-green tunic and brown trousers, sturdy leather boots, and a brown belt with a small pouch. She carries a one-handed steel sword and a ROUND shield, deep green with a bronze rim and an inlaid EIGHT-pointed star made of two overlapping squares, one rotated 45 degrees (never a six-pointed star). Full body, standing upright and facing the viewer, confident and friendly, same age, body proportions and framing as the attached heroes. She is an equal of the attached heroes, not a costume variant: her own face, hair, colours and equipment. An invented character who does not resemble any real person or known film or game character.
+```
+
+### 1b. `skoldmo.png` igen — ny sköld, allt annat oförändrat
+
+Den levererade skölden har en sexuddig stjärna av två trianglar. Det är davidsstjärnan, en religiös symbol som inte hör hemma som mönster på en figur i spelet. Rätta den INNAN omgång 2, annars följer den med i tolv bilder. Samma filnamn, ersätter den gamla.
+
+Bifoga: den levererade `leverans/skoldmo.png`
+
+```
+Use the attached picture as the exact model: same girl, same face, hair, clothes, pose, size, position and lighting. Change only one thing — the emblem on the round shield. Replace the six-pointed star with an EIGHT-pointed star made of two overlapping squares, one rotated 45 degrees, inlaid in the same bronze on the same deep green, with a small round bronze boss in the centre. No triangles forming a six-pointed star anywhere. Everything else identical to the attached picture. Transparent background, no ground shadow, no text, no frame.
 ```
 
 ### 2. `spejare.png` — 1024×1536
