@@ -11,7 +11,8 @@
    ============================================================ */
 import { useMemo, type CSSProperties } from 'react'
 import qrcode from 'qrcode-generator'
-import { CopyButton, appUrl } from './SetupHelp'
+import { appUrl } from './SetupHelp'
+import { ShareButtons } from './ShareButtons'
 
 const card: CSSProperties = {
   background: '#fff', borderRadius: 14, padding: '14px 16px',
@@ -26,6 +27,14 @@ const INVITE_TEXT =
   '2. Tryck på Dela och välj ”Lägg till på hemskärmen”.\n' +
   '3. Öppna appen från hemskärmen, välj en PIN-kod och lägg in era barn.\n' +
   'Allt sparas bara på er enhet, vi ser inget av det.'
+
+/** Appen vet inte vilka som bjudits in, så uppföljningen skickar föräldern själv. */
+const FOLLOWUP_TEXT =
+  'Hej! Hur går det med Räknarnas rike? Tre saker som är bra att göra nu när ni kommit igång:\n' +
+  '1. Spara en säkerhetskopia: Föräldraläge → Säkerhet → Exportera nu. Framstegen finns bara på er enhet.\n' +
+  '2. Välj en kontrollfråga på samma sida, ifall ni glömmer PIN-koden.\n' +
+  '3. Titta i Översikt, där står vad som går bra och var det hakar.\n' +
+  'Krånglar något? Längst ner i Översikt kan ni skicka en synpunkt till mig.'
 
 /** QR-koden ritas som en enda SVG-bana; fyra rutors vit marginal krävs för
     att alla kameror ska hitta den. */
@@ -49,7 +58,6 @@ function QrCode({ text, size = 190 }: { text: string; size?: number }) {
 
 export function InvitePanel({ onGo }: { onGo(tab: 'barn' | 'sakerhet'): void }) {
   const url = appUrl()
-  const canShare = typeof navigator.share === 'function'
   return (
     <div style={{ maxWidth: 640 }}>
       <div style={card}>
@@ -62,18 +70,19 @@ export function InvitePanel({ onGo }: { onGo(tab: 'barn' | 'sakerhet'): void }) 
           <div style={{ flex: 1, minWidth: 220 }}>
             <p style={body}><strong>Sitter ni bredvid varandra?</strong> Låt dem rikta sin kamera mot koden.</p>
             <p style={{ ...body, marginBottom: 8 }}><strong>På avstånd?</strong> Skicka inbjudan. Stegen de behöver står i texten.</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              {canShare && (
-                <button
-                  className="btn btn-primary"
-                  onClick={() => { void navigator.share({ title: 'Räknarnas rike', text: INVITE_TEXT, url }).catch(() => { /* avbrutet */ }) }}
-                >Skicka inbjudan</button>
-              )}
-              <CopyButton text={`${INVITE_TEXT}\n${url}`} label="Kopiera inbjudan" primary={!canShare} />
-            </div>
+            <ShareButtons text={INVITE_TEXT} url={url} shareLabel="Skicka inbjudan" copyLabel="Kopiera inbjudan" />
           </div>
         </div>
         <p style={{ ...body, margin: '12px 0 0', color: '#5E6070', wordBreak: 'break-all', userSelect: 'text' }}>{url}</p>
+      </div>
+
+      <div style={card}>
+        <h4 style={h4}>👋 Efter ungefär en vecka</h4>
+        <p style={body}>
+          Hör av dig till dem du bjudit in. Appen berättar inte för dig hur det går för andra. Texten påminner om
+          säkerhetskopian och frågar om något krånglar.
+        </p>
+        <ShareButtons text={FOLLOWUP_TEXT} shareLabel="Skicka uppföljning" copyLabel="Kopiera uppföljning" />
       </div>
 
       <div style={card}>

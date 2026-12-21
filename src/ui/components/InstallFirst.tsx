@@ -27,7 +27,7 @@ const STEPS: Record<Exclude<InstallTarget, 'dator'>, string[]> = {
   ],
 }
 
-export function InstallFirst({ onContinue }: { onContinue(): void }) {
+export function InstallFirst({ onContinue, onTry }: { onContinue(): void; onTry(): void }) {
   const [target] = useState(() => installTarget(navigator.userAgent, navigator.maxTouchPoints))
   if (target === 'dator') return null
   return (
@@ -43,6 +43,7 @@ export function InstallFirst({ onContinue }: { onContinue(): void }) {
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         {target === 'ios-annan' && <CopyButton text={appUrl()} label="Kopiera länken" primary />}
         <button className="btn btn-quiet" onClick={onContinue}>Fortsätt i webbläsaren ändå</button>
+        <button className="btn btn-quiet" onClick={onTry}>Prova en uppgift först</button>
       </div>
     </div>
   )

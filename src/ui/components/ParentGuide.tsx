@@ -7,7 +7,9 @@ import { useStore } from '../store'
 
    Appen delas nu med andra familjer, och en ny förälder möttes av ett
    tomt föräldraläge utan att veta i vilken ordning saker ska göras.
-   Guiden visas direkt efter att PIN-koden skapats och går att öppna igen
+   Den visades först direkt efter PIN-koden, men sex steg innan barnet fick
+   börja var för mycket (dec 2026). Nu går föräldern raka vägen till att
+   lägga in barn, Översikt påminner om resten, och guiden är uppslagsverket
    under Säkerhet → Om appen.
 
    Ordningen är medveten: hemskärmen FÖRST, eftersom iPad/iPhone ger
@@ -54,8 +56,8 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
       <div style={card}>
         <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 900 }}>Kom igång</h3>
         <p style={body}>
-          Sex steg, ungefär tio minuter. Allt sparas på den här enheten — det finns inga konton och ingen server.
-          Guiden går att öppna igen under Säkerhet → Om appen.
+          Steg 1–3 räcker för att börja. Resten kan vänta tills barnet är igång; Översikt påminner dig. Allt sparas
+          på den här enheten — det finns inga konton och ingen server.
         </p>
       </div>
 
@@ -79,11 +81,11 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         action={<button className="btn btn-primary" onClick={() => onGo('barn')}>Till Barn & tid →</button>}
       >
         Ange förnamn, födelseår och årskurs för varje barn. Årskursen avgör var barnet börjar och hur långa
-        passen är. Namnet stannar på enheten. Där väljer du också barnets hjältefigur bland appens målade figurer.
+        passen är. Namnet stannar på enheten.
       </Step>
 
       <Step n={3} title="Låt barnet göra ”Vi lär känna varandra”" done={children.some((c) => c.diagnosis.done)}>
-        Första gången barnet väljer sin profil får det ett antal uppgifter som placerar det på rätt nivå.
+        Första gången barnet öppnar sin profil väljer det en hjältefigur (du kan byta den senare under Barn & tid). Sedan får det ett antal uppgifter som placerar det på rätt nivå.
         Barnet får inte veta vad som blev rätt eller fel, och det finns ingen klocka. Låt barnet svara själv,
         utan hjälp — annars hamnar det för högt och möter för svåra uppgifter efteråt.
       </Step>

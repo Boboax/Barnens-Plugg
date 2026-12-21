@@ -84,7 +84,8 @@ interface StoreValue {
   setBlixtTarget(kind: BlixtKind, target: number): void
 
   // Barnhantering
-  addChild(input: { name: string; color: string; birthYear: number; schoolYear: SchoolYear; dailyLimitMinutes: number }): void
+  /** Returnerar det nya barnets id. */
+  addChild(input: { name: string; color: string; birthYear: number; schoolYear: SchoolYear; dailyLimitMinutes: number }): string
   /** Ta bort en barnprofil för gott (föräldraläget, dubbelbekräftat).
       Id:t sparas i removedChildIds så att synken inte väcker liv i den. */
   removeChild(id: string): void
@@ -541,6 +542,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         petProgress: emptyPetProgress(),
       }
       setHousehold((h) => ({ ...h, children: [...h.children, child] }))
+      return child.id
     },
 
     removeChild: (id) => {

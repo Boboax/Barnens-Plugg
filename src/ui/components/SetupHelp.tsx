@@ -24,11 +24,12 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CopyButton({ text, label, primary }: { text: string; label: string; primary?: boolean }) {
+export function CopyButton({ text, label, primary, disabled }: { text: string; label: string; primary?: boolean; disabled?: boolean }) {
   const [state, setState] = useState<'idle' | 'ok' | 'fail'>('idle')
   return (
     <button
       className={primary ? 'btn btn-primary' : 'btn btn-quiet'}
+      disabled={disabled}
       onClick={async () => {
         setState((await copyText(text)) ? 'ok' : 'fail')
         window.setTimeout(() => setState('idle'), 2500)

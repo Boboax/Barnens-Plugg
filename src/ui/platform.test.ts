@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { installTarget } from './platform'
+import { deviceName, installTarget } from './platform'
 
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
@@ -18,4 +18,10 @@ describe('installTarget — rätt steg till rätt enhet', () => {
   it('Android', () => {
     expect(installTarget('Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130 Safari/537.36', 5)).toBe('android')
   })
+})
+
+it('deviceName ger enhetstyp utan att avslöja mer', () => {
+  expect(deviceName(`${MAC} Version/18.0 Safari/605.1.15`, 5)).toBe('iPad')
+  expect(deviceName(`${MAC} Version/18.0 Safari/605.1.15`, 0)).toBe('dator')
+  expect(deviceName(`${IPHONE} Version/18.0 Safari/604.1`, 5)).toBe('iPhone')
 })

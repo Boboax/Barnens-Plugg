@@ -1,3 +1,4 @@
+import { suggestedBirthYear } from '../../engine/onboarding'
 import { SELF_EXTRA_CHOICES, selfExtraLimitMinutes } from '../../engine/selftime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
@@ -21,6 +22,7 @@ import { weakMoments, type WeakReason } from '../../engine/retrain'
 import { useAppUpdate } from '../useAppUpdate'
 import { ParentGuide } from '../components/ParentGuide'
 import { InvitePanel } from '../components/InvitePanel'
+import { FeedbackCard, NewsArchive, ParentNotes } from '../components/ParentCards'
 import { AiKeyHowTo, SyncHowTo } from '../components/SetupHelp'
 import { YEAR_ORDER } from '../../domain/curriculum'
 import { yearLabel } from '../../domain/guardians'
@@ -34,16 +36,12 @@ type Tab = 'oversikt' | 'dagar' | 'barn' | 'beloningar' | 'sakerhet' | 'bjudin' 
 
 export function ParentScreen() {
   const store = useStore()
-  // Kom igång-guiden möter föräldern direkt efter att den FÖRSTA koden
-  // skapats. Flaggan bor här eftersom PinGate försvinner när koden sparas.
-  const [startWithGuide, setStartWithGuide] = useState(false)
-  if (!store.parentUnlocked) return <PinGate onFirstPin={() => setStartWithGuide(true)} />
-  return <ParentInner startWithGuide={startWithGuide} />
+  return store.parentUnlocked ? <ParentInner /> : <PinGate />
 }
 
 /* ---------- PIN-grind ---------- */
 
-function PinGate({ onFirstPin }: { onFirstPin(): void }) {
+function PinGate() {
   const store = useStore()
   const [pin, setPin] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -62,9 +60,6 @@ function PinGate({ onFirstPin }: { onFirstPin(): void }) {
       // Kontrollfrågan sparas FÖRE koden: setPin låser upp och byter vy.
       // Tomma fält rör inte en redan sparad fråga (t.ex. efter återställning).
       if (question.trim() && answer.trim()) await store.setPinRecovery(question, answer)
-      // Guiden är för en ny, tom enhet — inte för den som just återställt
-      // en glömd kod (då är firstRun också sant, men barnen finns redan).
-      if (store.household.children.length === 0 && !store.household.pinResetAt) onFirstPin()
       await store.setPin(pin)
     } else if (!(await store.tryUnlockParent(pin))) {
       setPin('')
@@ -103,11 +98,15 @@ function PinGate({ onFirstPin }: { onFirstPin(): void }) {
           />
         )}
         {firstRun && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center', marginTop: 6 }}>
+          <details style={{ maxWidth: 380, width: '100%', marginTop: 6 }}>
+            <summary style={{ cursor: 'pointer', textAlign: 'center', fontWeight: 800, fontSize: 13.5, padding: '10px 0' }}>
+              {hasRecovery ? 'Byt kontrollfråga (valfritt)' : 'Lägg till en kontrollfråga (valfritt, går att göra senare)'}
+            </summary>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
             <p style={{ color: 'var(--muted)', fontWeight: 700, textAlign: 'center', maxWidth: 380, margin: 0, fontSize: 13.5 }}>
               {hasRecovery
                 ? 'Din kontrollfråga finns kvar. Fyll i nedan bara om du vill byta den.'
-                : 'Valfritt: en kontrollfråga om du glömmer koden. Välj något barnen inte kan svaret på.'}
+                : 'Med den kan du själv återställa en glömd kod. Välj något barnen inte kan svaret på.'}
             </p>
             <input
               type="text" value={question} onChange={(e) => { setQuestion(e.target.value); setError('') }}
@@ -118,6 +117,7 @@ function PinGate({ onFirstPin }: { onFirstPin(): void }) {
               style={textInputStyle} placeholder="Svar" aria-label="Svar på kontrollfrågan" autoComplete="off"
             />
           </div>
+          </details>
         )}
         {error && <span style={{ color: 'var(--err)', fontWeight: 700, fontSize: 14 }}>{error}</span>}
         <div style={{ display: 'flex', gap: 10 }}>
@@ -255,9 +255,9 @@ const inputStyle: React.CSSProperties = {
 
 /* ---------- Själva föräldraläget ---------- */
 
-function ParentInner({ startWithGuide }: { startWithGuide: boolean }) {
+function ParentInner() {
   const store = useStore()
-  const [tab, setTab] = useState<Tab>(startWithGuide ? 'guide' : store.household.children.length === 0 ? 'barn' : 'oversikt')
+  const [tab, setTab] = useState<Tab>(store.household.children.length === 0 ? 'barn' : 'oversikt')
 
   const TABS: [Tab, string][] = [
     ['oversikt', 'Översikt'], ['dagar', 'Dag för dag'], ['barn', 'Barn & tid'], ['beloningar', 'Belöningar'], ['sakerhet', 'Säkerhet'], ['bjudin', 'Bjud in'],
@@ -286,9 +286,9 @@ function ParentInner({ startWithGuide }: { startWithGuide: boolean }) {
           (t.ex. AI-nyckeln), särskilt sedan dokumentet naglats fast. */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '14px 18px calc(24px + env(safe-area-inset-bottom))', color: '#2A2F3A' }}>
         <PinResetNotice />
-        {tab === 'oversikt' && <OverviewTab />}
+        {tab === 'oversikt' && <OverviewTab onGo={setTab} />}
         {tab === 'dagar' && <DailyTab />}
-        {tab === 'barn' && <ChildrenTab />}
+        {tab === 'barn' && <ChildrenTab onGo={setTab} />}
         {tab === 'beloningar' && <RewardsTab />}
         {tab === 'sakerhet' && <SafetyTab onOpenGuide={() => setTab('guide')} />}
         {tab === 'bjudin' && <InvitePanel onGo={setTab} />}
@@ -306,13 +306,15 @@ const h4: React.CSSProperties = { margin: '0 0 10px', fontSize: 14.5, fontWeight
 
 /* ---------- Översikt ---------- */
 
-function OverviewTab() {
+function OverviewTab({ onGo }: { onGo(tab: Tab): void }) {
   const store = useStore()
   const { children } = store.household
   if (children.length === 0) return <p style={{ fontWeight: 700 }}>Lägg till ett barn under "Barn & tid" så kommer rapporterna hit.</p>
   return (
     <div style={{ maxWidth: 760 }}>
+      <ParentNotes onGo={onGo} />
       {children.map((child) => <ChildReport key={child.id} child={child} />)}
+      <FeedbackCard />
     </div>
   )
 }
@@ -454,16 +456,41 @@ function DailyTab() {
 
 const YEARS: SchoolYear[] = ['F', '1', '2', '3', '4', '5', '6']
 
-function ChildrenTab() {
+function ChildrenTab({ onGo }: { onGo(tab: Tab): void }) {
   const store = useStore()
-  const [showForm, setShowForm] = useState(store.household.children.length === 0)
+  const empty = store.household.children.length === 0
+  const [showForm, setShowForm] = useState(empty)
+  const [addedId, setAddedId] = useState<string>()
+  const added = store.household.children.find((c) => c.id === addedId)
+
+  // Nytt barn sparat: visa nästa steg, inte hela inställningssidan.
+  if (added && !showForm) {
+    return (
+      <ChildAdded
+        child={added}
+        onAddMore={() => setShowForm(true)}
+        onSettings={() => setAddedId(undefined)}
+      />
+    )
+  }
+  if (added && showForm) return <div style={{ maxWidth: 640 }}><NewChildForm onDone={(id) => { if (id) setAddedId(id); setShowForm(false) }} /></div>
 
   return (
     <div style={{ maxWidth: 640 }}>
+      {empty && (
+        <div style={pcard}>
+          <h4 style={h4}>Lägg in ditt barn, sedan är ni igång</h4>
+          <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
+            Det enda som behövs nu är namn och årskurs. Har ni redan appen på en annan enhet? Hämta barnen därifrån med
+            en säkerhetskopia eller familjesynk i stället för att lägga in dem på nytt.
+          </p>
+          <button className="btn btn-quiet" onClick={() => onGo('sakerhet')}>Hämta från en annan enhet →</button>
+        </div>
+      )}
       <DuplicateProfiles children={store.household.children} />
       {store.household.children.map((child) => <ChildSettings key={child.id} child={child} />)}
 
-      {showForm ? <NewChildForm onDone={() => setShowForm(false)} /> : (
+      {showForm ? <NewChildForm onDone={(id) => { setAddedId(id); setShowForm(false) }} /> : (
         <button className="btn btn-primary" onClick={() => setShowForm(true)}>+ Lägg till barn</button>
       )}
 
@@ -1104,19 +1131,44 @@ function AppUpdateRow() {
   )
 }
 
-function NewChildForm({ onDone }: { onDone(): void }) {
+/** Direkt efter att ett barn lagts in: lämna över plattan, eller ett syskon till. */
+function ChildAdded({ child, onAddMore, onSettings }: { child: ChildProfile; onAddMore(): void; onSettings(): void }) {
+  const store = useStore()
+  return (
+    <div style={{ ...pcard, maxWidth: 640 }}>
+      <h4 style={{ ...h4, fontSize: 18 }}>{child.name} är tillagd ✓</h4>
+      <p style={{ margin: '0 0 8px', fontSize: 14, lineHeight: 1.55 }}>
+        Nu kan {child.name} börja: först väljer man en hjälte, sedan kommer ”Vi lär känna varandra”, som hittar rätt nivå.
+      </p>
+      <p style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.55 }}>
+        <strong>Låt barnet svara själv, utan hjälp.</strong> Annars hamnar nivån för högt och uppgifterna blir för svåra
+        efteråt. Det finns ingen klocka, och barnet får inte se vad som blev rätt eller fel.
+      </p>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button className="btn btn-primary" onClick={() => { store.lockParent(); store.selectChild(child.id) }}>Ge plattan till {child.name} →</button>
+        <button className="btn btn-quiet" onClick={onAddMore}>+ Lägg till ett barn till</button>
+        <button className="btn btn-quiet" onClick={onSettings}>Tid och inställningar</button>
+      </div>
+      <p style={{ margin: '12px 0 0', fontSize: 12.5, color: '#5E6070' }}>Föräldraläget låses när du lämnar över.</p>
+    </div>
+  )
+}
+
+function NewChildForm({ onDone }: { onDone(id?: string): void }) {
   const store = useStore()
   const thisYear = new Date().getFullYear()
   const [name, setName] = useState('')
-  const [birthYear, setBirthYear] = useState(thisYear - 8)
-  const [schoolYear, setSchoolYear] = useState<SchoolYear>('2')
+  // Inget förval: ett missat "Åk 2" gav fel startnivå. Födelseåret följer
+  // årskursen tills föräldern själv ändrar det.
+  const [schoolYear, setSchoolYear] = useState<SchoolYear | ''>('')
+  const [ownBirthYear, setOwnBirthYear] = useState<number>()
+  const birthYear = ownBirthYear ?? (schoolYear ? suggestedBirthYear(schoolYear, new Date()) : undefined)
   const [color, setColor] = useState<string>(KID_COLORS[store.household.children.length % KID_COLORS.length])
   const [minutes, setMinutes] = useState(20)
 
   const save = (): void => {
-    if (!name.trim()) return
-    store.addChild({ name: name.trim(), color, birthYear, schoolYear, dailyLimitMinutes: minutes })
-    onDone()
+    if (!name.trim() || !schoolYear || birthYear === undefined) return
+    onDone(store.addChild({ name: name.trim(), color, birthYear, schoolYear, dailyLimitMinutes: minutes }))
   }
 
   return (
@@ -1127,19 +1179,25 @@ function NewChildForm({ onDone }: { onDone(): void }) {
           value={name} onChange={(e) => setName(e.target.value)} placeholder="Namn"
           style={{ fontSize: 16, fontWeight: 700, padding: '10px 14px', borderRadius: 10, border: '2px solid #EDEAE2' }}
         />
-        <label style={{ fontSize: 14, fontWeight: 700, display: 'flex', gap: 10, alignItems: 'center' }}>
-          Födelseår:
-          <select value={birthYear} onChange={(e) => setBirthYear(Number(e.target.value))} style={{ fontSize: 14, fontWeight: 700, padding: '4px 10px', borderRadius: 8 }}>
-            {Array.from({ length: 10 }).map((_, i) => {
-              const y = thisYear - 5 - i
-              return <option key={y} value={y}>{y}</option>
-            })}
-          </select>
-          Börjar i:
-          <select value={schoolYear} onChange={(e) => setSchoolYear(e.target.value as SchoolYear)} style={{ fontSize: 14, fontWeight: 700, padding: '4px 10px', borderRadius: 8 }}>
-            {YEARS.map((y) => <option key={y} value={y}>{y === 'F' ? 'Förskoleklass' : `Åk ${y}`}</option>)}
-          </select>
-        </label>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+          <label style={formLabel}>
+            Går i:
+            <select value={schoolYear} onChange={(e) => setSchoolYear(e.target.value as SchoolYear)} style={formSelect}>
+              <option value="" disabled>Välj årskurs</option>
+              {YEARS.map((y) => <option key={y} value={y}>{y === 'F' ? 'Förskoleklass' : `Åk ${y}`}</option>)}
+            </select>
+          </label>
+          <label style={formLabel}>
+            Född:
+            <select value={birthYear ?? ''} onChange={(e) => setOwnBirthYear(Number(e.target.value))} style={formSelect}>
+              <option value="" disabled>År</option>
+              {Array.from({ length: 11 }).map((_, i) => {
+                const y = thisYear - 4 - i
+                return <option key={y} value={y}>{y}</option>
+              })}
+            </select>
+          </label>
+        </div>
         <label style={{ fontSize: 14, fontWeight: 700, display: 'flex', gap: 10, alignItems: 'center' }}>
           Tid per dag: {minutes} min
           <input type="range" min={10} max={60} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} style={{ flex: 1, accentColor: '#4A56C6' }} />
@@ -1154,13 +1212,16 @@ function NewChildForm({ onDone }: { onDone(): void }) {
           ))}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-quiet" onClick={onDone}>Avbryt</button>
-          <button className="btn btn-primary" onClick={save} disabled={!name.trim()}>Spara barnet ✔</button>
+          <button className="btn btn-quiet" onClick={() => onDone()}>Avbryt</button>
+          <button className="btn btn-primary" onClick={save} disabled={!name.trim() || !schoolYear}>Spara barnet ✔</button>
         </div>
       </div>
     </div>
   )
 }
+
+const formLabel: React.CSSProperties = { fontSize: 14, fontWeight: 700, display: 'flex', gap: 10, alignItems: 'center' }
+const formSelect: React.CSSProperties = { fontSize: 16, fontWeight: 700, padding: '8px 10px', minHeight: 44, borderRadius: 8, border: '1.5px solid #EDEAE2' }
 
 /* ---------- Belöningar ---------- */
 
@@ -1619,6 +1680,7 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
         </p>
         <AppUpdateRow />
         <button className="btn btn-quiet" style={{ marginTop: 10 }} onClick={onOpenGuide}>Öppna kom igång-guiden</button>
+        <NewsArchive />
       </div>
     </>
   )
