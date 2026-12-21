@@ -1417,7 +1417,7 @@ förändringar på rikeskartan i stället för runda märken. Prov i Urtalens
 dal: blommor (världsgåvan) och en bro (besegrad boss). Övriga sex världar
 beställs när provet fungerar i spelet.
 
-## Tillägg 14 (dec 2026) · Flickor som hjältar (36) — omgång 1 levererad, sköldmöns sköld rättas (1b)
+## Tillägg 14 (dec 2026) · Flickor som hjältar (36) — LEVERERAD
 
 Fristående beställning: `docs/BESTALLNING-TILLAGG-14.md`. Sköldmö, spejare
 och magiker, med samma anfall som dagens tre hjältar. Föräldern godkänner

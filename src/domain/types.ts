@@ -463,7 +463,7 @@ export interface ChildProfile {
 }
 
 /** Målade hjältefigurer (public/art/hero/*). Nyckeln bor lokalt per barn. */
-export type HeroKind = 'bagskytt' | 'riddare' | 'trollkarl'
+export type HeroKind = 'bagskytt' | 'riddare' | 'trollkarl' | 'skoldmo' | 'spejare' | 'magiker'
 
 /** Blixtpassens testtyper — speglar skolans minuttest. */
 export type BlixtKind = 'add-sub-0-10' | 'add-sub-0-20' | 'tabeller'

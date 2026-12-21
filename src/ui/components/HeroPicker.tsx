@@ -31,7 +31,7 @@ export function HeroPicker({ name, onPick, onSkip }: { name: string; onPick(hero
           ><Icon name="ljud" size={20} /></button>
         )}
       </div>
-      <div role="radiogroup" aria-label="Välj hjälte" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 'clamp(6px, 2vw, 18px)', maxWidth: 760 }}>
+      <div role="radiogroup" aria-label="Välj hjälte" className="hero-picker">
         {HERO_KINDS.map((k) => {
           const on = chosen === k
           return (
@@ -39,12 +39,12 @@ export function HeroPicker({ name, onPick, onSkip }: { name: string; onPick(hero
               key={k} role="radio" aria-checked={on} className="card"
               onClick={() => { sfx.klick(); setChosen(k) }}
               style={{
-                width: 'clamp(104px, 27vw, 200px)', padding: '12px 6px 10px', fontFamily: 'inherit', color: '#35302E',
+                padding: '12px 6px 10px', fontFamily: 'inherit', color: '#35302E',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
                 outline: on ? '4px solid #C9A24A' : 'none', outlineOffset: -2,
               }}
             >
-              <HeroImg kind={k} variant="figur" style={{ height: 'clamp(150px, 34vh, 270px)', width: 'auto', maxWidth: '100%' }} />
+              <HeroImg kind={k} variant="figur" className="hero-picker__figure" />
               <span style={{ fontWeight: 900, fontSize: 16 }}>{on ? '✓ ' : ''}{HEROES[k].label}</span>
             </button>
           )

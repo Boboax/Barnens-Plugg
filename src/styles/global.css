@@ -533,3 +533,12 @@ button.chip { min-height: 44px; }
 }
 /* På knappen "Hela Matteriket" tills Pi pekat ut det nya på kartan. */
 .map-new-tag { background: linear-gradient(#FFE7A8, #F3C24A); color: #3A2E14; border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 900; }
+
+/* Hjältevalet: sex figurer i en rad på liggande iPad, två rader om tre på
+   stående. Alla ska synas samtidigt — ingen figur får gömmas under kanten. */
+.hero-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(6px, 1.2vw, 14px); width: 100%; max-width: 1100px; }
+.hero-picker__figure { height: clamp(150px, 34vh, 270px); width: 100%; object-fit: contain; }
+@media (orientation: portrait) {
+  .hero-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
+  .hero-picker__figure { height: clamp(120px, 27vh, 270px); }
+}

@@ -146,6 +146,9 @@ publikt för Pages på gratisplanen.
   `HeroKind`, och först när alla 12 bilder finns (testet vaktar). Hårdkoda
   aldrig hjältenamn någon annanstans. Barnet väljer hjälte som sitt första
   steg (`HeroPicker`, före diagnosen); alla figurer är fria, lås aldrig någon.
+  Sex hjältar sedan Tillägg 14. Stridsposer: 512×512, fötterna på y ≈ 508 och
+  figuren cirka 480 px hög, annars ser den kortare ut än de andra och svävar.
+  Hjältarna väger i INSTALLATIONEN — kolla bildbudgeten före en sjunde.
 - **Generatorer får inte använda `Date.now()`/`Math.random()` för innehåll**
   — allt slumpat går via seedad `createRng(seed)` så uppgifter är
   reproducerbara. `freshSeed()` används bara för att välja NYTT frö.

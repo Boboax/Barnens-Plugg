@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 14 (dec 2026) — Flickor som hjältar
 
-**Status: omgång 1 LEVERERAD och godkänd av föräldern dec 2026, med ett villkor: sköldmön får ny sköld (1b) före sin omgång 2.** Spejaren och magikern kan gå vidare direkt. Dokumentet är hela beställningen och går att läsa för sig.
+**Status: LEVERERAD i sin helhet (36 bilder) och inbyggd dec 2026.** Stridsposerna skalades upp cirka 10 % och sattes på bildens nederkant vid inläggningen, EN skala per hjälte, så att flickorna är lika långa som pojkarna och inte svävar. Dokumentet är hela beställningen och går att läsa för sig.
 
 ## Varför
 

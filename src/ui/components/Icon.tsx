@@ -55,8 +55,10 @@ export const isObjektIcon = (v: string): boolean => (OBJEKT_ICONS as readonly st
 
 /* Hjältefigurer (public/art/hero/*.webp): porträtt (byst, för avatar) och
    helfigur (för spelarval/segerruta). Nyckeln kommer från child.hero. */
-export function HeroImg({ kind, variant = 'portratt', size, style }: {
+export function HeroImg({ kind, variant = 'portratt', size, style, className }: {
   kind: string; variant?: 'portratt' | 'figur'; size?: number; style?: React.CSSProperties
+  /** Med klass styr CSS-filen måtten (t.ex. efter skärmens riktning). */
+  className?: string
 }) {
   const file = variant === 'portratt' ? `${knownHero(kind)}-portratt` : knownHero(kind)
   return (
@@ -64,7 +66,8 @@ export function HeroImg({ kind, variant = 'portratt', size, style }: {
       src={`${import.meta.env.BASE_URL}art/hero/${file}.webp`}
       alt=""
       aria-hidden="true"
-      style={{ display: 'block', width: size, height: 'auto', objectFit: 'contain', ...style }}
+      className={className}
+      style={className ? style : { display: 'block', width: size, height: 'auto', objectFit: 'contain', ...style }}
     />
   )
 }
