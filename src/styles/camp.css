@@ -156,15 +156,23 @@
   background: radial-gradient(ellipse at 70% 60%, #ffb54630, transparent 30%);
   animation: camp-glow 4s ease-in-out infinite alternate;
 }
-.camp-fire { position: absolute; left: 67%; top: 47%; width: 8%; height: 13%; pointer-events: none; filter: drop-shadow(0 0 12px #ff9a2b); }
-.camp-fire i {
-  position: absolute; left: 26%; bottom: 0; width: 48%; height: 83%; transform-origin: 50% 100%;
-  border-radius: 65% 15% 55% 45%;
-  background: linear-gradient(0deg, #fff8b6 2%, #ffd065 35%, #f88727 72%, #dd4d1300);
-  animation: camp-flame 1.9s ease-in-out infinite alternate;
+/* Elden är en målad remsa (Tillägg 12): åtta rutor à 256 × 320 som stegas
+   i en slinga. Lågans fot står mitt i rutans nederkant, på eldstadens ved.
+   Skenet runt om är ett stilla lager — ett filter på en bild som byts tio
+   gånger i sekunden skulle räknas om varje ruta. */
+.camp-fire { position: absolute; left: 66.4%; top: 44.4%; width: 9.2%; aspect-ratio: 256 / 320; pointer-events: none; }
+.camp-fire::before {
+  content: ''; position: absolute; left: -45%; right: -45%; top: 10%; bottom: -22%; border-radius: 50%;
+  background: radial-gradient(closest-side, #ffab3a66, #ff8a2a26 55%, #ff8a2a00); mix-blend-mode: screen;
+  animation: camp-glow 4s ease-in-out infinite alternate;
 }
-.camp-fire i:nth-child(2) { left: 6%; width: 40%; height: 58%; animation-delay: -.8s; transform: rotate(-18deg); }
-.camp-fire i:nth-child(3) { left: 53%; width: 37%; height: 64%; animation-delay: -1.5s; }
+.camp-fire__flames {
+  position: absolute; inset: 0; background-repeat: no-repeat; background-size: 800% 100%;
+  animation: camp-flames .84s steps(8, jump-none) infinite;
+}
+@keyframes camp-flames { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+.camp-still .camp-fire__flames, .camp-still .camp-fire::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .camp-fire__flames, .camp-fire::before { animation: none; } }
 .camp-fire b {
   position: absolute; bottom: 20%; left: 50%; width: 3px; height: 3px; border-radius: 50%; opacity: 0;
   background: #ffd28a; animation: camp-ember 4s ease-out infinite;
@@ -779,7 +787,6 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
   93.75% { background-position: 100% 100%; }
 }
 @keyframes camp-glow { from { opacity: .55; } to { opacity: 1; } }
-@keyframes camp-flame { from { transform: scale(.86, 1.04) rotate(-5deg); opacity: .8; } to { transform: scale(1.08, .88) rotate(6deg); opacity: 1; } }
 @keyframes camp-ember { 10% { opacity: .8; } 100% { transform: translate(13px, -65px); opacity: 0; } }
 @keyframes camp-firefly {
   0%, 100% { opacity: 0; transform: translate(0, 0); }
@@ -1074,13 +1081,15 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
    går och kostar ingenting (ingen animation, inget filter). */
 .camp-pet::before, .camp-player::before {
   content: ''; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(closest-side, #060b16b8, #060b1675 55%, #060b1600);
+  background: radial-gradient(closest-side, #060b16cc, #060b1688 55%, #060b1600);
 }
 /* margin-top räknas på BREDDEN: skuggan hamnar vid spritens fötter oavsett
    hur lång namnskylten under är. */
 .camp-pet::before { left: 12%; top: 0; width: 76%; height: 0; margin-top: 78%; padding-bottom: 20%; }
 .camp-player { isolation: isolate; }
-.camp-player::before { left: -4%; right: -4%; bottom: -4%; height: 13%; }
+/* Figurens fötter slutar en bit ovanför rutans nederkant — skuggans mitt
+   ska ligga på fotlinjen, annars ser figuren ut att sväva (dec 2026). */
+.camp-player::before { left: 6%; right: 2%; bottom: 2.5%; height: 9%; }
 /* Skattkistan öppnas: ett kort varmt sken ur kistan som klingar av. */
 .camp-chest::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
@@ -1109,3 +1118,47 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 @media (max-width: 600px) {
   .camp-pet__name { max-width: 260%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 }
+
+/* ---------- Tillägg 12: markfläckar, vingslag, förgrund ---------- */
+/* En målad fläck gräs eller snö under foten på det som appen ställer ut. */
+.camp-ground {
+  position: absolute; z-index: 1; aspect-ratio: 1; transform: translate(-50%, -76%); pointer-events: none;
+  background-repeat: no-repeat; background-size: 400% 100%;
+}
+/* Leveransens snö är ljusare än lägrets månbelysta snö — tonas ner så att
+   fläcken läser som en driva i samma ljus, inte som en vit kudde. */
+.camp-ground--snow { filter: brightness(.74) saturate(1.15); opacity: .92; }
+.camp-ground--tent { left: 48.5%; top: 58.5%; width: 18%; }
+.camp-ground--tent:not(.camp-ground--snow) { filter: brightness(.86); }
+
+/* Fjärilens vingslag: remsan syns bara under flygturen. */
+.gift-shelter__wings {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background-repeat: no-repeat; background-size: 400% 100%;
+}
+.gift-shelter__gift--perch.gift-shelter__gift--act img { opacity: 0; }
+.gift-shelter__gift--perch.gift-shelter__gift--act .gift-shelter__wings {
+  opacity: 1; animation: shelter-arc 1.8s ease-in-out both, shelter-flap .3s steps(4, jump-none) infinite;
+}
+@keyframes shelter-flap { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+/* Utan rörelse: fjärilen sitter kvar och lyser till som de andra. */
+.camp-still .gift-shelter__gift--perch.gift-shelter__gift--act img { opacity: 1; }
+.camp-still .gift-shelter__gift--perch.gift-shelter__gift--act .gift-shelter__wings { opacity: 0; animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gift-shelter__gift--perch.gift-shelter__gift--act img { opacity: 1; }
+  .gift-shelter__gift--perch.gift-shelter__gift--act .gift-shelter__wings { opacity: 0; }
+}
+
+/* Gläntans förgrund: ormbunkar och stenar i nederkantens hörn ger bilden
+   djup. Den ligger ÖVER dekor och saker men UNDER vännerna (z 4): provet
+   med vännerna bakom ormbunkarna dolde namnskyltarna och halva vännen i
+   hörnen av jagebanan. Remsan är skuren i vänsterkanten och syns därför
+   bara när gläntan är framme (tonar in efter svepet). */
+.camp-foreground {
+  position: absolute; left: 100%; bottom: 0; width: 100%; z-index: 3; pointer-events: none;
+  opacity: 0; transition: opacity .5s ease;
+}
+.camp-foreground--on { opacity: 1; }
+/* Smal skärm: skylten står på vännernas promenadplats — den ska ligga
+   överst, så att den går att läsa och trycka på även när en vän går förbi. */
+@media (max-width: 600px) { .camp-snowman--empty { z-index: 5; } }

@@ -191,6 +191,11 @@ publikt för Pages på gratisplanen.
   ritas i lager (markskugga, bild, lyktsken, gåvor, korgkant) och varje
   gåvas rörelse följer hur den sitter (`ShelterKind`). Alla 14 samtidigt
   finns bara som testlägesknapp.
+- **Eld, markfläckar och förgrund** (dec 2026, Tillägg 12): elden är en
+  målad remsa (åtta rutor, `.camp-fire__flames`) — rita aldrig lågor i kod
+  igen. Förgrunden i gläntan (`.camp-foreground`) ligger UNDER vännerna och
+  tar aldrig tryck; ställ ingen dekor i nederkantens hörn (där står
+  ormbunkarna). Rikeskartan är `riket-v2.webp`; `REGIONS` gäller oförändrat.
 - **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
   INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
   högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 24 MB, höjt dec 2026) hämtas först när

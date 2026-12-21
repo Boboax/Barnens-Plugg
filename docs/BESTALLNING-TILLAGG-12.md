@@ -1,6 +1,10 @@
 # Grafikbeställning · Tillägg 12 (dec 2026) — Eld, rörelse och förankring
 
-**Status: INTE BESTÄLLD.** Det här dokumentet är hela beställningen och går att läsa för sig.
+**Status: LEVERERAD (dec 2026), sju av åtta inlagda.** Det här dokumentet är hela beställningen och går att läsa för sig.
+
+Inlagt: elden (`anim/camp-fire-flames`), fjärilens vingslag (`gifts/gift-monster-fjaril-wings`), markfläckarna (gräs under vännernas tält; snö under tält, gran, paket, pepparkakshus och kälke — snön tonas ner i appen, leveransen var ljusare än lägrets snö), kartan (`art/riket-v2.webp`, 533 kB, landmärkena kontrollerade mot regionknapparna — inga koordinater ändrade) och förgrunden i gläntan (ligger under vännerna så att namnskyltar aldrig döljs; pepparkakshuset flyttat ur hörnet).
+
+INTE inlagt: bild 6, stenvalvets sken. Den passar kartan, men regionknappen för Urtalens dal ligger mitt över valvet och täcker skenet helt — den hade inte synts. En ny kartdetalj bör väljas vid ett landmärke som ligger BREDVID en knapp (t.ex. talstenarna till vänster om valvet).
 
 ## Uppdraget i korthet
 
