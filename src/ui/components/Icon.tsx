@@ -56,7 +56,7 @@ export const isObjektIcon = (v: string): boolean => (OBJEKT_ICONS as readonly st
 export function HeroImg({ kind, variant = 'portratt', size, style }: {
   kind: string; variant?: 'portratt' | 'figur'; size?: number; style?: React.CSSProperties
 }) {
-  const file = variant === 'portratt' ? `${kind}-portratt` : kind
+  const file = variant === 'portratt' ? `${knownHero(kind)}-portratt` : knownHero(kind)
   return (
     <img
       src={`${import.meta.env.BASE_URL}art/hero/${file}.webp`}

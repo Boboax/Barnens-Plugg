@@ -1,5 +1,6 @@
 import type { ChildProfile } from '../../../domain/types'
 import { outfitById } from '../../../domain/camp'
+import { knownHero } from '../../../domain/heroes'
 
 /* Hjälten i lägret med vald mantel. Mantlarna är målade, en bild per hjälte
    och mantel (GRAFIKBESTALLNING, Tillägg 9 C) — tidigare ritades de som ett
@@ -8,7 +9,7 @@ import { outfitById } from '../../../domain/camp'
 
 export function CampHero({ child, outfitId }: { child: ChildProfile; outfitId?: string }) {
   const outfit = outfitById(outfitId ?? child.petProgress.outfit)
-  const hero = child.hero ?? 'bagskytt'
+  const hero = knownHero(child.hero)
   const base = import.meta.env.BASE_URL
   const src = outfit.art ? `${base}art/camp/mantles/mantle-${hero}-${outfit.art}.webp` : `${base}art/hero/${hero}.webp`
   return (

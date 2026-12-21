@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { HERO_POSES, HEROES } from '../../../domain/heroes'
+import { HERO_POSES, HEROES, knownHero } from '../../../domain/heroes'
 import type { HeroKind } from '../../../domain/types'
 
 /* Hjälten i världsbosstriden, till vänster och vänd mot bossen.
@@ -11,12 +11,13 @@ export type HeroAction = 'idle' | 'attack' | 'block' | 'victory'
 /** Försvaret tas när bossens anfall närmar sig, inte direkt vid felsvaret. */
 const BLOCK_DELAY_MS = 620
 
-export function HeroSprite({ hero = 'bagskytt', action, actionKey, reducedMotion }: {
+export function HeroSprite({ hero: chosen, action, actionKey, reducedMotion }: {
   hero?: HeroKind
   action: HeroAction
   actionKey: number
   reducedMotion: boolean
 }) {
+  const hero = knownHero(chosen)
   const [pose, setPose] = useState<HeroAction>(action)
   const base = `${import.meta.env.BASE_URL}art/hero/`
 

@@ -1,3 +1,4 @@
+import { knownHero } from '../../domain/heroes'
 import type { ChildProfile } from '../../domain/types'
 
 /* Spelarbricka: har barnet valt en hjältefigur visas dess porträtt i ringen,
@@ -18,7 +19,7 @@ export function Avatar({ child, size = 64 }: { child: ChildProfile; size?: numbe
       }}>
         {child.hero && (
           <img
-            src={`${base}art/hero/${child.hero}-portratt.webp`}
+            src={`${base}art/hero/${knownHero(child.hero)}-portratt.webp`}
             alt="" aria-hidden="true"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
           />

@@ -29,3 +29,10 @@ export const HEROES: Readonly<Record<HeroKind, Hero>> = {
 export const HERO_KINDS = Object.keys(HEROES) as HeroKind[]
 
 export const HERO_POSES = ['idle', 'attack', 'block', 'victory'] as const
+
+/** Familjesynken kan ge en platta som inte uppdaterats en hjälte den inte
+    känner till. Då visas en känd hjälte i stället för en trasig bild eller
+    en krasch i striden; barnets val ligger kvar orört i profilen. */
+export function knownHero(hero: string | undefined): HeroKind {
+  return hero !== undefined && Object.hasOwn(HEROES, hero) ? (hero as HeroKind) : 'bagskytt'
+}
