@@ -226,8 +226,8 @@ publikt för Pages på gratisplanen.
   bossrelik, i kartans egna pixlar. Vad som syns styrs bara av `worldGifts`
   och `conqueredWorlds`; `seenMapChanges` minns vad Pi redan pekat ut.
   Prov i Urtalens dal — världar utan målade bilder har de runda märkena
-  kvar. Ny bild: kontrollera i närbild att foten står på mark, och att
-  ingen ring, skylt eller talsten täcks.
+  kvar. Ny bild: kontrollera i närbild att foten står på mark (en bro ska
+  gå från strand till strand), och att ingen ring, skylt eller talsten täcks.
 - **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
   INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
   högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 24 MB, höjt dec 2026) hämtas först när

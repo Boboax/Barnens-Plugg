@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 14 (dec 2026) — Flickor som hjältar
 
-**Status: omgång 1 LEVERERAD dec 2026, väntar på förälderns godkännande.** Sköldmöns sköld ska rättas före omgång 2 (se 1b). Dokumentet är hela beställningen och går att läsa för sig.
+**Status: omgång 1 LEVERERAD och godkänd av föräldern dec 2026, med ett villkor: sköldmön får ny sköld (1b) före sin omgång 2.** Spejaren och magikern kan gå vidare direkt. Dokumentet är hela beställningen och går att läsa för sig.
 
 ## Varför
 

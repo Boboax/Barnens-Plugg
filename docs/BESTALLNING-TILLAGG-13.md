@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 13 (dec 2026) — Riket förändras
 
-**Status: LEVERERAD och inbyggd dec 2026** (`src/domain/map-changes.ts`). Blommorna visas något mindre än rutan nedan, x 397–547, y 459–571: i full storlek hängde de ut över älven. Dokumentet är hela beställningen och går att läsa för sig.
+**Status: LEVERERAD och inbyggd dec 2026** (`src/domain/map-changes.ts`). Blommorna visas något mindre än rutan nedan, x 397–547, y 459–571: i full storlek hängde de ut över älven. Bron ligger inte i rutan nedan utan över Tiofloden, x 462–570, y 535–636: den beställda platsen följde bara stranden. Dokumentet är hela beställningen och går att läsa för sig.
 
 ## Uppdraget i korthet
 

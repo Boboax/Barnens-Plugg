@@ -38,8 +38,11 @@ export const MAP_CHANGES: readonly MapChange[] = [
     piLine: 'Titta! Fröet du hittade har slagit ut i Urtalens dal.',
   },
   {
+    // Över Tiofloden, där stigen mot skogen korsar den. Beställningens ruta
+    // låg längs en och samma strand, så bron ledde ingenstans (förälderns
+    // synpunkt dec 2026).
     id: 'dalen-bro', worldId: 'talens-dal', art: 'riket-talens-dal-bro',
-    box: { x: 112, y: 770, w: 128, h: 120 }, giftId: 'dalen-sigill',
+    box: { x: 462, y: 535, w: 108, h: 101.25 }, giftId: 'dalen-sigill',
     alt: 'Tioflodens bro är öppen',
     piLine: 'Titta! Växlartrollet vaktar inte längre. Nu är Tioflodens bro öppen.',
   },
