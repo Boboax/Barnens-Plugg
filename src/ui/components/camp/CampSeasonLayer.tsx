@@ -103,6 +103,7 @@ export function CampSeasonItems({ child, season, canInteract, still, onChange, o
       {season.gifts > 0 && <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.gifts, GIFT_WIDTH[season.gifts] * 1.45, 2, snow)} aria-hidden="true" />}
       {season.christmas && <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.gingerbread, 16, 1, snow)} aria-hidden="true" />}
       <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.sled, 14, 3, snow)} aria-hidden="true" />
+      {season.advent > 0 && <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.advent, 11, 1, snow)} aria-hidden="true" />}
       {season.christmas && <img className="camp-season-item" style={at(SPOT.tree)} src={art('holiday-christmas-tree')} alt="" aria-hidden="true" />}
       {season.gifts > 0 && <img className="camp-season-item camp-season-item--front" style={at(SPOT.gifts, GIFT_WIDTH[season.gifts])} src={art(`holiday-gifts-${season.gifts}`)} alt="" aria-hidden="true" />}
       {season.advent > 0 && <img className="camp-season-item" style={at(SPOT.advent)} src={art(`holiday-advent-${season.advent}`)} alt="" aria-hidden="true" />}

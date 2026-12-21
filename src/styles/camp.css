@@ -1081,13 +1081,15 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
    går och kostar ingenting (ingen animation, inget filter). */
 .camp-pet::before, .camp-player::before {
   content: ''; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(closest-side, #060b16b8, #060b1675 55%, #060b1600);
+  background: radial-gradient(closest-side, #060b16cc, #060b1688 55%, #060b1600);
 }
 /* margin-top räknas på BREDDEN: skuggan hamnar vid spritens fötter oavsett
    hur lång namnskylten under är. */
 .camp-pet::before { left: 12%; top: 0; width: 76%; height: 0; margin-top: 78%; padding-bottom: 20%; }
 .camp-player { isolation: isolate; }
-.camp-player::before { left: -4%; right: -4%; bottom: -4%; height: 13%; }
+/* Figurens fötter slutar en bit ovanför rutans nederkant — skuggans mitt
+   ska ligga på fotlinjen, annars ser figuren ut att sväva (dec 2026). */
+.camp-player::before { left: 6%; right: 2%; bottom: 2.5%; height: 9%; }
 /* Skattkistan öppnas: ett kort varmt sken ur kistan som klingar av. */
 .camp-chest::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
@@ -1120,7 +1122,7 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 /* ---------- Tillägg 12: markfläckar, vingslag, förgrund ---------- */
 /* En målad fläck gräs eller snö under foten på det som appen ställer ut. */
 .camp-ground {
-  position: absolute; z-index: 1; aspect-ratio: 1; transform: translate(-50%, -70%); pointer-events: none;
+  position: absolute; z-index: 1; aspect-ratio: 1; transform: translate(-50%, -76%); pointer-events: none;
   background-repeat: no-repeat; background-size: 400% 100%;
 }
 /* Leveransens snö är ljusare än lägrets månbelysta snö — tonas ner så att
