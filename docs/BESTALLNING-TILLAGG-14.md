@@ -10,7 +10,7 @@ Alla tre hjältar i appen är pojkar. Nu tillkommer tre flickor, lika modiga, li
 | --- | --- | --- | --- |
 | `skoldmo` | Sköldmö | svärd och rund sköld | `proj-svardsvag` |
 | `spejare` | Spejare | båge | `proj-pil` |
-| `magiker` | Magiker | stav och magi | `proj-trollkula` |
+| `magiker` | Magiker (har glasögon) | stav och magi | `proj-trollkula` |
 
 ## Två omgångar
 
@@ -22,7 +22,7 @@ Alla tre hjältar i appen är pojkar. Nu tillkommer tre flickor, lika modiga, li
 1. **Påhittade barn.** Figurerna får inte likna någon verklig person och inte någon känd film- eller spelfigur.
 2. **Samma stil för alla tre.** Dagens tre hjältar skiljer sig åt i stil. Använd **bågskytten** som stilförebild för alla tre flickorna: mjukt målad, inga hårda svarta konturer.
 3. **Barnens ålder och proportioner** som dagens hjältar, cirka 8–9 år. Praktiska kläder för äventyr: hel rustning eller jacka, byxor och kängor. Ingen smink, inga klackar, ingen bar mage.
-4. **Samma figur i varje bild:** ansikte, hår, färger och utrustning identiska med hennes helfigur från omgång 1.
+4. **Samma figur i varje bild:** ansikte, hår, färger och utrustning identiska med hennes helfigur från omgång 1. **Magikern har alltid sina runda mässingsglasögon på sig**, i alla 12 bilder.
 5. **Stridsposerna** visar henne vänd snett åt HÖGER (bossen står till höger). Samma skala i alla fyra; fötterna nära bildens nederkant på samma höjd; inget avskuret.
 6. **Ingen markskugga, ingen text, inga siffror.** Kontrollera kanterna mot mörk och ljus bakgrund.
 7. **Leverans:** committa PNG-filerna till mappen `leverans/` på grenen `grafik/leverans` — inte till `main` och inte till `public/`. Går inte det: ge filerna till föräldern, som laddar upp dem i chatten med Claude.
@@ -196,7 +196,7 @@ Use the attached hero picture as the exact model: same character, same pose, sam
 Bifoga: hennes godkända helfigur `magiker.png` och `public/art/hero/bagskytt-portratt.webp` (beskärning)
 
 ```
-Head-and-shoulders portrait of exactly the same girl as in the attached full-body picture: same face, hair, clothes and colours. Friendly, confident look at the viewer. Same cropping as the attached portrait: the bust ends in a soft rounded shape at chest height. The face is large and centred so it reads well inside a small round frame.
+Head-and-shoulders portrait of exactly the same girl as in the attached full-body picture: same face, hair, clothes and colours. She always wears her round brass glasses, clearly visible, with both eyes showing through the lenses. Friendly, confident look at the viewer. Same cropping as the attached portrait: the bust ends in a soft rounded shape at chest height. The face is large and centred so it reads well inside a small round frame.
 ```
 
 #### 27. `magiker-idle.png` — 1024×1024 (vila)
@@ -204,7 +204,7 @@ Head-and-shoulders portrait of exactly the same girl as in the attached full-bod
 Bifoga: `magiker.png` och `public/art/hero/poses/trollkarl-idle.webp` (hållning, skala och fotplacering)
 
 ```
-Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, standing in a relaxed but ready battle stance, staff held in one hand with its foot near the ground. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
+Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). She always wears her round brass glasses, clearly visible, with both eyes showing through the lenses. Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, standing in a relaxed but ready battle stance, staff held in one hand with its foot near the ground. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
 ```
 
 #### 28. `magiker-attack.png` — 1024×1024 (anfall)
@@ -212,7 +212,7 @@ Exactly the same girl as in the attached full-body picture: same face, hair, clo
 Bifoga: `magiker.png` och `public/art/hero/poses/trollkarl-attack.webp` (hållning, skala och fotplacering)
 
 ```
-Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, thrusting her open hand forward to the right with a small swirl of teal magic at her fingertips, staff in the other hand, coat swinging. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
+Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). She always wears her round brass glasses, clearly visible, with both eyes showing through the lenses. Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, thrusting her open hand forward to the right with a small swirl of teal magic at her fingertips, staff in the other hand, coat swinging. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
 ```
 
 #### 29. `magiker-block.png` — 1024×1024 (försvar)
@@ -220,7 +220,7 @@ Exactly the same girl as in the attached full-body picture: same face, hair, clo
 Bifoga: `magiker.png` och `public/art/hero/poses/trollkarl-block.webp` (hållning, skala och fotplacering)
 
 ```
-Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, one palm raised to the right holding up a transparent round teal shield of light with geometric lines, braced legs. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
+Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). She always wears her round brass glasses, clearly visible, with both eyes showing through the lenses. Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, one palm raised to the right holding up a transparent round teal shield of light with geometric lines, braced legs. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
 ```
 
 #### 30. `magiker-victory.png` — 1024×1024 (seger)
@@ -228,7 +228,7 @@ Exactly the same girl as in the attached full-body picture: same face, hair, clo
 Bifoga: `magiker.png` och `public/art/hero/poses/trollkarl-victory.webp` (hållning, skala och fotplacering)
 
 ```
-Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, staff raised high with the crystal shining, the other fist clenched in joy, big laugh. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
+Exactly the same girl as in the attached full-body picture: same face, hair, clothes, colours and equipment (staff and magic). She always wears her round brass glasses, clearly visible, with both eyes showing through the lenses. Full body, turned three-quarters to the RIGHT towards an enemy outside the picture, staff raised high with the crystal shining, the other fist clenched in joy, big laugh. Same scale, framing and foot position as the attached pose reference. Brave and friendly, never angry or hurt.
 ```
 
 #### 31–36. Sex mantlar — 768×1024 vardera
@@ -245,7 +245,7 @@ Bifoga: `magiker.png`. Samma prompt sex gånger; byt bara ut `[CLOAK]` mot texte
 | 36 | `mantle-magiker-crystal.png` | dusky violet with a turquoise hem and a small embroidered crystal |
 
 ```
-Use the attached hero picture as the exact model: same character, same pose, same size, same position, same lighting. Change only one thing — the hero now wears a long travelling cloak over the shoulders, fastened with a small brass clasp, falling behind the back to the knees. Cloak colour: [CLOAK]. Everything else identical to the attached picture. Transparent background, no ground shadow, no text, no frame.
+Use the attached hero picture as the exact model: same character, same pose, same size, same position, same lighting. Change only one thing — the hero now wears a long travelling cloak over the shoulders, fastened with a small brass clasp, falling behind the back to the knees. Cloak colour: [CLOAK]. Everything else identical to the attached picture. She always wears her round brass glasses, clearly visible, with both eyes showing through the lenses. Transparent background, no ground shadow, no text, no frame.
 ```
 
 ---
