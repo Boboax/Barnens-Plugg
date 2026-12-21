@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { CAMP_CATALOG, OUTFITS } from './domain/camp'
+import { HERO_KINDS, HERO_POSES, HEROES, knownHero } from './domain/heroes'
 import { WORLD_GIFTS } from './domain/world-gifts'
 
 /* Vaktregel för grafikens enhetlighet (förälderns krav, okt 2026).
@@ -58,9 +59,9 @@ describe('grafikens enhetlighet', () => {
 
 describe('målade mantlar och gåvor (Tillägg 9)', () => {
   const file = (rel: string): string => fileURLToPath(new URL(`../public/art/camp/${rel}`, import.meta.url))
-  it('varje mantel finns målad för alla tre hjältarna', () => {
+  it('varje mantel finns målad för varje hjälte', () => {
     for (const outfit of OUTFITS.filter((o) => o.art)) {
-      for (const hero of ['riddare', 'bagskytt', 'trollkarl']) {
+      for (const hero of HERO_KINDS) {
         expect(existsSync(file(`mantles/mantle-${hero}-${outfit.art}.webp`)), `${hero} i ${outfit.id}`).toBe(true)
       }
     }
@@ -69,5 +70,19 @@ describe('målade mantlar och gåvor (Tillägg 9)', () => {
     for (const gift of WORLD_GIFTS.filter((g) => g.kind === 'camp' || g.kind === 'pet')) {
       expect(existsSync(file(`gifts/gift-${gift.id}.webp`)), gift.id).toBe(true)
     }
+  })
+})
+
+describe('hjältarna (domain/heroes.ts)', () => {
+  it('en okänd hjälte från en nyare version ger en känd figur', () => {
+    expect(knownHero('finns-inte')).toBe('bagskytt')
+    expect(knownHero(undefined)).toBe('bagskytt')
+    expect(knownHero('riddare')).toBe('riddare')
+  })
+  const art = (rel: string): string => fileURLToPath(new URL(`../public/art/${rel}`, import.meta.url))
+  it.each(HERO_KINDS)('%s har porträtt, helfigur, alla stridsposer och ett anfall', (hero) => {
+    const files = [`hero/${hero}.webp`, `hero/${hero}-portratt.webp`,
+      ...HERO_POSES.map((p) => `hero/poses/${hero}-${p}.webp`), `battle/proj-${HEROES[hero].projectile}.webp`]
+    for (const f of files) expect(existsSync(art(f)), f).toBe(true)
   })
 })

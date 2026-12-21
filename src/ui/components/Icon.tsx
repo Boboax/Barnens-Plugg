@@ -1,6 +1,8 @@
 /* Målade UI-ikoner (public/art/icons/*.webp, ur förälderns Gemini-ark).
    Ersätter emojier i panelrubriker m.m. så gränssnittet matchar konsten. */
 
+import { knownHero } from '../../domain/heroes'
+
 export type IconName =
   | 'svards' | 'stjarna' | 'las' | 'flagga' | 'grodd' | 'blixt' | 'bok' | 'timglas'
   | 'skold' | 'pokal' | 'rulle' | 'penna' | 'pratbubbla' | 'eld' | 'kugge' | 'kristall'
@@ -53,13 +55,10 @@ export const isObjektIcon = (v: string): boolean => (OBJEKT_ICONS as readonly st
 
 /* Hjältefigurer (public/art/hero/*.webp): porträtt (byst, för avatar) och
    helfigur (för spelarval/segerruta). Nyckeln kommer från child.hero. */
-export const HERO_KINDS = ['bagskytt', 'riddare', 'trollkarl'] as const
-export const HERO_LABEL: Record<string, string> = { bagskytt: 'Bågskytt', riddare: 'Riddare', trollkarl: 'Trollkarl' }
-
 export function HeroImg({ kind, variant = 'portratt', size, style }: {
   kind: string; variant?: 'portratt' | 'figur'; size?: number; style?: React.CSSProperties
 }) {
-  const file = variant === 'portratt' ? `${kind}-portratt` : kind
+  const file = variant === 'portratt' ? `${knownHero(kind)}-portratt` : knownHero(kind)
   return (
     <img
       src={`${import.meta.env.BASE_URL}art/hero/${file}.webp`}

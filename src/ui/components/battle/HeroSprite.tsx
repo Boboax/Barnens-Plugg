@@ -1,32 +1,28 @@
 import { useEffect, useState } from 'react'
+import { HERO_POSES, HEROES, knownHero } from '../../../domain/heroes'
 import type { HeroKind } from '../../../domain/types'
 
 /* Hjälten i världsbosstriden, till vänster och vänd mot bossen.
-   Poser: vila, anfall (rätt svar), försvar (bossen anfaller), seger. En
-   hjälte utan målad vilopose faller tillbaka på profilbilden — lägg en ny
-   hjältes id i IDLE_READY när dess vilopose finns. */
+   Poser: vila, anfall (rätt svar), försvar (bossen anfaller), seger. Varje
+   hjälte i domain/heroes.ts har alla fyra målade (testet vaktar). */
 
 export type HeroAction = 'idle' | 'attack' | 'block' | 'victory'
-
-/** Hjältar som har en målad vilopose i art/hero/poses/{id}-idle.webp. */
-const IDLE_READY: ReadonlySet<HeroKind> = new Set(['bagskytt', 'riddare', 'trollkarl'])
 
 /** Försvaret tas när bossens anfall närmar sig, inte direkt vid felsvaret. */
 const BLOCK_DELAY_MS = 620
 
-const NAMES: Record<HeroKind, string> = { bagskytt: 'Bågskytten', riddare: 'Riddaren', trollkarl: 'Trollkarlen' }
-
-export function HeroSprite({ hero = 'bagskytt', action, actionKey, reducedMotion }: {
+export function HeroSprite({ hero: chosen, action, actionKey, reducedMotion }: {
   hero?: HeroKind
   action: HeroAction
   actionKey: number
   reducedMotion: boolean
 }) {
+  const hero = knownHero(chosen)
   const [pose, setPose] = useState<HeroAction>(action)
   const base = `${import.meta.env.BASE_URL}art/hero/`
 
   useEffect(() => {
-    for (const p of ['idle', 'attack', 'block', 'victory']) new Image().src = `${base}poses/${hero}-${p}.webp`
+    for (const p of HERO_POSES) new Image().src = `${base}poses/${hero}-${p}.webp`
   }, [base, hero])
 
   useEffect(() => {
@@ -36,18 +32,15 @@ export function HeroSprite({ hero = 'bagskytt', action, actionKey, reducedMotion
     return () => window.clearTimeout(t)
   }, [action, actionKey, reducedMotion])
 
-  const idle = pose === 'idle'
-  const src = idle
-    ? (IDLE_READY.has(hero) ? `${base}poses/${hero}-idle.webp` : `${base}${hero}.webp`)
-    : `${base}poses/${hero}-${pose}.webp`
-  const label = pose === 'attack' ? `${NAMES[hero]} anfaller`
-    : pose === 'block' ? `${NAMES[hero]} försvarar sig`
-    : pose === 'victory' ? `${NAMES[hero]} firar segern` : NAMES[hero]
+  const { named } = HEROES[hero]
+  const label = pose === 'attack' ? `${named} anfaller`
+    : pose === 'block' ? `${named} försvarar sig`
+    : pose === 'victory' ? `${named} firar segern` : named
   return (
     <img
       key={`${pose}-${actionKey}`}
-      className={`battle-hero battle-hero--${pose}${idle && !IDLE_READY.has(hero) ? ' battle-hero--profile' : ''}`}
-      src={src}
+      className={`battle-hero battle-hero--${pose}`}
+      src={`${base}poses/${hero}-${pose}.webp`}
       alt={label}
     />
   )
