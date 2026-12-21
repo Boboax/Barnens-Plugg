@@ -94,6 +94,9 @@ export function GiftShelter({ gifts, winter, actingId, breeze, onGift, onBroken 
             {/* Skuggan ligger kvar på tyget när saken lyfter. */}
             {place.kind === 'shelf' && <i className="gift-shelter__contact" style={{ top: pct(place.py - place.y, place.side) }} aria-hidden="true" />}
             <img src={giftImage(gift)} alt="" draggable={false} />
+            {/* Fjärilens vingslag (Tillägg 12): fyra rutor som bara spelas
+                under flygturen — i vila visas originalbilden. */}
+            {place.kind === 'perch' && <i className="gift-shelter__wings" style={{ backgroundImage: `url(${campImage('gifts/gift-monster-fjaril-wings')})` }} aria-hidden="true" />}
           </>
         )
         return onGift

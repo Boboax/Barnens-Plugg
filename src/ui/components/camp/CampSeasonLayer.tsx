@@ -25,10 +25,17 @@ const SPOT = {
   newYear: { x: 186, y: 52, width: 9 },
   lucia: { x: 71, y: 47, width: 7 },
   sled: { x: 171, y: 100, width: 9.5 },
-  gingerbread: { x: 107, y: 99, width: 11 },
+  // Flyttat ur hörnet (dec 2026): där står förgrundens ormbunkar nu.
+  gingerbread: { x: 129, y: 99, width: 11 },
   snowman: { x: 107, y: 67, width: 12 },
 } as const
 const GIFT_WIDTH = [0, 5, 6.5, 8] as const
+
+/** Markfläcken under en sak (Tillägg 12): saken står I snön, inte ovanpå.
+    Fyra fläckar i remsan; `n` väljer vilken. Fläckens mitt ligger 68 % ner
+    i sin ruta — där hamnar sakens fot. */
+export const groundPatch = (spot: { x: number; y: number }, width: number, n: number, image: string): CSSProperties =>
+  ({ left: `${spot.x}%`, top: `${spot.y}%`, width: `${width}%`, backgroundImage: `url(${image})`, backgroundPosition: `${n / 3 * 100}% 0` })
 
 const at = (spot: { x: number; y: number; width?: number }, width = spot.width): CSSProperties =>
   ({ left: `${spot.x}%`, top: `${spot.y}%`, width: `${width}%` })
@@ -88,9 +95,14 @@ export function CampSeasonItems({ child, season, canInteract, still, onChange, o
     if (step === 3) onChoosing(true)
   }
 
+  const snow = art('camp-ground-snow')
   return (
     <>
       {season.christmas && <Reindeer still={still} />}
+      {season.christmas && <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.tree, 13, 0, snow)} aria-hidden="true" />}
+      {season.gifts > 0 && <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.gifts, GIFT_WIDTH[season.gifts] * 1.45, 2, snow)} aria-hidden="true" />}
+      {season.christmas && <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.gingerbread, 16, 1, snow)} aria-hidden="true" />}
+      <i className="camp-ground camp-ground--snow" style={groundPatch(SPOT.sled, 14, 3, snow)} aria-hidden="true" />
       {season.christmas && <img className="camp-season-item" style={at(SPOT.tree)} src={art('holiday-christmas-tree')} alt="" aria-hidden="true" />}
       {season.gifts > 0 && <img className="camp-season-item camp-season-item--front" style={at(SPOT.gifts, GIFT_WIDTH[season.gifts])} src={art(`holiday-gifts-${season.gifts}`)} alt="" aria-hidden="true" />}
       {season.advent > 0 && <img className="camp-season-item" style={at(SPOT.advent)} src={art(`holiday-advent-${season.advent}`)} alt="" aria-hidden="true" />}

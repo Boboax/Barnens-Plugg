@@ -13,7 +13,7 @@ import { giftById, ownedBossRelics, type WorldGift } from '../../domain/world-gi
 /* ============================================================
    Riket — den stora startkartan över hela Matteriket.
 
-   Kartan är en AI-målad fantasykarta (public/art/riket.webp,
+   Kartan är en AI-målad fantasykarta (public/art/riket-v2.webp,
    genererad av föräldern via Gemini — se prompterna i chatt-
    historiken). Regionknappar, framsteg och Pi ligger som eget
    interaktivt lager ovanpå. Om målningen saknas/inte hunnit
@@ -151,7 +151,9 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
   const [zoomTo, setZoomTo] = useState<{ x: number; y: number } | null>(null)
   const [artOk, setArtOk] = useState(false)
   const zooming = useRef(false)
-  const artUrl = `${import.meta.env.BASE_URL}art/riket.webp`
+  // Ommålad dec 2026 (Tillägg 12): dubbel upplösning och husets mjuka stil.
+  // Landmärkena står kvar pixel för pixel, så REGIONS gäller oförändrat.
+  const artUrl = `${import.meta.env.BASE_URL}art/riket-v2.webp`
   const ringUrl = `${import.meta.env.BASE_URL}art/tex/nodering.webp`
   // Världsgåvor ur skattkistan och bossreliker från världsbossarna pyntar
   // kartan. Rena dekorationer — påverkar aldrig dimman.

@@ -1401,7 +1401,7 @@ Bakgrund: gåvorna stod löst på gräset och såg utplacerade ut. Inlagt dec 20
 `gift-shelter-winter` i `public/art/camp/`, platserna i
 `ui/components/camp/GiftShelter.tsx` (leveransens koordinater).
 
-## Tillägg 12 (dec 2026) · Eld, rörelse och förankring (upp till 8) — INTE BESTÄLLD
+## Tillägg 12 (dec 2026) · Eld, rörelse och förankring (8) — LEVERERAD, sju inlagda (kartdetaljen döljs av regionknappen)
 
 Fristående beställning: `docs/BESTALLNING-TILLAGG-12.md`. Kom ur den
 grafiska genomgången av lägret, gläntan och kartorna: målad eldremsa (i dag

@@ -312,7 +312,7 @@ export function CampView(props: Props) {
         <CampSeasonSky season={season} still={props.still} />
         <div className="camp-stage">
         <div className="camp-glow" aria-hidden="true" />
-        <div className="camp-fire" aria-hidden="true"><i /><i /><i /><b /><b /><b /></div>
+        <div className="camp-fire" aria-hidden="true"><i className="camp-fire__flames" style={{ backgroundImage: `url(${campImage('anim/camp-fire-flames')})` }} /><b /><b /><b /></div>
         {!season.winter && (
           <div className="camp-fireflies" aria-hidden="true">
             {FIREFLIES.map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}
@@ -322,6 +322,12 @@ export function CampView(props: Props) {
           child={child} season={season} canInteract={canInteract} still={props.still}
           onChange={props.onChange} onMessage={props.onMessage}
           choosing={dressing} onChoosing={setDressing}
+        />
+        {/* Förgrunden (Tillägg 12) — tar aldrig tryck. */}
+        <img
+          className={`camp-foreground${atGlade ? ' camp-foreground--on' : ''}`}
+          src={campImage(season.winter ? 'season/camp-glade-foreground-winter' : 'camp-glade-foreground')}
+          alt="" aria-hidden="true" draggable={false}
         />
 
         {/* Gåvornas vindskydd. I gläntan är hela skyddet EN knapp: på en
@@ -348,6 +354,9 @@ export function CampView(props: Props) {
           </button>
         ))}
 
+        {tent && ownsCampItem(child, tent.id) && (
+          <i className={`camp-ground camp-ground--tent${season.winter ? ' camp-ground--snow' : ''}`} style={{ backgroundImage: `url(${campImage(season.winter ? 'season/camp-ground-snow' : 'camp-ground-grass')})` }} aria-hidden="true" />
+        )}
         {tent && ownsCampItem(child, tent.id) && (
           <button className="camp-tent" aria-label="Gå in i husdjurstältet" onClick={props.onOpenFriends}>
             <img src={itemImage(tent)} alt="" />
