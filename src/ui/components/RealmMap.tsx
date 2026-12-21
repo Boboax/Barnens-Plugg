@@ -35,10 +35,15 @@ interface Region {
 /* Koordinaterna följer den aktuella målningens geografi:
    talstenarna (dal), glaciären (bråk), granskogen (gånger), runskogen
    med drakskelettet (mönster), pyramidöknen (former), skeppshavet
-   (diagram) och kristallgrottan (samband). */
+   (diagram) och kristallgrottan (samband). Granskogens ring står en bit ner
+   åt vänster i skogen (dec 2026): rakt på mitten hamnade dess namnskylt
+   under runskogens. */
+/** Smalaste kartan där sju ringar med namnskyltar ryms utan att krocka. */
+const MIN_MAP_WIDTH = 740
+
 const REGIONS: Region[] = [
   { worldId: 'talens-dal', art: { x: 12, y: 50 }, svg: { x: 17, y: 76 }, sprites: ['lovtrad', 'blomma'] },
-  { worldId: 'multiplikationsskogen', art: { x: 36, y: 66 }, svg: { x: 42, y: 84 }, sprites: ['gran', 'svamp'] },
+  { worldId: 'multiplikationsskogen', art: { x: 33, y: 70 }, svg: { x: 42, y: 84 }, sprites: ['gran', 'svamp'] },
   { worldId: 'brakberget', art: { x: 30, y: 17 }, svg: { x: 20, y: 42 }, sprites: ['snogran', 'sten'] },
   { worldId: 'monsterskogen', art: { x: 50, y: 55 }, svg: { x: 50, y: 55 }, sprites: ['snurrtrad', 'orb'] },
   { worldId: 'formernas-berg', art: { x: 76, y: 47 }, svg: { x: 74, y: 30 }, sprites: ['kristall', 'sten'] },
@@ -151,6 +156,14 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
   const [zoomTo, setZoomTo] = useState<{ x: number; y: number } | null>(null)
   const [artOk, setArtOk] = useState(false)
   const zooming = useRef(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  // Rullar den breda kartan (smal skärm) till barnets värld när bilden kommit.
+  useEffect(() => {
+    const box = scrollRef.current
+    const here = REGIONS.find((r) => r.worldId === currentWorldId)
+    if (!box || !here || !artOk || box.scrollWidth <= box.clientWidth) return
+    box.scrollLeft = (here.art.x / 100) * box.scrollWidth - box.clientWidth / 2
+  }, [artOk, currentWorldId])
   // Ommålad dec 2026 (Tillägg 12): dubbel upplösning och husets mjuka stil.
   // Landmärkena står kvar pixel för pixel, så REGIONS gäller oförändrat.
   const artUrl = `${import.meta.env.BASE_URL}art/riket-v2.webp`
@@ -239,12 +252,17 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
           Storleken styrs av (stabila) BREDDEN + fast bildproportion — aldrig
           av fönsterhöjden. Annars flyttar iOS Safari ringarna när adressfältet
           fälls in/ut och höjden ändras. */}
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Smal skärm (mobil): ringar och namnskyltar har fast storlek och
+          hamnade på varandra när kartan krympte under dem. Kartan blir därför
+          aldrig smalare än MIN_MAP_WIDTH — då rullas den i sidled i stället,
+          och börjar vid den värld barnet är i. `safe center` så att vänstra
+          kanten går att nå när kartan är bredare än skärmen. */}
+      <div ref={scrollRef} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'safe center', overflowX: 'auto', overflowY: 'hidden' }}>
         <div
           style={{
-            position: 'relative',
+            position: 'relative', flex: 'none',
             ...(artOk
-              ? { width: '100%', aspectRatio: ART_RATIO }
+              ? { width: `max(100%, ${MIN_MAP_WIDTH}px)`, aspectRatio: ART_RATIO }
               : { width: '100%', height: '100%' }),
             transformOrigin: zoomTo ? `${zoomTo.x}% ${zoomTo.y}%` : '50% 50%',
             transform: zoomTo ? 'scale(2.6)' : 'scale(1)',
