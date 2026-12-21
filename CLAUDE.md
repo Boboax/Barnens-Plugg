@@ -262,6 +262,8 @@ publikt för Pages på gratisplanen.
 - **Stående iPad:** strids- och kollvyerna staplar figurerna över uppgiften
   (`battle.css`, `orientation: portrait`). Prova nya layouter i 768×1024 —
   tre kolumner i bredd klämde ihop knappsatsen till oanvändbar.
+  Kladda-knappen har en egen rad under uppgiften (`SCRATCH_ROW_PX`): inget
+  får flyta ovanpå knappsatsen, den täckte raderaknappen på telefon.
 - **Kladdbilder är stora**: ringbuffert på 20 per barn (`store.tsx`). Öka inte
   utan att tänka på iPadens lagringskvot.
 - **Animationer**: respektera `prefers-reduced-motion` (konfetti och CSS gör
