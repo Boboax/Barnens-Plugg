@@ -65,7 +65,7 @@ Tabellernas djupa skog. Ruta på kartan: **x 852–1028, y 24–156**. Draken fl
 Bifoga: `public/art/riket-v2.webp`, utsnittet `docs/referens/tillagg-15-skogen-drake.webp` samt bossen `public/art/boss/tabelldraken.webp`
 
 ```
-The green dragon from the attached character image, now friendly and free, gliding happily through the sky with wide open wings, seen from the side and slightly below, flying towards the LEFT. Same dark green scales, golden horns and golden chest as the reference, relaxed smile, eyes open. The whole body, both wings and the tail are inside the image. Simple strong silhouette with a slightly lighter edge light so that it stands out against a blue sky. Paint only the dragon: no treasure, no smoke, no clouds.
+The green dragon from the attached character image, now friendly and free, gliding happily through the sky with wide open wings, seen from the side and slightly below, flying towards the LEFT. Same colours, scales and horns as in the reference, relaxed smile, eyes open. The whole body, both wings and the tail are inside the image. Simple strong silhouette with a slightly lighter edge light so that it stands out against a blue sky. Paint only the dragon: no treasure, no smoke, no clouds.
 ```
 
 ### 3. `riket-brak-bro.png` — 972×420
