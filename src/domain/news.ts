@@ -13,8 +13,9 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   {
     date: '2026-12-22',
-    title: 'Riket förändras',
+    title: 'Tre nya hjältar, och riket förändras',
     lines: [
+      'Sköldmö, Spejare och Magiker finns att välja som hjälte. Du byter hjälte under Barn & tid.',
       'I Urtalens dal målas blommor och en bro på kartan när barnet hittat världsgåvan och besegrat världsbossen. Pi pekar ut dem första gången.',
     ],
   },

@@ -937,7 +937,7 @@ function ChildSettings({ child }: { child: ChildProfile }) {
               style={{ padding: 4, borderRadius: 10, lineHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
                 border: child.hero === k ? '2px solid #C9A24A' : '2px solid transparent', background: child.hero === k ? '#EDEAE2' : 'transparent' }}>
               <HeroImg kind={k} variant="portratt" size={52} style={{ borderRadius: 8 }} />
-              <span style={{ fontSize: 10.5, fontWeight: 800, color: '#6B6656' }}>{HEROES[k].label}</span>
+              <span style={{ fontSize: 11.5, lineHeight: 1.3, fontWeight: 800, color: '#6B6656' }}>{HEROES[k].label}</span>
             </button>
           ))}
         </div>

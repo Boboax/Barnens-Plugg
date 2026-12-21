@@ -21,9 +21,13 @@ export interface Hero {
 }
 
 export const HEROES: Readonly<Record<HeroKind, Hero>> = {
+  // Ordningen är väljarens: flickor och pojkar om vartannat, ingen grupp sist.
   bagskytt: { label: 'Bågskytt', named: 'Bågskytten', projectile: 'pil' },
-  riddare: { label: 'Riddare', named: 'Riddaren', projectile: 'svardsvag' },
+  skoldmo: { label: 'Sköldmö', named: 'Sköldmön', projectile: 'svardsvag' },
   trollkarl: { label: 'Trollkarl', named: 'Trollkarlen', projectile: 'trollkula' },
+  spejare: { label: 'Spejare', named: 'Spejaren', projectile: 'pil' },
+  riddare: { label: 'Riddare', named: 'Riddaren', projectile: 'svardsvag' },
+  magiker: { label: 'Magiker', named: 'Magikern', projectile: 'trollkula' },
 }
 
 export const HERO_KINDS = Object.keys(HEROES) as HeroKind[]
