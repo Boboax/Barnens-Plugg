@@ -7,7 +7,9 @@ import { useStore } from '../store'
 
    Appen delas nu med andra familjer, och en ny förälder möttes av ett
    tomt föräldraläge utan att veta i vilken ordning saker ska göras.
-   Guiden visas direkt efter att PIN-koden skapats och går att öppna igen
+   Den visades först direkt efter PIN-koden, men sex steg innan barnet fick
+   börja var för mycket (dec 2026). Nu går föräldern raka vägen till att
+   lägga in barn, Översikt påminner om resten, och guiden är uppslagsverket
    under Säkerhet → Om appen.
 
    Ordningen är medveten: hemskärmen FÖRST, eftersom iPad/iPhone ger
@@ -54,8 +56,8 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
       <div style={card}>
         <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 900 }}>Kom igång</h3>
         <p style={body}>
-          Sex steg, ungefär tio minuter. Allt sparas på den här enheten — det finns inga konton och ingen server.
-          Guiden går att öppna igen under Säkerhet → Om appen.
+          Steg 1–3 räcker för att börja. Resten kan vänta tills barnet är igång; Översikt påminner dig. Allt sparas
+          på den här enheten — det finns inga konton och ingen server.
         </p>
       </div>
 

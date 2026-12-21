@@ -3,6 +3,7 @@ import { sfx } from '../../sound'
 import { Avatar } from '../components/Avatar'
 import { Icon, HeroImg } from '../components/Icon'
 import { InstallFirst } from '../components/InstallFirst'
+import { TrialRun } from '../components/TrialRun'
 import { SoundToggle } from '../components/SoundToggle'
 import { installTarget, runsStandalone } from '../platform'
 import { useStore } from '../store'
@@ -25,6 +26,9 @@ export function ProfileSelect() {
     !store.hasPin && !runsStandalone() && installTarget(navigator.userAgent, navigator.maxTouchPoints) !== 'dator')
   const installFirst = wantsInstall && children.length === 0
   // Musiken styrs centralt i App (musikregissören) utifrån skärmen.
+
+  const [trial, setTrial] = useState(false)
+  if (trial) return <TrialRun onClose={() => setTrial(false)} />
 
   const nameShadow = '0 2px 5px rgba(0,0,0,.7)'
 
@@ -53,15 +57,16 @@ export function ProfileSelect() {
       />
 
       {installFirst ? (
-        <InstallFirst onContinue={() => setInstallFirst(false)} />
+        <InstallFirst onContinue={() => setInstallFirst(false)} onTry={() => setTrial(true)} />
       ) : children.length === 0 ? (
         <>
           <p style={{ color: '#F3E9D6', fontWeight: 700, maxWidth: 420, textAlign: 'center', position: 'relative', zIndex: 1, background: 'rgba(22, 17, 28, .74)', padding: '10px 18px', borderRadius: 16 }}>
-            Hej! Jag är Pi. En vuxen behöver sätta upp appen först — det tar bara en minut.
+            Hej! Jag är Pi. En vuxen behöver sätta upp appen först: välj en PIN-kod och lägg in barnen.
           </p>
           <button className="btn btn-primary" style={{ position: 'relative', zIndex: 1 }} onClick={() => store.go('parent')}>
             Kom igång (förälder) →
           </button>
+          <button className="btn btn-quiet" style={{ position: 'relative', zIndex: 1 }} onClick={() => setTrial(true)}>Prova en uppgift</button>
         </>
       ) : (
         <>

@@ -120,9 +120,18 @@ publikt för Pages på gratisplanen.
 - **Barnens förnamn får aldrig stå i repot** (det är publikt): skriv
   "äldsta barnet (åk 5)", "mellanbarnet (åk 2)", "yngsta barnet (FK)" i
   kommentarer, tester, dokument och commit-meddelanden. Städat dec 2026.
-- **Kom igång-guiden** (`ui/components/ParentGuide.tsx`) visas efter att
-  den FÖRSTA PIN-koden skapats på en tom enhet. Nya föräldrainställningar
-  som en ny familj måste känna till ska in där.
+- **En ny familjs första minuter** (dec 2026): PIN-kod → barnformuläret →
+  "Ge plattan till barnet" → barnet väljer hjälte → diagnosen. Lägg inget
+  mer i den vägen. Det som kan vänta (kopia, kontrollfråga) påminner
+  Översikt om från dag två (`engine/onboarding.ts`, `ParentCards.tsx`).
+  Årskursen har medvetet inget förval. Kom igång-guiden (`ParentGuide.tsx`)
+  är uppslagsverket under Säkerhet → Om appen; nya inställningar som en ny
+  familj måste känna till ska in där.
+- **Nytt i appen:** märker föräldrar en ändring, lägg en post i
+  `domain/news.ts` med publiceringsdagens datum. "Prova en uppgift"
+  (`TrialRun`) och synpunkter (`FeedbackCard`) sparar och skickar inget
+  själva: provet får aldrig bokföras, synpunkten går via förälderns egen
+  delningsmeny. Lägg aldrig in en mottagaradress i repot.
 - **Bjud in** (dec 2026): fliken i föräldraläget (`InvitePanel.tsx`) skiljer
   på en annan familj, en egen platta till och ett barn till. En inbjudan är
   BARA appens adress (QR, dela, kopiera) — lägg aldrig till namn, kod eller

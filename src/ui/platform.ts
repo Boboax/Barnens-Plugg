@@ -19,3 +19,10 @@ export function installTarget(ua: string, touchPoints: number): InstallTarget {
   }
   return /Android/.test(ua) ? 'android' : 'dator'
 }
+
+/** Enhetstyp i klartext, för synpunkter: "iPad", "iPhone", "Android", "dator". */
+export function deviceName(ua: string, touchPoints: number): string {
+  if (/iPhone|iPod/.test(ua)) return 'iPhone'
+  const t = installTarget(ua, touchPoints)
+  return t === 'android' ? 'Android' : t === 'dator' ? 'dator' : 'iPad'
+}
