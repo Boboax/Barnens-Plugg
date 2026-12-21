@@ -130,7 +130,8 @@ publikt för Pages på gratisplanen.
   `InstallFirst` FÖRE PIN-koden, eftersom hemskärmsappen har egen lagring.
 - **Ny hjälte** (dec 2026): en rad i `domain/heroes.ts` + nyckeln i
   `HeroKind`, och först när alla 12 bilder finns (testet vaktar). Hårdkoda
-  aldrig hjältenamn någon annanstans.
+  aldrig hjältenamn någon annanstans. Barnet väljer hjälte som sitt första
+  steg (`HeroPicker`, före diagnosen); alla figurer är fria, lås aldrig någon.
 - **Generatorer får inte använda `Date.now()`/`Math.random()` för innehåll**
   — allt slumpat går via seedad `createRng(seed)` så uppgifter är
   reproducerbara. `freshSeed()` används bara för att välja NYTT frö.

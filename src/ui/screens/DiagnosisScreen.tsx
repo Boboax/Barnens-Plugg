@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nextDiagnosisTask, diagnosisBackbone, searchState, DIAGNOSIS_MAX_MS } from '../../engine/diagnosis'
+import { speak, stopSpeaking, ttsAvailable } from '../../tts'
+import { HeroPicker } from '../components/HeroPicker'
+import { Icon } from '../components/Icon'
 import { Pi } from '../components/Pi'
 import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { useStore } from '../store'
@@ -16,6 +19,7 @@ export function DiagnosisScreen() {
   const store = useStore()
   const child = store.activeChild
   const [started, setStarted] = useState(false)
+  const [heroSkipped, setHeroSkipped] = useState(false)
   const [passDone, setPassDone] = useState(false)
   const startRef = useRef(Date.now())
 
@@ -64,6 +68,18 @@ export function DiagnosisScreen() {
     )
   }
 
+  // Nytt barn utan figur: välj hjälte först (se HeroPicker). Har föräldern
+  // redan valt en, eller är diagnosen påbörjad, frågar vi inte.
+  if (!started && !child.hero && !heroSkipped && probeCount === 0) {
+    return (
+      <HeroPicker
+        name={child.name}
+        onPick={(hero) => store.updateChild(child.id, { hero })}
+        onSkip={() => setHeroSkipped(true)}
+      />
+    )
+  }
+
   if (!started) {
     return (
       <Card>
@@ -74,7 +90,11 @@ export function DiagnosisScreen() {
           allt eftersom — tills jag vet precis var vi ska börja. Vissa blir svåra, och det är
           precis som det ska. Man kan inte svara fel på att lära känna någon!
         </p>
-        <button className="btn btn-primary" onClick={() => { startRef.current = Date.now(); setStarted(true) }}>Nu kör vi! ▶</button>
+        {/* Ett förskolebarn kan inte läsa texten själv. */}
+        {ttsAvailable() && (
+          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(INTRO_SPOKEN)}><Icon name="ljud" size={20} /> Lyssna</button>
+        )}
+        <button className="btn btn-primary" onClick={() => { stopSpeaking(); startRef.current = Date.now(); setStarted(true) }}>Nu kör vi! ▶</button>
       </Card>
     )
   }
@@ -120,6 +140,10 @@ export function DiagnosisScreen() {
     </div>
   )
 }
+
+/** Utan barnets namn: med molnröst skulle det annars skickas iväg. */
+const INTRO_SPOKEN = 'Hej! Jag är Pi. Ska vi lära känna varandra? Jag visar kluringar som börjar lätt och blir klurigare. '
+  + 'Vissa blir svåra, och det är precis som det ska. Man kan inte svara fel på att lära känna någon!'
 
 const h2: React.CSSProperties = { fontSize: 26, fontWeight: 900, margin: 0, textAlign: 'center' }
 const p: React.CSSProperties = { color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, textAlign: 'center' }

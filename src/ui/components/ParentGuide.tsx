@@ -79,11 +79,11 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         action={<button className="btn btn-primary" onClick={() => onGo('barn')}>Till Barn & tid →</button>}
       >
         Ange förnamn, födelseår och årskurs för varje barn. Årskursen avgör var barnet börjar och hur långa
-        passen är. Namnet stannar på enheten. Där väljer du också barnets hjältefigur bland appens målade figurer.
+        passen är. Namnet stannar på enheten.
       </Step>
 
       <Step n={3} title="Låt barnet göra ”Vi lär känna varandra”" done={children.some((c) => c.diagnosis.done)}>
-        Första gången barnet väljer sin profil får det ett antal uppgifter som placerar det på rätt nivå.
+        Första gången barnet öppnar sin profil väljer det en hjältefigur (du kan byta den senare under Barn & tid). Sedan får det ett antal uppgifter som placerar det på rätt nivå.
         Barnet får inte veta vad som blev rätt eller fel, och det finns ingen klocka. Låt barnet svara själv,
         utan hjälp — annars hamnar det för högt och möter för svåra uppgifter efteråt.
       </Step>
