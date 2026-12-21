@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deviceName, installTarget } from './platform'
+import { deviceName, installTarget, isPhoneScreen } from './platform'
 
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
@@ -24,4 +24,10 @@ it('deviceName ger enhetstyp utan att avslöja mer', () => {
   expect(deviceName(`${MAC} Version/18.0 Safari/605.1.15`, 5)).toBe('iPad')
   expect(deviceName(`${MAC} Version/18.0 Safari/605.1.15`, 0)).toBe('dator')
   expect(deviceName(`${IPHONE} Version/18.0 Safari/604.1`, 5)).toBe('iPhone')
+})
+
+it('isPhoneScreen: telefoner men inte iPad mini, oavsett hur enheten hålls', () => {
+  expect(isPhoneScreen(430, 932)).toBe(true)
+  expect(isPhoneScreen(932, 430)).toBe(true)
+  expect(isPhoneScreen(744, 1133)).toBe(false)
 })

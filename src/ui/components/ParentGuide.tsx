@@ -58,6 +58,7 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         <p style={body}>
           Steg 1–3 räcker för att börja. Resten kan vänta tills barnet är igång; Översikt påminner dig. Allt sparas
           på den här enheten — det finns inga konton och ingen server.
+          Appen är gjord för iPad; på iPhone och andra telefoner fungerar inte allt.
         </p>
       </div>
 
