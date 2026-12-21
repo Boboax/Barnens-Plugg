@@ -14,12 +14,14 @@ import {
   currentResetState, hashRecoveryAnswer, isLocked, loadResetState, registerWrong, resetResponseFor, saveResetState,
   type ResetState,
 } from '../../storage/pinReset'
-import { BELONING_ICONS, BelongIcon, isBelongIcon, HERO_KINDS, HERO_LABEL, HeroImg } from '../components/Icon'
+import { BELONING_ICONS, BelongIcon, isBelongIcon, HeroImg } from '../components/Icon'
+import { HERO_KINDS, HEROES } from '../../domain/heroes'
 import { KID_COLORS, nowISO, useStore } from '../store'
 import { weakMoments, type WeakReason } from '../../engine/retrain'
 import { useAppUpdate } from '../useAppUpdate'
 import { ParentGuide } from '../components/ParentGuide'
-import { AiKeyHowTo, InviteCard, SyncHowTo } from '../components/SetupHelp'
+import { InvitePanel } from '../components/InvitePanel'
+import { AiKeyHowTo, SyncHowTo } from '../components/SetupHelp'
 import { YEAR_ORDER } from '../../domain/curriculum'
 import { yearLabel } from '../../domain/guardians'
 
@@ -28,7 +30,7 @@ import { yearLabel } from '../../domain/guardians'
    Flikar: Översikt · Barn & tid · Belöningar · Säkerhet
    ============================================================ */
 
-type Tab = 'oversikt' | 'dagar' | 'barn' | 'beloningar' | 'sakerhet' | 'guide'
+type Tab = 'oversikt' | 'dagar' | 'barn' | 'beloningar' | 'sakerhet' | 'bjudin' | 'guide'
 
 export function ParentScreen() {
   const store = useStore()
@@ -258,7 +260,7 @@ function ParentInner({ startWithGuide }: { startWithGuide: boolean }) {
   const [tab, setTab] = useState<Tab>(startWithGuide ? 'guide' : store.household.children.length === 0 ? 'barn' : 'oversikt')
 
   const TABS: [Tab, string][] = [
-    ['oversikt', 'Översikt'], ['dagar', 'Dag för dag'], ['barn', 'Barn & tid'], ['beloningar', 'Belöningar'], ['sakerhet', 'Säkerhet'],
+    ['oversikt', 'Översikt'], ['dagar', 'Dag för dag'], ['barn', 'Barn & tid'], ['beloningar', 'Belöningar'], ['sakerhet', 'Säkerhet'], ['bjudin', 'Bjud in'],
   ]
 
   return (
@@ -289,6 +291,7 @@ function ParentInner({ startWithGuide }: { startWithGuide: boolean }) {
         {tab === 'barn' && <ChildrenTab />}
         {tab === 'beloningar' && <RewardsTab />}
         {tab === 'sakerhet' && <SafetyTab onOpenGuide={() => setTab('guide')} />}
+        {tab === 'bjudin' && <InvitePanel onGo={setTab} />}
         {tab === 'guide' && <ParentGuide onGo={setTab} onClose={() => setTab(store.household.children.length === 0 ? 'barn' : 'oversikt')} />}
       </div>
     </div>
@@ -907,7 +910,7 @@ function ChildSettings({ child }: { child: ChildProfile }) {
               style={{ padding: 4, borderRadius: 10, lineHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
                 border: child.hero === k ? '2px solid #C9A24A' : '2px solid transparent', background: child.hero === k ? '#EDEAE2' : 'transparent' }}>
               <HeroImg kind={k} variant="portratt" size={52} style={{ borderRadius: 8 }} />
-              <span style={{ fontSize: 10.5, fontWeight: 800, color: '#6B6656' }}>{HERO_LABEL[k]}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, color: '#6B6656' }}>{HEROES[k].label}</span>
             </button>
           ))}
         </div>
@@ -1415,7 +1418,6 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
       </div>
 
       <SyncCard />
-      <InviteCard />
 
       <ChatLogCard />
 

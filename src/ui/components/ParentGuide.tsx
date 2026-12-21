@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { runsStandalone } from '../platform'
 import { useStore } from '../store'
 
 /* ============================================================
@@ -16,11 +17,6 @@ import { useStore } from '../store'
    ============================================================ */
 
 export type GuideTarget = 'barn' | 'sakerhet'
-
-/** Körs appen från hemskärmen (installerad)? iOS har en egen flagga. */
-const runsStandalone = (): boolean =>
-  window.matchMedia?.('(display-mode: standalone)').matches === true ||
-  (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 const card: React.CSSProperties = {
   background: '#fff', borderRadius: 14, padding: '14px 16px',
@@ -130,8 +126,8 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
           utan kostnad. Steg för steg för nyckeln står vid AI-chatten under Barn & tid.
           <br /><br />
           Flera enheter? Familjesynken under Säkerhet låter barnen fortsätta på en annan platta. Den kräver en egen
-          liten tjänst hos Cloudflare; stegen står där. Under Säkerhet kan du också bjuda in en annan familj —
-          de får en helt egen familj på sin egen enhet.
+          liten tjänst hos Cloudflare; stegen står där. Vill du bjuda in en annan familj finns en QR-kod och
+          en färdig inbjudan under Bjud in; de får en helt egen familj på sin egen enhet.
         </p>
       </div>
 

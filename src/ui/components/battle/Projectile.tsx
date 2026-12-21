@@ -1,3 +1,4 @@
+import { HEROES } from '../../../domain/heroes'
 import type { HeroKind } from '../../../domain/types'
 
 /* Anfallen som flyger över skärmen: hjältens från vänster till höger,
@@ -19,8 +20,6 @@ const PROJECTILE_ART: Readonly<Record<string, string>> = {
   procentspoket: 'proj-procentspoket.webp',
 }
 
-const HERO_PROJECTILE: Record<HeroKind, string> = { bagskytt: 'pil', riddare: 'svardsvag', trollkarl: 'trollkula' }
-
 /** Bossens anfallsfärg för CSS-reserven — bossens egen ton. */
 const BOSS_TINT: Record<string, string> = {
   vaxlartrollet: '#F2C14E',
@@ -37,7 +36,7 @@ export function Projectile({ from, hero = 'bagskytt', bossId }: {
   hero?: HeroKind
   bossId: string
 }) {
-  const kind = from === 'hero' ? HERO_PROJECTILE[hero] : bossId
+  const kind = from === 'hero' ? HEROES[hero].projectile : bossId
   const art = PROJECTILE_ART[kind]
   return (
     <div className={`battle-projectile battle-projectile--from-${from}`} aria-hidden="true">

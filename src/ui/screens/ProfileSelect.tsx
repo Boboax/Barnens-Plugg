@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { sfx } from '../../sound'
 import { Avatar } from '../components/Avatar'
 import { Icon, HeroImg } from '../components/Icon'
+import { InstallFirst } from '../components/InstallFirst'
 import { SoundToggle } from '../components/SoundToggle'
+import { installTarget, runsStandalone } from '../platform'
 import { useStore } from '../store'
 import { isTestChild, testFamily } from '../testlage/testFamily'
 import { useAppUpdate } from '../useAppUpdate'
@@ -17,6 +20,10 @@ export function ProfileSelect() {
   const store = useStore()
   const appUpdate = useAppUpdate()
   const { children } = store.household
+  // Tom enhet i en webbläsare: hemskärmen först, sedan PIN och barn.
+  const [wantsInstall, setInstallFirst] = useState(() =>
+    !store.hasPin && !runsStandalone() && installTarget(navigator.userAgent, navigator.maxTouchPoints) !== 'dator')
+  const installFirst = wantsInstall && children.length === 0
   // Musiken styrs centralt i App (musikregissören) utifrån skärmen.
 
   const nameShadow = '0 2px 5px rgba(0,0,0,.7)'
@@ -25,6 +32,8 @@ export function ProfileSelect() {
     <div className="screen-fade" style={{
       minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center',
       justifyContent: 'center', gap: 10, padding: 24, position: 'relative', overflow: 'hidden',
+      // Installationsrutan är hög på en telefon och måste gå att rulla.
+      ...(installFirst ? { height: '100%', overflowY: 'auto', justifyContent: 'safe center' } : {}),
       background: `url(${startBg}) center / cover, linear-gradient(180deg, #FFEFC9 0%, var(--bg) 65%)`,
     }}>
       {/* Mjuk mörkscrim i mitten så titel och namn lyfter mot målningen. */}
@@ -43,7 +52,9 @@ export function ProfileSelect() {
         }}
       />
 
-      {children.length === 0 ? (
+      {installFirst ? (
+        <InstallFirst onContinue={() => setInstallFirst(false)} />
+      ) : children.length === 0 ? (
         <>
           <p style={{ color: '#F3E9D6', fontWeight: 700, maxWidth: 420, textAlign: 'center', position: 'relative', zIndex: 1, background: 'rgba(22, 17, 28, .74)', padding: '10px 18px', borderRadius: 16 }}>
             Hej! Jag är Pi. En vuxen behöver sätta upp appen först — det tar bara en minut.
@@ -92,6 +103,9 @@ export function ProfileSelect() {
         </div>
       )}
 
+      {/* Hörnknapparna hålls undan tills rutan är läst: de täckte den på
+          telefon, och "Förälder" leder till PIN-koden som ska vänta. */}
+      {!installFirst && <>
       <span style={{ position: 'fixed', left: 18, bottom: 'calc(16px + env(safe-area-inset-bottom))', zIndex: 2 }}><SoundToggle openUp /></span>
       {/* Ny version nedladdad: ett tryck aktiverar den (useAppUpdate). Bara
           här och i föräldraläget — aldrig mitt i ett pass. */}
@@ -114,6 +128,7 @@ export function ProfileSelect() {
         onClick={() => store.go('parent')}
         style={{ position: 'fixed', right: 18, bottom: 'calc(16px + env(safe-area-inset-bottom))', zIndex: 2, display: 'flex', alignItems: 'center', gap: 6 }}
       ><Icon name="las" size={14} /> Förälder</button>
+      </>}
     </div>
   )
 }
