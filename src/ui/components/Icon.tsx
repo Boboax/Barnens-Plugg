@@ -1,6 +1,8 @@
 /* Målade UI-ikoner (public/art/icons/*.webp, ur förälderns Gemini-ark).
    Ersätter emojier i panelrubriker m.m. så gränssnittet matchar konsten. */
 
+import { knownHero } from '../../domain/heroes'
+
 export type IconName =
   | 'svards' | 'stjarna' | 'las' | 'flagga' | 'grodd' | 'blixt' | 'bok' | 'timglas'
   | 'skold' | 'pokal' | 'rulle' | 'penna' | 'pratbubbla' | 'eld' | 'kugge' | 'kristall'

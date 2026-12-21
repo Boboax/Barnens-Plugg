@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { CAMP_CATALOG, OUTFITS } from './domain/camp'
-import { HERO_KINDS, HERO_POSES, HEROES } from './domain/heroes'
+import { HERO_KINDS, HERO_POSES, HEROES, knownHero } from './domain/heroes'
 import { WORLD_GIFTS } from './domain/world-gifts'
 
 /* Vaktregel för grafikens enhetlighet (förälderns krav, okt 2026).
@@ -74,6 +74,11 @@ describe('målade mantlar och gåvor (Tillägg 9)', () => {
 })
 
 describe('hjältarna (domain/heroes.ts)', () => {
+  it('en okänd hjälte från en nyare version ger en känd figur', () => {
+    expect(knownHero('finns-inte')).toBe('bagskytt')
+    expect(knownHero(undefined)).toBe('bagskytt')
+    expect(knownHero('riddare')).toBe('riddare')
+  })
   const art = (rel: string): string => fileURLToPath(new URL(`../public/art/${rel}`, import.meta.url))
   it.each(HERO_KINDS)('%s har porträtt, helfigur, alla stridsposer och ett anfall', (hero) => {
     const files = [`hero/${hero}.webp`, `hero/${hero}-portratt.webp`,
