@@ -360,11 +360,13 @@ export function RealmMap({ child, currentWorldId, onPick }: RealmMapProps) {
                 aria-label={`${relic ? 'Bossrelik' : 'Världsgåva'}: ${gift.name}`}
                 className={relic ? 'pop-big' : 'float-soft'}
                 style={{
-                  // Vid regionringens vänstra sida (reliken nedanför gåvan) och
-                  // ovanpå den: ringen, Pi och etiketten upptar övriga sidor.
-                  // Släpper igenom tryck.
+                  // Vid regionRINGENS vänstra sida, reliken under gåvan. Knappen
+                  // (ring + banderoll) är centrerad på pos, så ringen ligger
+                  // ovanför mitten och banderollen börjar ca 15 px under den:
+                  // märkena måste sluta ovanför det, annars täcker de världens
+                  // namn (dec 2026). Släpper igenom tryck.
                   position: 'absolute', zIndex: 4, pointerEvents: 'none',
-                  left: `calc(${pos.x}% - 64px)`, top: `calc(${pos.y}% + ${relic ? 22 : -16}px)`,
+                  left: `calc(${pos.x}% - 70px)`, top: `calc(${pos.y}% + ${relic ? -24 : -60}px)`,
                   width: relic ? 36 : 32, height: relic ? 36 : 32,
                   display: 'grid', placeItems: 'center', fontSize: relic ? 21 : 19, borderRadius: '50%',
                   border: relic ? '2px solid #FFE28A' : '1px solid rgba(255,255,255,.75)',
