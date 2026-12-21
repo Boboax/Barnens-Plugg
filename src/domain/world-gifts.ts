@@ -25,7 +25,7 @@ export const WORLD_GIFTS: readonly WorldGift[] = [
   { id: 'dalen-blomfro', worldId: 'talens-dal', kind: 'world', name: 'Talsprångens blomfrö', emoji: '🌼', description: 'Ett frö som får sifferblommor att slå ut i dalen.', effect: 'Urtalens dal blommar på rikskartan.' },
   { id: 'dalen-sifferboll', worldId: 'talens-dal', kind: 'pet', name: 'Sifferbollen', emoji: '🔵', description: 'En mjuk boll med gyllene siffror.', effect: 'Djuren får en ny leksak vid lägerelden.' },
   { id: 'dalen-lykta', worldId: 'talens-dal', kind: 'camp', name: 'Tioflodens lykta', emoji: '🏮', description: 'En lykta som räknar tio varma ljusglimtar.', effect: 'Lyktan lyser i kvällslägret.' },
-  { id: 'dalen-sigill', worldId: 'talens-dal', kind: 'boss', name: 'Växlartrollets brosigill', emoji: '🪙', description: 'Beviset på att Tioflodens bro är fri.', effect: 'Bossreliken visas på kartan och i lägrets bokhörna.' },
+  { id: 'dalen-sigill', worldId: 'talens-dal', kind: 'boss', name: 'Växlartrollets brosigill', emoji: '🪙', description: 'Beviset på att Tioflodens bro är fri.', effect: 'Bron öppnas på kartan, och sigillet står i lägrets trofésal.' },
 
   { id: 'skogen-eldflugebo', worldId: 'multiplikationsskogen', kind: 'world', name: 'Eldflugornas gångertavla', emoji: '✨', description: 'Eldflugor samlas i lysande grupper.', effect: 'Skogen glimmar på rikskartan.' },
   { id: 'skogen-drakboll', worldId: 'multiplikationsskogen', kind: 'pet', name: 'Drakbollen', emoji: '🟠', description: 'En tålig boll som doftar lite av rök.', effect: 'Djuren kan leka med drakbollen.' },

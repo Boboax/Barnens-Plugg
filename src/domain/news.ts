@@ -12,6 +12,13 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
+    date: '2026-12-22',
+    title: 'Riket förändras',
+    lines: [
+      'I Urtalens dal målas blommor och en bro på kartan när barnet hittat världsgåvan och besegrat världsbossen. Pi pekar ut dem första gången.',
+    ],
+  },
+  {
     date: '2026-12-21',
     title: 'Enklare att komma igång och bjuda in',
     lines: [

@@ -1410,14 +1410,14 @@ rikeskarta i dubbel upplösning och husets målade stil plus en första lokal
 kartdetalj, samt en valfri förgrundsremsa i gläntan. I prioritetsordning —
 beställ uppifrån.
 
-## Tillägg 13 (dec 2026) · Riket förändras (2, prov) — BESTÄLLD
+## Tillägg 13 (dec 2026) · Riket förändras (2, prov) — LEVERERAD
 
 Fristående beställning: `docs/BESTALLNING-TILLAGG-13.md`. Målade
 förändringar på rikeskartan i stället för runda märken. Prov i Urtalens
 dal: blommor (världsgåvan) och en bro (besegrad boss). Övriga sex världar
 beställs när provet fungerar i spelet.
 
-## Tillägg 14 (dec 2026) · Flickor som hjältar (36) — BESTÄLLD, omgång 1 först
+## Tillägg 14 (dec 2026) · Flickor som hjältar (36) — omgång 1 levererad, sköldmöns sköld rättas (1b)
 
 Fristående beställning: `docs/BESTALLNING-TILLAGG-14.md`. Sköldmö, spejare
 och magiker, med samma anfall som dagens tre hjältar. Föräldern godkänner

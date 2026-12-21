@@ -113,6 +113,8 @@ interface StoreValue {
   markMapIntroSeen(): void
   /** Markera att barnet "anlänt" till en värld (ankomstkortet visat). */
   markWorldSeen(worldId: string): void
+  /** Pi har pekat ut en målad förändring på rikeskartan. */
+  markMapChangeSeen(id: string): void
   /** Nollställ den transienta frysdags-skylten efter att Home visat den. */
   clearStreakToast(): void
 
@@ -702,6 +704,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!activeChildId) return
       patchChild(activeChildId, (c) =>
         c.seenWorlds?.includes(worldId) ? c : { ...c, seenWorlds: [...(c.seenWorlds ?? []), worldId] })
+    },
+
+    markMapChangeSeen: (id) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) =>
+        c.seenMapChanges?.includes(id) ? c : { ...c, seenMapChanges: [...(c.seenMapChanges ?? []), id] })
     },
 
     completePetPractice: (completed, planned, worldId) => {
