@@ -20,6 +20,10 @@ export function installTarget(ua: string, touchPoints: number): InstallTarget {
   return /Android/.test(ua) ? 'android' : 'dator'
 }
 
+/** Telefonskärm? Appen är gjord för iPad; på telefon ryms inte allt (t.ex.
+    bosstriderna). Kortaste sidan, så att det gäller även liggande. */
+export const isPhoneScreen = (width: number, height: number): boolean => Math.min(width, height) < 600
+
 /** Enhetstyp i klartext, för synpunkter: "iPad", "iPhone", "Android", "dator". */
 export function deviceName(ua: string, touchPoints: number): string {
   if (/iPhone|iPod/.test(ua)) return 'iPhone'

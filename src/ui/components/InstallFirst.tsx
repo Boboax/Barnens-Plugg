@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { installTarget, type InstallTarget } from '../platform'
+import { installTarget, isPhoneScreen, type InstallTarget } from '../platform'
 import { CopyButton, appUrl } from './SetupHelp'
 
 /* Det första en inbjuden familj ser på en tom enhet (dec 2026).
@@ -33,6 +33,12 @@ export function InstallFirst({ onContinue, onTry }: { onContinue(): void; onTry(
   return (
     <div className="card" style={{ position: 'relative', zIndex: 1, maxWidth: 460, padding: '16px 20px', color: '#35302E' }}>
       <h2 style={{ margin: '0 0 6px', fontSize: 19, fontWeight: 900 }}>Välkommen! Lägg appen på hemskärmen först</h2>
+      {isPhoneScreen(window.screen.width, window.screen.height) && (
+        <p style={{ margin: '0 0 10px', fontSize: 14.5, lineHeight: 1.5, background: '#FBF3E6', border: '1.5px solid #E8D4AE', borderRadius: 10, padding: '8px 12px' }}>
+          <strong>Appen är gjord för iPad.</strong> På telefon fungerar inte allt, till exempel är bosstriderna
+          svåra att spela. Öppna helst länken på en iPad.
+        </p>
+      )}
       <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5 }}>
         Då får den helskärm och fungerar utan internet. Gör det innan du skapar PIN-kod och lägger in barn
         {target === 'android' ? '.' : ' — det som sparas här i webbläsaren följer inte med till hemskärmen.'}

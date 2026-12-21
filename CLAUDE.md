@@ -132,6 +132,11 @@ publikt för Pages på gratisplanen.
   (`TrialRun`) och synpunkter (`FeedbackCard`) sparar och skickar inget
   själva: provet får aldrig bokföras, synpunkten går via förälderns egen
   delningsmeny. Lägg aldrig in en mottagaradress i repot.
+- **Appen är gjord för iPad** (förälderns beslut dec 2026). På telefon
+  fungerar inte allt: i bosstrider och kunskapskoll hamnar frågan nedanför
+  figurerna. Det är ett medvetet val att SÄGA det (inbjudan, `InstallFirst`,
+  guiden) i stället för att bygga om vyerna. Bygg ingen telefonlayout utan
+  att föräldern ber om det.
 - **Bjud in** (dec 2026): fliken i föräldraläget (`InvitePanel.tsx`) skiljer
   på en annan familj, en egen platta till och ett barn till. En inbjudan är
   BARA appens adress (QR, dela, kopiera) — lägg aldrig till namn, kod eller
@@ -262,6 +267,8 @@ publikt för Pages på gratisplanen.
 - **Stående iPad:** strids- och kollvyerna staplar figurerna över uppgiften
   (`battle.css`, `orientation: portrait`). Prova nya layouter i 768×1024 —
   tre kolumner i bredd klämde ihop knappsatsen till oanvändbar.
+  Kladda-knappen har en egen rad under uppgiften (`SCRATCH_ROW_PX`): inget
+  får flyta ovanpå knappsatsen, den täckte raderaknappen på telefon.
 - **Kladdbilder är stora**: ringbuffert på 20 per barn (`store.tsx`). Öka inte
   utan att tänka på iPadens lagringskvot.
 - **Animationer**: respektera `prefers-reduced-motion` (konfetti och CSS gör

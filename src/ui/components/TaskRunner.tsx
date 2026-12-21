@@ -89,6 +89,9 @@ const PI_JOKES = [
 ]
 const pick = (pool: string[]): string => pool[Math.floor(Math.random() * pool.length)]
 
+/** Kladda-knappens höjd (44) plus luft ovanför och under. */
+const SCRATCH_ROW_PX = 48
+
 export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext, onScratchHandle, firstTask = false, onOpenChat, onRetryResult, onScratchDraw }: TaskRunnerProps) {
   // FK (~6 år) läser inte flytande → stor, tydlig uppläsningsknapp med etikett.
   const { activeChild } = useStore()
@@ -307,6 +310,10 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       // uppgiftskolumnens scroll aldrig greppa och knappsatsen hamnar utanför.
       gridAutoRows: 'minmax(0, 1fr)',
       gap: 14, flex: 1, minHeight: 0,
+      // Kladda-knappen har en egen rad under uppgiften. Förr flöt den ovanpå
+      // och täckte raderaknappen på små telefoner. Rullytan slutar ovanför
+      // raden, så inget kan hamna under knappen hur man än rullar.
+      ...(drawer ? { paddingBottom: SCRATCH_ROW_PX } : {}),
     }}>
       {/* Kolumnen äger sin egen scroll: höga uppgifter (stort diagram + knapp-
           sats på iPad) ska kunna rullas ner till svarsknappen — body scrollar
@@ -314,7 +321,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
           men låter högt innehåll börja från toppen; justifyContent:center hade
           klippt toppen oåtkomligt vid overflow. */}
       <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', margin: 'auto', width: '100%' }}>
+      {/* Tätare på låga skärmar (under ~720 px): där avgör några pixlar om ✓ syns utan att rulla. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(6px, calc((100vh - 600px) / 10), 12px)', alignItems: 'center', margin: 'auto', width: '100%' }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', maxWidth: 560 }}>
           {/* Frågan sitter ALLTID på en egen ljus pergamentplatta med mörk text.
               Läsbarheten får aldrig bero på bakgrunden bakom (arena, sol, natt) —
@@ -514,7 +522,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
           className="chip"
           onClick={() => setScratchOpen((o) => !o)}
           aria-expanded={scratchOpen}
-          style={{ position: 'absolute', left: 6, bottom: scratchOpen ? 'calc(46% + 8px)' : 6, zIndex: 21, minHeight: 44, padding: '0 16px', fontWeight: 800 }}
+          style={{ position: 'absolute', left: 6, bottom: scratchOpen ? 'calc(46% + 8px)' : 2, zIndex: 21, minHeight: 44, padding: '0 16px', fontWeight: 800 }}
         >{scratchOpen ? '✕ Stäng kladdytan' : '✏️ Kladda'}</button>
       )}
     </div>

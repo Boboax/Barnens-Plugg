@@ -23,6 +23,7 @@ const body: CSSProperties = { margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.
 
 const INVITE_TEXT =
   'Hej! Vi använder matteappen Räknarnas rike hemma. Den är för förskoleklass till åk 6, gratis och utan konton.\n' +
+  'Den är gjord för iPad. På telefon fungerar inte allt.\n' +
   '1. Öppna länken i Safari på er iPad.\n' +
   '2. Tryck på Dela och välj ”Lägg till på hemskärmen”.\n' +
   '3. Öppna appen från hemskärmen, välj en PIN-kod och lägg in era barn.\n' +
@@ -64,11 +65,12 @@ export function InvitePanel({ onGo }: { onGo(tab: 'barn' | 'sakerhet'): void }) 
         <h4 style={h4}>✉️ En annan familj</h4>
         <p style={body}>
           De får en egen, tom app på sin egen enhet, med egen PIN-kod och egna barn. Ni ser aldrig varandras barn.
+          <strong> Appen är gjord för iPad;</strong> på iPhone och andra telefoner fungerar inte allt.
         </p>
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
           <QrCode text={url} />
           <div style={{ flex: 1, minWidth: 220 }}>
-            <p style={body}><strong>Sitter ni bredvid varandra?</strong> Låt dem rikta sin kamera mot koden.</p>
+            <p style={body}><strong>Sitter ni bredvid varandra?</strong> Låt dem rikta sin iPads kamera mot koden.</p>
             <p style={{ ...body, marginBottom: 8 }}><strong>På avstånd?</strong> Skicka inbjudan. Stegen de behöver står i texten.</p>
             <ShareButtons text={INVITE_TEXT} url={url} shareLabel="Skicka inbjudan" copyLabel="Kopiera inbjudan" />
           </div>
