@@ -1,7 +1,7 @@
 import { grantWork, WORK_ANSWER_S } from './workPulse'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type {
-  AnswerRecord, BlixtKind, ChatLogEntry, ChildProfile, Household, MisconceptionTag, Reward, RewardTarget, SchoolYear, SkillState, Task,
+  AnswerRecord, BlixtKind, ChatLogEntry, ChildProfile, Household, MisconceptionTag, OpenSession, Reward, RewardTarget, SchoolYear, SkillState, Task,
 } from '../domain/types'
 import { configureChatFromHousehold } from '../chat'
 import { configureCloudTts } from '../tts'
@@ -19,9 +19,10 @@ import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, remoteLacks
 import { hashPin, verifyPin } from '../storage/pin'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
 import { takeSelfExtra } from '../engine/selftime'
-import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
+import { adoptPet, completePetPractice, canMeetFriend, dismissFreshStart, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
 import { changeCamp, type CampAction } from '../engine/camp'
 import { practicedOnEarlierDay } from '../engine/rating'
+import { closeSession, keepPlace } from '../engine/open-session'
 import { logStruggle, restMoment, type StruggleKind } from '../engine/struggle'
 import { backToYear, retrainMoments } from '../engine/retrain'
 
@@ -45,6 +46,8 @@ export const nowISO = (): string => new Date().toISOString()
 const ANSWER_HISTORY_LIMIT = 1500
 /** Max antal sparade kladdbilder per barn (de är störst i lagringen). */
 const SCRATCH_LIMIT = 20
+/** Så många fel sparas med fråga och svar, till föräldrarapporten. */
+const MISSED_LIMIT = 60
 
 interface StoreValue {
   household: Household
@@ -77,6 +80,8 @@ interface StoreValue {
   /** Fokuserat pass? (nodtryck = bara det momentet; "Starta passet" = fullt pass). */
   sessionFocused: boolean
   startSession(momentId?: string, focused?: boolean): void
+  /** Platsen i passet, så att ett avbrutet pass kan fortsätta samma dag. */
+  keepSessionPlace(place: OpenSession | undefined): void
   /** Pågående blixttest. */
   blixtKind: BlixtKind | undefined
   startBlixt(kind: BlixtKind): void
@@ -405,8 +410,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return true
   }
 
-  // Barn som redan mött sin väntande första vän i den här app-sessionen.
+  // Vänner som barnet redan mött vid stenen i den här app-sessionen. Per VÄN:
+  // räknades det per barn slutade knappen "Det prasslar bakom en sten" på
+  // kartan när vän nummer två kom samma dag (granskning dec 2026).
   const firstFriendShown = useRef(new Set<string>())
+  const stone = (c: ChildProfile): string => `${c.id}:${c.petProgress.encounter?.species}`
 
   const value: StoreValue = useMemo(() => ({
     household, loaded, loadError, screen, activeChild, parentUnlocked,
@@ -418,12 +426,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // på kartan märkte barnen inte. Gäller första vännen och milstolpe-
       // vännerna (etapp 2). En gång per app-session — väljer barnet
       // "Vi ses snart igen" studsar det inte tillbaka; knappen finns kvar.
-      const p = activeChild?.petProgress
-      if (activeChild && (next === 'home' || next === 'time-up') && p?.encounter
-        && homeSecondsLeft(activeChild, new Date()) > 0 && !firstFriendShown.current.has(activeChild.id)) {
+      if (activeChild && (next === 'home' || next === 'time-up') && canMeetFriend(activeChild, new Date())
+        && !firstFriendShown.current.has(stone(activeChild))) {
         next = 'pet-home'
       }
-      if (next === 'pet-home' && activeChild) firstFriendShown.current.add(activeChild.id)
+      if (next === 'pet-home' && activeChild?.petProgress.encounter) firstFriendShown.current.add(stone(activeChild))
       setScreen(next)
     },
 
@@ -489,6 +496,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSessionMomentId(momentId)
       setSessionFocused(focused)
       setScreen('session')
+    },
+
+    keepSessionPlace: (place) => {
+      if (!activeChildId) return
+      patchChild(activeChildId, (c) => (place ? keepPlace(c, place) : closeSession(c)))
     },
 
     blixtKind,
@@ -591,6 +603,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (withScratch.length > SCRATCH_LIMIT) {
           const drop = new Set(withScratch.slice(0, withScratch.length - SCRATCH_LIMIT))
           answers = answers.map((a) => (drop.has(a) ? { ...a, scratchPng: undefined } : a))
+        }
+        // Frågan i klartext behövs bara för rapportens exempel.
+        const missed = answers.filter((a) => a.missed)
+        if (missed.length > MISSED_LIMIT) {
+          const drop = new Set(missed.slice(0, missed.length - MISSED_LIMIT))
+          answers = answers.map((a) => (drop.has(a) ? { ...a, missed: undefined } : a))
         }
         if (answers.length > ANSWER_HISTORY_LIMIT) answers = answers.slice(-ANSWER_HISTORY_LIMIT)
 

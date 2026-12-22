@@ -62,6 +62,7 @@ export function ProfileSelect() {
         <>
           <p style={{ color: '#F3E9D6', fontWeight: 700, maxWidth: 420, textAlign: 'center', position: 'relative', zIndex: 1, background: 'rgba(22, 17, 28, .74)', padding: '10px 18px', borderRadius: 16 }}>
             Hej! Jag är Pi. En vuxen behöver sätta upp appen först: välj en PIN-kod och lägg in barnen.
+            <span style={{ display: 'block', marginTop: 6, fontSize: 14 }}>Matte för förskoleklass till åk 6. Ingen reklam, inga konton. Allt sparas på plattan.</span>
           </p>
           <button className="btn btn-primary" style={{ position: 'relative', zIndex: 1 }} onClick={() => store.go('parent')}>
             Kom igång (förälder) →

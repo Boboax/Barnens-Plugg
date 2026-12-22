@@ -75,9 +75,9 @@ export interface Boss {
   taunt: string
   /** Vad bossen säger när den besegras (växer alltid till något snällt). */
   defeatLine: string
-  /** Extra repliker som roteras under striden (efter knäckta sköldar) —
-      bossen får personlighet i stället för en enda fast rad. Valfria. */
-  taunts?: string[]
+  /** Bossens eget område: momenten den faktiskt ska fråga om. Växlartrollet
+      frågade nästan aldrig om växling (dec 2026). Saknas: hela världen. */
+  theme?: string[]
 }
 
 // ---------- Uppgifter ----------
@@ -123,7 +123,9 @@ export type TaskVisual =
           t.ex. [8, 10, 13] för 8 + 5 via tian. Ritas som animerade bågar. */
       hops?: number[]
     }
-  | { kind: 'grupper'; groupCount: number; itemsPerGroup: number; emoji: string }
+  // change: en till kommer in, eller en försvinner, medan barnet ser på.
+  // later: händelsen visas först med ledtråden (högre nivåer räknar i huvudet).
+  | { kind: 'grupper'; groupCount: number; itemsPerGroup: number; emoji: string; change?: 1 | -1; later?: boolean }
   | { kind: 'foljd'; items: string[] } // mönsterföljd (objekt-nycklar) + '?' på slutet
   | { kind: 'brak'; parts: number; filled: number; secondary?: { parts: number; filled: number } }
   | { kind: 'klocka'; hours: number; minutes: number }
@@ -163,6 +165,8 @@ export type TaskVisual =
   // som visas som "?" (det barnet ska komma fram till). rows begränsar till
   // de rader som behövs (t.ex. [2, 3] = 21–40) så rutan inte blir plottrig.
   | { kind: 'hundraruta'; highlight: number[]; hidden?: number[]; rows?: [number, number] }
+  // Platstabellen: talets siffror under sina talsorter, med en plats utpekad.
+  | { kind: 'platser'; value: number; place: number }
   | { kind: 'ingen' }
 
 export interface BarModelRow {
@@ -221,6 +225,9 @@ export interface Task {
   misconceptionMap?: Record<number, MisconceptionTag>
   /** Räknas i uppställning i övningspass (se ColumnarSpec). */
   columnar?: ColumnarSpec
+  /** Svaret LÄGGS på räkneplattan i stället för att skrivas: antalet saker
+      barnet lagt dit är det numeriska svaret (start ligger där redan). */
+  plate?: { icon: string; start: number }
 }
 
 /** Svårighetsnivå 1–10. 1–7 ≈ årskursnivå, 8–10 = stjärnnivån (över årskursnivå). */
@@ -291,6 +298,10 @@ export interface AnswerRecord {
   // så föräldrarapportens boss-räkning inte blåses upp av väktarens frågor
   // (som kommer från redan behärskade moment).
   context: 'ovning' | 'boss' | 'koll' | 'diagnos' | 'repetition' | 'blixt' | 'stjarna' | 'vaktare'
+  /** Frågan och barnets svar vid fel, för föräldrarapportens "Till exempel".
+      Sparas bara för de senaste felen. Texten sparas i klartext eftersom ett
+      gammalt frö kan ge en annan uppgift efter en uppdatering. Optionellt. */
+  missed?: { asked: string; given: string }
   /** Kladdytan som liten PNG-dataURL, sparas för de senaste svaren. */
   scratchPng?: string
 }
@@ -343,6 +354,22 @@ export interface Reward {
 
 // ---------- Barnprofil ----------
 
+/** Platsen i ett avbrutet övningspass. */
+export interface OpenSession {
+  /** Lokal dag (ÅÅÅÅ-MM-DD); gäller bara samma dag. */
+  day: string
+  /** Vad passet startades för: momentet på kartan, eller dagens vanliga pass. */
+  momentId?: string
+  focused: boolean
+  slots: { kind: 'uppvarmning' | 'nytt' | 'blandat'; momentId: string; partKey: string }[]
+  /** Nästa uppgift. */
+  index: number
+  correct: number
+  selfFixed: number
+  /** Nytt-delens facit hittills: [rätt, totalt]. */
+  nytt: [number, number]
+}
+
 export interface ChildProfile {
   id: string
   name: string
@@ -371,6 +398,9 @@ export interface ChildProfile {
   /** Tak per dag för barnets egen extratid, i minuter (0 = avstängt).
       Saknas = standardtaket i engine/selftime.ts. */
   selfExtraLimitMinutes?: number
+  /** Ett påbörjat övningspass som avbröts (engine/open-session.ts): barnet
+      fortsätter där det var, samma dag. Optionellt. */
+  openSession?: OpenSession
   /** Pausad tid per dag: appen låg framme på en träningsskärm men ingen
       pekning på 90 s (klockan stod still). Föräldrarapportens fokusmått —
       skiljer "satt av tiden" från "tränade". Optionellt = bakåtkompatibelt. */

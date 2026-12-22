@@ -1,10 +1,11 @@
 import { dayWorkCount, dayWorkGoal } from '../../engine/daywork'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Moment, SkillState, World } from '../../domain/types'
-import { MOMENTS, momentsInWorld, momentById } from '../../domain/curriculum'
+import { MOMENTS, YEAR_ORDER, momentsInWorld, momentById } from '../../domain/curriculum'
+import { sagaLine } from '../../domain/saga'
 import { WORLDS, worldById } from '../../domain/worlds'
 import { hasGenerator } from '../../generators'
-import { currentMomentId, pendingGuardianYear, genMomentIdsInYear, worldMomentsComplete, isDistantYear } from '../../engine/progress'
+import { currentMomentId, firstLessonId, pendingGuardianYear, genMomentIdsInYear, worldMomentsComplete, isDistantYear } from '../../engine/progress'
 import { guardianForYear, yearLabel } from '../../domain/guardians'
 import { dueForReview } from '../../engine/spaced-repetition'
 import { rewardProgress } from '../../engine/rewards'
@@ -22,6 +23,7 @@ import { TestPanel } from '../testlage/TestPanel'
 import { worldTheme } from '../worldThemes'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { todayISO, useStore } from '../store'
+import { resumable } from '../../engine/open-session'
 import { campAccess, displayStage, type CampAccess } from '../../engine/pet-home'
 import { PetSprite } from '../components/camp/PetSprite'
 
@@ -106,7 +108,9 @@ export function Home() {
 
 function HomeInner({ child }: { child: ChildProfile }) {
   const store = useStore()
-  const currentId = useMemo(() => currentMomentId(child), [child])
+  // Ett nytt barns första pass går före grindarna (firstLessonId).
+  const firstLesson = useMemo(() => firstLessonId(child), [child])
+  const currentId = useMemo(() => currentMomentId(child) ?? firstLesson, [child, firstLesson])
   // Väntar en Årsväktare? (årskursens alla moment klara men året inte erövrat)
   // — då är VÄKTAREN nästa steg, inte ett nytt moment (Expeditionens grind).
   const pendingGuardian = useMemo(() => pendingGuardianYear(child), [child])
@@ -129,7 +133,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
     const m = child.skills[BLIXT_GATE[pendingBlixt]]?.mastery
     return m === 'mastered' || m === 'star'
   })()
-  const blixtIsNextStep = !!pendingBlixt && !guardianIsNextStep && (!currentId || blixtOverdue)
+  const blixtIsNextStep = !!pendingBlixt && !firstLesson && !guardianIsNextStep && (!currentId || blixtOverdue)
   // Momentet är redo för Pis koll (boss-ready) → kollen ÄR nästa steg. Gula
   // knappen ska leda dit, inte till ännu ett träningspass — annars tvingades
   // den som avbröt kollen träna om hela momentet (äldsta barnets fynd, aug 2026).
@@ -161,10 +165,6 @@ function HomeInner({ child }: { child: ChildProfile }) {
   const worldBg = `${import.meta.env.BASE_URL}art/world/${worldId}.webp`
   const moments = momentsInWorld(worldId)
 
-  const masteredInWorld = moments.filter((m) => {
-    const s = child.skills[m.id]
-    return s?.mastery === 'mastered' || s?.mastery === 'star'
-  }).length
   // Berättelseremsan: sista kapitlet ("… bossen besegrad, vägen öppnas") får
   // ENDAST visas när bossen faktiskt är erövrad. Är alla moment klara men bossen
   // kvar visar vi i stället en tydlig bossmaning (annars ljuger banderollen om
@@ -195,7 +195,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
     : checkIsNextStep && currentMoment
     ? `Du är redo! Visa vad du kan i ${currentMoment.title} — klarar du kollen blir momentet klart. Tryck så kör vi!`
     : currentMoment && traveling && currentWorld
-    ? `Expeditionen reser vidare till ${currentWorld.name}! 🧭 Där väntar: ${currentMoment.title}. Tryck på knappen så packar vi!`
+    ? `Vi är framme i ${currentWorld.name}! 🧭 Här väntar: ${currentMoment.title}. Tryck på knappen så börjar vi!`
     : currentMoment
     ? `${hasStarted ? 'Vi fortsätter med' : 'Nästa'}: ${currentMoment.title}${currentWorld ? ` i ${currentWorld.name}` : ''}. Tryck på knappen så tar jag dig dit!`
     : 'Tryck på knappen så börjar vi träna tillsammans!'
@@ -206,13 +206,16 @@ function HomeInner({ child }: { child: ChildProfile }) {
     : checkIsNextStep
     ? `Visa Pi vad du kan! ⭐ Tryck här!`
     : currentMoment && traveling && currentWorld
-    ? `Vi reser till ${currentWorld.name}! 🧭 Tryck här!`
+    ? `Framme i ${currentWorld.name}! 🧭 Tryck här!`
     : currentMoment
     ? `Nästa: ${currentMoment.title}! 🚩 Tryck här!`
     : `Tryck här så börjar vi! ▶`
   const guideSpoken = isFK ? guideShort : guideFull
   // Avbryt uppläsning när skärmen lämnas (mönster: TaskRunner).
   useEffect(() => () => stopSpeaking(), [])
+  // Sagan följer det senaste läsår barnet har öppnat i den här världen.
+  const sagaYear = [...YEAR_ORDER].reverse().find((y) =>
+    MOMENTS.some((m) => m.worldId === world.id && m.year === y && child.skills[m.id] && child.skills[m.id].mastery !== 'locked'))
   const lastChapter = world.chapters.length - 1
   // SISTA kapitlet ("… vägen öppnas") får bara visas när världen är erövrad OCH
   // alla moment klara. Har en erövrad värld fått NYA oklarade noder visar vi
@@ -223,7 +226,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
       : world.chapters[Math.max(0, lastChapter - 1)]
     : worldAllMomentsDone
       ? `Alla moment i ${world.name} är klara — ${world.boss.name} vaknar! Dags att möta bossen.`
-      : world.chapters[Math.min(masteredInWorld, lastChapter - 1)]
+      : sagaLine(world, sagaYear)
 
   // Räkna bara repetition som passet faktiskt tar upp — fjärranår filtreras
   // bort i composeSession och ska inte synas som "att repetera" här heller.
@@ -284,7 +287,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
     if (guardianIsNextStep && pendingGuardian !== undefined) store.startGuardian(pendingGuardian)
     else if (blixtIsNextStep && pendingBlixt) store.startBlixt(pendingBlixt)
     else if (checkIsNextStep && currentId) store.startBattle(currentId, 'check')
-    else store.startSession()
+    else store.startSession(firstLesson)
   }
 
   // Öppna i den AKTUELLA världens karta (fokusvärlden) — inte hela riket.
@@ -379,7 +382,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
         {/* Milstolpe-skylt: visas några sekunder när en ny milstolpe firas. */}
         {streakParty !== null && (
           <div className="pop-big display" style={{
-            position: 'absolute', top: 'calc(100% + 8px)', right: 14, zIndex: 30,
+            position: 'absolute', top: 'calc(100% + 8px)', left: 14, zIndex: 30,
             background: 'linear-gradient(180deg, #FFE7A8, #F3C24A)', color: '#3A2E14',
             border: '2px solid #A97C2E', borderRadius: 12, padding: '8px 14px',
             fontWeight: 900, fontSize: 14, boxShadow: '0 4px 14px rgba(0,0,0,.4)',
@@ -388,7 +391,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
         {/* Frysdags-skylt: kedjan räddad, eller ny frysdag tjänad. */}
         {freezeToast !== null && (
           <div className="pop-big display" style={{
-            position: 'absolute', top: streakParty !== null ? 'calc(100% + 52px)' : 'calc(100% + 8px)', right: 14, zIndex: 30,
+            position: 'absolute', top: streakParty !== null ? 'calc(100% + 52px)' : 'calc(100% + 8px)', left: 14, zIndex: 30,
             background: 'linear-gradient(180deg, #E8F4FF, #B9DCF5)', color: '#1E3A52',
             border: '2px solid #6FA8D6', borderRadius: 12, padding: '8px 14px', maxWidth: 260,
             fontWeight: 900, fontSize: 13.5, lineHeight: 1.3, boxShadow: '0 4px 14px rgba(0,0,0,.4)',
@@ -463,6 +466,9 @@ function HomeInner({ child }: { child: ChildProfile }) {
             // upplåsningsmoment. Blixt är valfria (aldrig grind) men syns på vägen.
             const worldBlixt = unlockedBlixtTests(child).filter((b) => momentById(b.unlockMomentId).worldId === worldId)
             const pathItems: PathItem[] = []
+            // Uppmaningen står på EN nod, den senast klarade: på varje blev
+            // äventyret en lista med saker kvar att göra (granskning dec 2026).
+            const diamondId = moments.filter((m) => nodeState(m, child.skills[m.id], m.id === currentId) === 'done').at(-1)?.id
             for (const m of moments) {
               pathItems.push({ type: 'moment', moment: m, state: nodeState(m, child.skills[m.id], m.id === currentId) })
               for (const b of worldBlixt) if (b.unlockMomentId === m.id) pathItems.push({ type: 'blixt', cfg: b })
@@ -671,7 +677,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
                           <span style={{ display: 'block', fontWeight: 600, fontSize: 11, color: 'var(--muted)' }}>
                             {state === 'coming' ? 'kommer snart'
                               : state === 'redo' ? 'visa vad du kan!'
-                              : state === 'done' ? 'prova diamanten!'
+                              : state === 'done' ? (moment.id === diamondId ? 'prova diamanten!' : 'klart!')
                               : isStar ? 'stjärnnivå klarad!'
                               : state === 'locked' ? 'låst'
                               : state === 'now' ? 'börja här!'
@@ -761,8 +767,10 @@ function HomeInner({ child }: { child: ChildProfile }) {
           <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 7 }}>
             <Icon name="bok" size={20} /> {gateStep ? 'Nästa steg' : 'Dagens pass · ca 15 min'}
           </div>
-          {!gateStep && (
-            <Row label="Uppvärmning: repetition" tag={due > 0 ? `${due} moment` : 'kort'} tagColor="rep" />
+          {/* Bara när något faktiskt ska repeteras: raden stod där även när
+              passet började direkt med nytt. */}
+          {!gateStep && due > 0 && (
+            <Row label="Uppvärmning: repetition" tag={`${due} moment`} tagColor="rep" />
           )}
           {/* När en grind väntar är NÄSTA STEG blixten/bossen — inte "Fritt läge". */}
           <Row
@@ -793,7 +801,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
                 : checkIsNextStep && currentMoment
                 ? <>Du är redo! Visa vad du kan i <b>{currentMoment.title}</b> — klarar du kollen blir momentet klart. Tryck så kör vi!</>
                 : currentMoment && traveling && currentWorld
-                ? <>Expeditionen reser vidare till <b>{currentWorld.name}</b>! 🧭 Där väntar: <b>{currentMoment.title}</b>. Tryck på knappen så packar vi!</>
+                ? <>Vi är framme i <b>{currentWorld.name}</b>! 🧭 Här väntar: <b>{currentMoment.title}</b>. Tryck på knappen så börjar vi!</>
                 : currentMoment
                 ? <>{hasStarted ? 'Vi fortsätter med' : 'Nästa'}: <b>{currentMoment.title}</b>{currentWorld ? <> i {currentWorld.name}</> : null}. Tryck på knappen så tar jag dig dit!</>
                 : <>Tryck på knappen så börjar vi träna tillsammans!</>}
@@ -809,7 +817,10 @@ function HomeInner({ child }: { child: ChildProfile }) {
             {guardianIsNextStep && guardian ? `Möt ${guardian.name}! ⚔`
               : blixtIsNextStep ? 'Kör blixtpasset! ⚡'
               : checkIsNextStep ? 'Visa vad du kan! ⭐'
-              : hasStarted ? 'Fortsätt passet ▶' : 'Starta passet ▶'}
+              // Passet ÄR klart när barnet står här; "Fortsätt passet" lät som
+              // att något blivit avbrutet.
+              : resumable(child, todayISO()) ? 'Fortsätt passet ▶'
+              : child.answers.some((a) => a.context === 'ovning' && a.at.startsWith(todayISO())) ? 'Ett pass till ▶' : 'Starta passet ▶'}
           </button>
         </div>
 
@@ -946,12 +957,12 @@ function HomeInner({ child }: { child: ChildProfile }) {
   )
 }
 
-/* Pis engångsförklaring av kartans noder: träna → klara Pis koll → nästa
-   öppnas — och när hela årskursen är klar vaknar Årsväktaren som öppnar
-   nästa år (Expeditionsmodellen). Så barnet förstår hur man tar sig vidare. */
+/* Pis engångsförklaring av kartans noder. Två rader räcker för att komma
+   igång: blixtpass, årsväktare och årskurser förklarar sig själva när de
+   dyker upp. Fem regler på rad före första trycket läste ingen (dec 2026). */
 function MapIntro({ onDone }: { onDone(): void }) {
   // Uppläsning för den som inte läser flytande (tap-to-hear, aldrig autoplay).
-  const spoken = 'Så funkar äventyret! Tryck på en nod och träna. Klara Pis vänliga koll så blir noden klar. Vissa vägar öppnas när du klarar ett blixtpass. När alla moment i din årskurs är klara vaknar Årsväktaren. Besegra väktaren så öppnas nästa årskurs!'
+  const spoken = 'Så funkar äventyret! Tryck på den stora knappen, så börjar nästa äventyr. Klara Pis koll så öppnas nästa plats på vägen!'
   useEffect(() => () => stopSpeaking(), [])
   return (
     <div style={{
@@ -969,11 +980,8 @@ function MapIntro({ onDone }: { onDone(): void }) {
           )}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', fontSize: 13.5, fontWeight: 700, color: 'var(--ink)' }}>
-          <Legend icon="penna" bg="#FFDF94">Tryck på en nod och <b>träna</b> momentet.</Legend>
-          <Legend icon="kristall" bg="var(--mint)">Klara <b>Pis vänliga koll</b> så blir noden <b>klar</b> ✓.</Legend>
-          <Legend icon="blixt" bg="var(--sun)">Vissa vägar öppnas när du klarar ett <b>blixtpass</b> ⚡ — försök hur många gånger du vill!</Legend>
-          <Legend icon="svards" bg="var(--boss)">När <b>alla moment i din årskurs</b> är klara vaknar <b>Årsväktaren</b>.</Legend>
-          <Legend icon="las" bg="#D8D4C8"><b>Besegra väktaren</b> så öppnas <b>nästa årskurs</b>!</Legend>
+          <Legend icon="penna" bg="#FFDF94">Tryck på <b>den stora knappen</b>, så börjar nästa äventyr.</Legend>
+          <Legend icon="kristall" bg="var(--mint)">Klara <b>Pis koll</b> så öppnas <b>nästa plats</b> på vägen!</Legend>
         </div>
         <button className="btn btn-primary" onClick={onDone} style={{ marginTop: 4 }}>Jag fattar! ▶</button>
       </div>

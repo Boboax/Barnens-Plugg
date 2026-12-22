@@ -1,5 +1,6 @@
-import type { ChildProfile, DifficultyLevel, SchoolYear, SessionPlan, Task } from '../domain/types'
-import { MOMENTS_ORDERED, momentById, momentsInWorld } from '../domain/curriculum'
+import type { ChildProfile, DifficultyLevel, Moment, SchoolYear, SessionPlan, Task } from '../domain/types'
+import { MOMENTS_ORDERED, YEAR_ORDER, momentById, momentsInWorld } from '../domain/curriculum'
+import { worldById } from '../domain/worlds'
 import { generateTask, hasGenerator } from '../generators'
 import { freshSeed, createRng } from '../generators/rng'
 import { variedLevel, practiceLevel } from './rating'
@@ -132,6 +133,43 @@ export function taskForPart(profile: ChildProfile, momentId: string, kind: 'uppv
   return generateTask(moment.generatorId, level, freshSeed())
 }
 
+/** Frågans "sort": första och sista ordet och sättet att svara. Två
+    räkneuppgifter med olika tal är samma sort. */
+export const taskFrame = (t: Task): string => {
+  const words = t.prompt.replace(/[\d\s,.]+/g, ' ').trim().split(' ')
+  return [words[0], words.at(-1), words.length, t.answer.kind, t.plate ? 'platta' : ''].join('|')
+}
+
+/**
+ * Som taskForPart, men aldrig samma uppgift två gånger i ett pass och helst
+ * inte samma SORTS fråga två gånger i rad. Fem "Hur många tiotal finns i
+ * talet …?" efter varandra var där åttaåringen la ifrån sig plattan
+ * (granskning dec 2026). Moment med en enda sort får förstås fortsätta.
+ */
+export function freshTaskForPart(
+  profile: ChildProfile, momentId: string, kind: 'uppvarmning' | 'nytt' | 'blandat', calm: CalmMode, earlier: Task[],
+  /** Tvillinguppgiften: helst just den här sorten (se SessionScreen). */
+  twin?: string,
+): Task {
+  const seen = new Set(earlier.map(sameQuestion))
+  // Den sort som förekommit minst, och aldrig samma sort två gånger i rad så
+  // länge momentet har fler sorter att välja på.
+  const frames = earlier.map(taskFrame)
+  const wear = (t: Task): number => {
+    const f = taskFrame(t)
+    if (twin) return f === twin ? 0 : 1
+    return frames.filter((x) => x === f).length + (frames.at(-1) === f ? 100 : 0)
+  }
+  let best: Task | undefined
+  for (let i = 0; i < (twin ? 30 : 10); i++) {
+    const t = taskForPart(profile, momentId, kind, calm)
+    if (seen.has(sameQuestion(t))) continue
+    if (!best || wear(t) < wear(best)) best = t
+    if (wear(best) === 0) break
+  }
+  return best ?? taskForPart(profile, momentId, kind, calm)
+}
+
 /* ============================================================
    Nodens kunskapskoll, världsbossen och stjärnnivån.
    ============================================================ */
@@ -147,6 +185,11 @@ export const CHECK_MIN_LEVEL = 5
    Blandar frågor från hela världens moment. */
 export const WORLDBOSS_TASK_COUNT = 14
 export const WORLDBOSS_SHIELDS_TO_WIN = 11 // ≈ 80 %-kravet
+
+/** Förskoleklassens väktare är kortare (förälderns beslut, dec 2026): fjorton
+    frågor var för långt för en sexåring. Åtta räcker till alla sex moment. */
+export const guardianSize = (year: SchoolYear): { tasks: number; shields: number } =>
+  year === 'F' ? { tasks: 8, shields: 6 } : { tasks: WORLDBOSS_TASK_COUNT, shields: WORLDBOSS_SHIELDS_TO_WIN }
 
 export const STAR_TASK_COUNT = 8
 export const STAR_CORRECT_TO_WIN = 6
@@ -167,35 +210,41 @@ export function composeCheckTasks(momentId: string, rating?: number): Task[] {
   const lo = Math.max(1, base - 1) as DifficultyLevel
   const hi = Math.min(10, base + 1) as DifficultyLevel
   const levels: DifficultyLevel[] = [lo, base, base, hi, base]
-  // Ingen fråga två gånger, och högst två tvåvalsfrågor (50 % gissning):
-  // i moment med få varianter kom samma uppgift förr tillbaka i tre av fyra
-  // kollar, och kravet 6 av 8 gick att nå på Ja/Nej-gissningar. Några nya
-  // försök per plats; finns det verkligen inte fler varianter tas dubbletten.
+  // Ingen fråga två gånger, högst två tvåvalsfrågor (50 % gissning) och
+  // helst högst två av samma sort: i moment med få varianter kom samma uppgift
+  // förr tillbaka, kravet 6 av 8 gick att nå på Ja/Nej-gissningar, och en
+  // sexårings koll var "Lägg N på plattan" sex gånger av sju (dec 2026).
+  // Några försök per plats; finns inget bättre tas det minst dåliga.
   const tasks: Task[] = []
   const seen = new Set<string>()
-  let twoChoice = 0
+  const cost = (t: Task): number => {
+    const two = t.answer.kind === 'choice' && t.answer.choices.length === 2
+    const twos = tasks.filter((x) => x.answer.kind === 'choice' && x.answer.choices.length === 2).length
+    const alike = tasks.filter((x) => taskFrame(x) === taskFrame(t)).length
+    return (two && twos >= 2 ? 1000 : 0) + (seen.has(sameQuestion(t)) ? 100 : 0) + Math.max(0, alike - 1)
+  }
   for (let i = 0; i < CHECK_TASK_COUNT; i++) {
     let pick: Task | undefined
-    for (let attempt = 0; attempt < 12; attempt++) {
+    let best = Infinity
+    for (let attempt = 0; attempt < 20 && best > 0; attempt++) {
       const t = generateTask(moment.generatorId, rng.pick(levels), freshSeed())
-      const isTwo = t.answer.kind === 'choice' && t.answer.choices.length === 2
-      const overTwo = isTwo && twoChoice >= 2
-      // Reserv om inget nytt finns: hellre en dubblett än en tredje gissningsfråga.
-      if (!pick || (!overTwo && pick.answer.kind === 'choice' && pick.answer.choices.length === 2)) pick = t
-      if (seen.has(taskKey(t)) || overTwo) continue
-      pick = t
-      break
+      const c = cost(t)
+      if (c < best) { pick = t; best = c }
     }
-    const chosen = pick!
-    seen.add(taskKey(chosen))
-    if (chosen.answer.kind === 'choice' && chosen.answer.choices.length === 2) twoChoice++
-    tasks.push(chosen)
+    seen.add(sameQuestion(pick!))
+    tasks.push(pick!)
   }
   return tasks
 }
 
+/** Samma tal med och utan bild är samma uppgift för barnet. Frågor utan tal
+    ("Vad är klockan?") skiljs däremot åt av bilden, och det gör också frågor
+    om en graf eller ett diagram: där bär bilden talen. */
+const sameQuestion = (t: Task): string =>
+  /\d/.test(t.prompt) && ['ingen', 'tiobas', 'tallinje', 'grupper', 'hundraruta'].includes(t.visual.kind) ? t.prompt : taskKey(t)
+
 /** Samma uppgift = samma fråga, bild och facit (fröet får skilja). */
-const taskKey = (t: Task): string => {
+export const taskKey = (t: Task): string => {
   const facit = t.answer.kind === 'numeric' ? t.answer.value : t.answer.kind === 'choice' ? t.answer.choices.find((c) => c.correct)?.text : ''
   return `${t.prompt}|${JSON.stringify(t.visual)}|${facit}`
 }
@@ -203,17 +252,33 @@ const taskKey = (t: Task): string => {
 /**
  * Världsbossens frågor: blandat från HELA världens generatorförsedda moment
  * (ett riktigt slutprov för världen), nivå 5–7. Nya frön varje försök.
+ *
+ * Tre uppvärmare från världens tidiga år, resten från dess två sista, i
+ * stigande ordning: helt slumpvis dragning blandade "69 777 + 10 000" med
+ * "Hur många bollar ser du?", och klimaxet kändes inte som ett (dec 2026).
  */
 export function composeWorldBossTasks(worldId: string): Task[] {
   const moments = momentsInWorld(worldId).filter((m) => hasGenerator(m.generatorId))
   if (moments.length === 0) return []
   const rng = createRng(freshSeed())
-  const tasks: Task[] = []
-  for (let i = 0; i < WORLDBOSS_TASK_COUNT; i++) {
-    const m = rng.pick(moments)
-    tasks.push(generateTask(m.generatorId!, rng.pick([5, 6, 6, 7, 7] as const), freshSeed()))
-  }
-  return rng.shuffle(tasks)
+  const yearOf = (m: Moment): number => YEAR_ORDER.indexOf(m.year)
+  const lateYears = [...new Set(moments.map(yearOf))].sort((a, b) => a - b).slice(-2)
+  const late = moments.filter((m) => lateYears.includes(yearOf(m)))
+  // Uppvärmarna från de två åren närmast under: "Vilket tal är störst, 4, 9
+  // eller 12?" i sagans klimax kändes inte som en uppvärmning för en tioåring.
+  const early = moments.filter((m) => yearOf(m) < lateYears[0] && yearOf(m) >= lateYears[0] - 2)
+  // Täckning först, som hos väktaren: varje sent moment en gång innan slumpen.
+  // Bossens eget område får fem platser, annars stämmer inte sagan: trollet
+  // som vaktar växlingsbron frågade om negativa tal och överslag.
+  const theme = moments.filter((m) => worldById(worldId).boss.theme?.includes(m.id))
+  const picked = theme.length > 0 ? rng.shuffle(Array.from({ length: 5 }, (_, i) => theme[i % theme.length])) : []
+  picked.push(...rng.shuffle(early.filter((m) => !theme.includes(m))).slice(0, theme.length > 0 ? 2 : 3))
+  picked.push(...rng.shuffle(late).slice(0, WORLDBOSS_TASK_COUNT - picked.length))
+  while (picked.length < WORLDBOSS_TASK_COUNT) picked.push(rng.pick(late))
+  // sort är stabil: inom samma årskurs behålls den slumpade ordningen.
+  return rng.shuffle(picked)
+    .sort((a, b) => yearOf(a) - yearOf(b))
+    .map((m) => generateTask(m.generatorId!, rng.pick([5, 6, 6, 7, 7] as const), freshSeed()))
 }
 
 /**
@@ -230,10 +295,11 @@ export function composeGuardianTasks(year: SchoolYear): Task[] {
   const rng = createRng(freshSeed())
   const level = (): DifficultyLevel => rng.pick([5, 6, 6, 7, 7] as const)
   const tasks: Task[] = []
-  for (const m of rng.shuffle(moments).slice(0, WORLDBOSS_TASK_COUNT)) {
+  const { tasks: count } = guardianSize(year)
+  for (const m of rng.shuffle(moments).slice(0, count)) {
     tasks.push(generateTask(m.generatorId!, level(), freshSeed()))
   }
-  while (tasks.length < WORLDBOSS_TASK_COUNT) {
+  while (tasks.length < count) {
     tasks.push(generateTask(rng.pick(moments).generatorId!, level(), freshSeed()))
   }
   return rng.shuffle(tasks)

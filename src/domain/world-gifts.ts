@@ -30,9 +30,9 @@ export const WORLD_GIFTS: readonly WorldGift[] = [
   { id: 'skogen-eldflugebo', worldId: 'multiplikationsskogen', kind: 'world', name: 'Eldflugornas gångertavla', emoji: '✨', description: 'Eldflugor samlas i lysande grupper.', effect: 'Skogen glimmar på rikskartan.' },
   { id: 'skogen-drakboll', worldId: 'multiplikationsskogen', kind: 'pet', name: 'Drakbollen', emoji: '🟠', description: 'En tålig boll som doftar lite av rök.', effect: 'Djuren kan leka med drakbollen.' },
   { id: 'skogen-baner', worldId: 'multiplikationsskogen', kind: 'camp', name: 'Skogens gruppbanér', emoji: '🎏', description: 'Ett banér med kottar i perfekta grupper.', effect: 'Banéret hänger över lägret.' },
-  { id: 'skogen-relik', worldId: 'multiplikationsskogen', kind: 'boss', name: 'Tabelldrakens guldskala', emoji: '🐲', description: 'En skimrande fjällskiva från drakens skatt.', effect: 'Bossreliken visas på kartan och i lägrets bokhörna.' },
+  { id: 'skogen-relik', worldId: 'multiplikationsskogen', kind: 'boss', name: 'Tabelldrakens guldfjäll', emoji: '🐲', description: 'Ett skimrande fjäll från drakens skatt.', effect: 'Bossreliken visas på kartan och i lägrets bokhörna.' },
 
-  { id: 'brak-bron', worldId: 'brakberget', kind: 'world', name: 'Delningsbron', emoji: '🌉', description: 'En liten bro byggd av helt jämna delar.', effect: 'En gyllene bro syns vid Bråkberget.' },
+  { id: 'brak-bron', worldId: 'brakberget', kind: 'world', name: 'Delningsbron', emoji: '🌉', description: 'En liten bro byggd av helt jämna delar.', effect: 'En gyllene bro syns vid Bråkdrakens klippa.' },
   { id: 'brak-honung', worldId: 'brakberget', kind: 'pet', name: 'Honungskakan', emoji: '🍯', description: 'En doftande leksak som får nosar att vakna.', effect: 'Djuren samlas nyfiket kring honungskakan.' },
   { id: 'brak-snokudde', worldId: 'brakberget', kind: 'camp', name: 'Snömjuk kudde', emoji: '❄️', description: 'En fjäderlätt kudde från bergets topp.', effect: 'Kudden ligger i kvällslägret.' },
   { id: 'brak-relik', worldId: 'brakberget', kind: 'boss', name: 'Bråkbjörnens guldkvart', emoji: '🟡', description: 'En perfekt fjärdedel av den stora guldkakan.', effect: 'Bossreliken visas på kartan och i lägrets bokhörna.' },

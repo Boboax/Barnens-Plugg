@@ -17,8 +17,8 @@ const GRID = '#ECEAE4'
 
 const VERDICT: Record<DayVerdict, { label: string; icon: string; color: string; bg: string }> = {
   fokus: { label: 'Fokuserat', icon: '✓', color: '#1F7A50', bg: '#E4F4EC' },
-  blandat: { label: 'En varningssignal', icon: '!', color: '#8A5A00', bg: '#FFF1D6' },
-  obs: { label: 'Flera varningssignaler', icon: '!!', color: '#B3261E', bg: '#FDE7E4' },
+  blandat: { label: 'Värt att fråga om', icon: '!', color: '#8A5A00', bg: '#FFF1D6' },
+  obs: { label: 'Prata om den här dagen', icon: '!!', color: '#B3261E', bg: '#FDE7E4' },
   kort: { label: 'Kort stund', icon: '·', color: '#5B6070', bg: '#F0EFEA' },
   vila: { label: 'Vilodag', icon: '', color: MUTED, bg: 'transparent' },
 }
@@ -171,7 +171,7 @@ function DayRow({ day, open, onToggle }: { day: DayStats; open: boolean; onToggl
             {day.selfExtraMinutes > 0 && <Fact label="Valde själv att räkna mer" value={`+${day.selfExtraMinutes} min`} />}
             <Fact label="Pass" value={`${day.sessions}`} />
             <Fact label="Uppgifter" value={`${day.answers}`} />
-            <Fact label="Rätt (träning)" value={day.accuracy !== null ? `${day.correct} av ${day.trained} · ${Math.round(day.accuracy * 100)} %` : '–'} />
+            <Fact label="Rätt (blixt oräknad)" value={day.accuracy !== null ? `${day.correct} av ${day.trained} · ${Math.round(day.accuracy * 100)} %` : '–'} />
             <Fact label="Snabba gissningar" value={`${day.guesses}`} />
             <Fact label="Tempo" value={day.perMinute !== null ? `${day.perMinute.toFixed(1).replace('.', ',')} uppg/min` : '–'} />
             <Fact label="Typisk svarstid" value={day.medianSeconds !== null ? `${String(day.medianSeconds).replace('.', ',')} s` : '–'} />

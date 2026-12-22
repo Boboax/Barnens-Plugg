@@ -1422,3 +1422,13 @@ beställs när provet fungerar i spelet.
 Fristående beställning: `docs/BESTALLNING-TILLAGG-14.md`. Sköldmö, spejare
 och magiker, med samma anfall som dagens tre hjältar. Föräldern godkänner
 de tre helfigurerna innan porträtt, poser och mantlar målas.
+
+## Tillägg 15 (dec 2026) · Riket förändras i alla världar (12) — BESTÄLLD
+
+Fristående beställning: `docs/BESTALLNING-TILLAGG-15.md`. Två bilder för var
+och en av de sex världar som är kvar efter Tillägg 13: världsgåvan och
+bossen som blivit vän. Fyra bilder först, resten när föräldern sett dem.
+
+## Tillägg 16 (dec 2026) · Årsväktarna och räknematerialet (19) — BESTÄLLD
+
+Hela beställningen står i `docs/BESTALLNING-TILLAGG-16.md`: sju målade årsväktare i två poser, tiostavar och ental i trä, lägrets mossesten. Fem bilder till provet Hoppbäcken (20–24) väntar.

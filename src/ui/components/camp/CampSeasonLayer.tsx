@@ -47,7 +47,10 @@ export function CampSeasonSky({ season, still }: { season: CampSeason; still?: b
     <>
       {season.winter && <div className="camp-snowfall" style={{ backgroundImage: `url(${art('fall-snow')})` }} aria-hidden="true" />}
       {/* Tomten flyger hela julperioden. Pausade rörelser = ingen flygning. */}
-      {season.christmas && !still && createElement('jul-flyg', { src: art('holiday-santa-sleigh') })}
+      {/* Hela banan sänkt en bit: lägret fyller numera skärmen, och tomten
+          flög bakom knappraden (granskning dec 2026). Själva rörelsen är
+          leveransens och oförändrad. */}
+      {season.christmas && !still && <div className="camp-santa-sky">{createElement('jul-flyg', { src: art('holiday-santa-sleigh') })}</div>}
     </>
   )
 }

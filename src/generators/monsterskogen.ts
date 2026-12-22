@@ -49,6 +49,22 @@ const monsterEnkla = g('monster-enkla', (level, seed, rng) => {
   // Tvåfigursmönster får en tredje figur att välja bland — annars är det 50/50.
   const utfyllnad = ['kotte', 'mane', 'anka', 'ruta-gul'].filter((k) => !(pool as readonly string[]).includes(k))
   const wrong = [...pool.filter((p) => p !== correct), ...utfyllnad]
+  if (level >= 2 && rng.chance(0.45)) {
+    // Luckan sitter MITT i raden: då måste barnet läsa mönstret från två håll,
+    // inte bara upprepa det sista.
+    const full = [...unit, ...unit, ...unit].slice(0, Math.max(7, unit.length * 2 + 1))
+    const gap = rng.int(unit.length, full.length - 2)
+    const missing = full[gap]
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: 'En figur har försvunnit ur mönstret. Vilken?',
+      spokenPrompt: 'Titta på mönstret. En figur har försvunnit, där frågetecknet är. Vilken?',
+      correct: missing,
+      distractors: [...pool.filter((p) => p !== missing), ...utfyllnad].slice(0, 2).map((w) => [w, null] as [string, null]),
+      visual: { kind: 'foljd', items: full.map((f, i) => (i === gap ? '?' : f)) },
+      explanation: 'Läs mönstret högt från början. När du kommer till luckan hör du vilken figur som fattas.',
+    })
+  }
   return choiceTask({
     generatorId: id, level, seed, rng,
     prompt: 'Vilken figur kommer härnäst i mönstret?',
@@ -67,6 +83,51 @@ const talfoljder1 = g('talfoljder-1', (level, seed, rng) => {
   const step = level <= 3 ? rng.pick([1, 2] as const) : level <= 6 ? rng.pick([2, 5, 10] as const) : rng.pick([3, 4, -2] as const)
   const start = step > 0 ? rng.int(0, 10) : rng.int(12, 20)
   const seq = [start, start + step, start + step * 2, start + step * 3]
+  const rule = step > 0 ? `Talen ökar med ${step} varje gång` : `Talen minskar med ${-step} varje gång`
+  if (level >= 8 && rng.chance(0.6)) {
+    // Stjärnnivå: hoppet växer (+1, +2, +3 …). Samma steg hela vägen räcker inte.
+    const first = rng.int(1, 4)
+    const from = rng.int(1, 9)
+    const grow = [from]
+    for (let i = 0; i < 4; i++) grow.push(grow[i] + first + i)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `${grow.slice(0, 4).join(', ')}, __ — vilket tal kommer sen?`,
+      spokenPrompt: `Talföljden är ${grow.slice(0, 4).join(', ')}. Vilket tal kommer sen?`,
+      value: grow[4],
+      explanation: `Hoppen växer: först ${first}, sedan ${first + 1}, sedan ${first + 2}. Nästa hopp är ${first + 3}: ${grow[3]} + ${first + 3} = ${grow[4]}.`,
+      misconceptions: { [grow[3] + first + 2]: 'fel-raknesatt', [grow[4] + 1]: 'en-fel' },
+    })
+  }
+  const kind = level <= 2 ? 'nasta' : rng.pick(['nasta', 'nasta', 'lucka', 'bryter'] as const)
+  if (kind === 'lucka') {
+    const all = [...seq, start + step * 4]
+    const gap = rng.int(1, 3)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `${all.map((n, i) => (i === gap ? '__' : n)).join(', ')} — vilket tal fattas?`,
+      spokenPrompt: `En talföljd med en lucka: ${all.map((n, i) => (i === gap ? 'lucka' : n)).join(', ')}. Vilket tal fattas?`,
+      value: all[gap],
+      visual: { kind: 'tallinje', min: Math.min(0, ...all), max: Math.max(...all) + 2, marks: all.filter((_, i) => i !== gap) },
+      explanation: `${rule}: ${all[gap - 1]} ${step > 0 ? '+' : '−'} ${Math.abs(step)} = ${all[gap]}, och nästa är ${all[gap + 1]}. Det stämmer.`,
+      misconceptions: { [all[gap] + 1]: 'en-fel', [all[gap] - 1]: 'en-fel' },
+    })
+  }
+  if (kind === 'bryter' && Math.abs(step) >= 2) {
+    // Ett tal är ett steg fel. Aldrig det första: då finns ingen regel att bryta.
+    const all = [...seq, start + step * 4]
+    const at = rng.int(2, 3)
+    const odd = all[at] + (rng.chance(0.5) ? 1 : -1)
+    const shown = all.map((n, i) => (i === at ? odd : n))
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: `${shown.join(', ')} — ett tal är fel. Vilket?`,
+      spokenPrompt: `Talföljden är ${shown.join(', ')}. Ett tal är fel. Vilket?`,
+      correct: String(odd),
+      distractors: shown.filter((_, i) => i !== at && i > 0).map((n) => [String(n), null] as [string, null]),
+      explanation: `${rule}. Efter ${all[at - 1]} borde det stå ${all[at]}, inte ${odd}.`,
+    })
+  }
   return numericTask({
     generatorId: id, level, seed,
     prompt: `${seq.join(', ')}, __ — vilket tal kommer sen?`,
@@ -92,6 +153,22 @@ const likhetstecken = g('likhetstecken', (level, seed, rng) => {
   const b = rng.int(2, Math.min(9, max - a))
   const d = rng.int(1, a + b - 1)
   const value = a + b - d
+  if (level >= 3 && level <= 7 && rng.chance(0.35)) {
+    // "Vilken stämmer?": likhetstecknet läst åt båda håll. Den lockande felaktiga
+    // är den där talet efter = är SVARET på vänstersidan ("7 + 5 = 12 + 3").
+    const sum = a + b
+    const ratt = `${a} + ${b} = ${sum - d} + ${d}`
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: 'Vilken av räkningarna stämmer?',
+      correct: ratt,
+      distractors: [
+        [`${a} + ${b} = ${sum} + ${d}`, 'likhetstecken-resultat'],
+        [`${a} + ${b} = ${sum - d + (d === 1 ? 2 : 1)} + ${d}`, 'en-fel'],
+      ],
+      explanation: `Båda sidor ska väga lika. ${a} + ${b} = ${sum}, och ${sum - d} + ${d} = ${sum}. Då stämmer det.`,
+    })
+  }
   if (level >= 8) {
     // Stjärnnivå: subtraktion på vänstersidan — vågen gäller fortfarande.
     const c = rng.int(10, max)
@@ -167,6 +244,24 @@ const monsterRegler = g('monster-regler', (level, seed, rng) => {
   const step = rng.pick([3, 4, 6, 7, 9, 11] as const)
   const start = rng.int(1, 12)
   const seq = [start, start + step, start + 2 * step, start + 3 * step]
+  if (level >= 8 && rng.chance(0.6)) {
+    // Stjärnnivå: följder som växer med gånger, eller som krymper.
+    const k = rng.pick([2, 3] as const)
+    const s0 = rng.int(1, k === 2 ? 6 : 3)
+    const up = [s0, s0 * k, s0 * k * k, s0 * k ** 3, s0 * k ** 4]
+    const down = rng.chance(0.4)
+    const row = down ? [...up].reverse() : up
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `${row.slice(0, 4).join(', ')}, __ — vad kommer sen?`,
+      spokenPrompt: `Talföljden är ${row.slice(0, 4).join(', ')}. Vad kommer sen?`,
+      value: row[4],
+      explanation: down
+        ? `Varje tal är det förra delat med ${k}: ${row[3]} / ${k} = ${row[4]}.`
+        : `Varje tal är det förra gånger ${k}: ${row[3]} × ${k} = ${row[4]}.`,
+      misconceptions: { [row[3] + (row[3] - row[2])]: 'additivt-tank' },
+    })
+  }
   if (kind === 'regel') {
     return choiceTask({
       generatorId: id, level, seed, rng,
@@ -317,9 +412,10 @@ const ekvationerTvaSteg = g('ekvationer-tva-steg', (level, seed, rng) => {
     })
   }
   // Textform: startavgift + styckpris.
-  const penna = rng.int(2, 9)
-  const a = rng.int(2, 4)
-  const b = rng.int(2, 6)
+  // Svårare än nivå 7, inte lättare: större tal och fler steg i huvudet.
+  const penna = rng.int(6, 15)
+  const a = rng.int(3, 7)
+  const b = rng.int(8, 25)
   const c = a * penna + b
   const namn = pickName(rng) // barnets eget namn vävs in (namnpoolsprincipen)
   return numericTask({

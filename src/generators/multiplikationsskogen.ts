@@ -36,7 +36,7 @@ const multIntro = g('mult-intro', (level, seed, rng) => {
   const id = 'gen.mult-intro'
   const table = level <= 3 ? rng.pick([2, 10] as const) : level <= 7 ? rng.pick([2, 5, 10] as const) : rng.pick([3, 4, 5] as const)
   // Berättelsen (nivå 1–5) börjar på två högar — "1 högar" är ingen svenska.
-  const n = rng.int(level <= 5 ? 2 : 1, level >= 8 ? 12 : 10)
+  const n = rng.int(level >= 8 ? 4 : 2, level >= 8 ? 12 : 10)
   const [, plural, emoji] = pickThing(rng)
   if (level <= 5) {
     return numericTask({

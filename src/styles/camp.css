@@ -364,10 +364,7 @@ button.gift-shelter__gift { cursor: pointer; }
 }
 .camp-outfit-option[aria-pressed=true] { border: 2px solid #e4bd72; background: #3c4b3c; }
 .camp-outfit-option small { font-size: 12px; }
-.camp-fabric {
-  display: block; width: 50px; height: 70px; transform: rotate(-6deg);
-  border: 3px solid; border-radius: 16px 16px 5px 5px; box-shadow: inset 6px 0 8px #0003;
-}
+.camp-outfit-option__img { display: block; width: 84px; height: 118px; object-fit: contain; }
 
 .camp-library h3 { color: #ffe3ab; }
 .camp-book-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 18px; }
@@ -934,6 +931,51 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 }
 @media (prefers-reduced-motion: reduce) { .camp-pet { transition: none; } }
 
+/* Vid elden fyller lägret skärmen (dec 2026): förr var den vackraste bilden
+   i appen en ruta på en mörk sida. Knappar och hälsning ligger på egna
+   plattor ovanpå bilden; rubriken finns kvar för skärmläsare. */
+.camp-page--fill .camp-workspace { position: relative; padding: 0; }
+.camp-page--fill .camp-view-heading {
+  position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.camp-page--fill .camp-scene { border: 0; border-radius: 0; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .camp-page--fill { overflow: hidden; }
+  .camp-page--fill .camp-scene { max-width: calc((100dvh - 74px - env(safe-area-inset-top)) * 1.5); }
+  .camp-page--fill .camp-navigation { position: absolute; z-index: 20; top: 12px; left: 14px; margin: 0; gap: 6px; }
+  .camp-page--fill .camp-discovery-call { position: absolute; z-index: 20; top: 66px; left: 50%; width: auto; margin: 0; transform: translateX(-50%); }
+  .camp-page--fill .camp-pan[data-side=left] { top: 66px; }
+  /* Hälsningen upptill (nedtill står pepparkakshuset och släden), tiden i
+     hörnet där bara ormbunkar växer. */
+  .camp-page--fill .camp-footer { display: block; padding: 0; pointer-events: none; }
+  .camp-page--fill .camp-footer > * { position: absolute; z-index: 20; padding: 7px 14px; border-radius: 16px; background: #14202bdd; }
+  .camp-page--fill .camp-footer > p { top: 68px; left: 50%; max-width: 60%; width: max-content; transform: translateX(-50%); text-align: center; }
+  .camp-page--fill .camp-discovery-call ~ .camp-footer > p { top: 124px; }
+  .camp-page--fill .camp-footer > span { right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+/* Boden i liggande läge: lägret till vänster, hyllorna till höger. Förr
+   låg varorna under skärmkanten och fliken såg ut att inte göra något. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .camp-page--shop .camp-workspace {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 18px; align-items: start; padding-bottom: 14px;
+  }
+  .camp-page--shop .camp-navigation, .camp-page--shop .camp-view-heading, .camp-page--shop .camp-discovery-call { grid-column: 1 / -1; }
+  .camp-page--shop .camp-view-heading {
+    position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .camp-page--shop .camp-to-shelves { display: none; }
+  .camp-page--shop .camp-scene-slot { grid-column: 1; position: sticky; top: 12px; }
+  .camp-page--shop .camp-shop-slot { grid-column: 2; max-height: calc(100dvh - 212px - env(safe-area-inset-top)); overflow-y: auto; border-radius: 16px; }
+  .camp-page--shop .camp-shop-slot .camp-panel { margin: 0; padding: 16px; }
+  .camp-page--shop .camp-shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .camp-page--shop .camp-buy-confirm > img { height: 110px; width: 110px; object-fit: contain; }
+  .camp-page--shop .camp-footer { grid-column: 1 / -1; width: 100%; }
+}
+@media (orientation: portrait) {
+  .camp-page--fill .camp-navigation { padding: 14px 14px 0; }
+  .camp-page--fill .camp-footer { padding: 14px; }
+}
+
 /* Dagens gömställe vid elden (CampView: dailyHide). */
 .camp-hide {
   position: absolute; z-index: 5; width: 12%; aspect-ratio: 1; padding: 0; border: 0; background: none;
@@ -1162,3 +1204,18 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 /* Smal skärm: skylten står på vännernas promenadplats — den ska ligga
    överst, så att den går att läsa och trycka på även när en vän går förbi. */
 @media (max-width: 600px) { .camp-snowman--empty { z-index: 5; } }
+
+/* Tomtens himmel: hela flygbanan en bit under knappraden. */
+.camp-santa-sky { position: absolute; inset: 0; transform: translateY(12%); pointer-events: none; }
+
+/* Mötet: något rör sig bakom stenen, och vännen hoppar fram innan namnkortet. */
+.camp-find-scene { cursor: pointer; }
+.camp-find-scene:not(.is-met) .camp-moss-stone { animation: stone-rustle 2.6s ease-in-out infinite; }
+.camp-find-scene.is-met { cursor: default; }
+.camp-find-scene.is-met .camp-found { animation: friend-leap .9s ease-out; }
+/* Kortet håller sin plats men väntar, så att stenen inte flyttar sig. */
+.camp-story { transition: opacity .45s ease-out; }
+.camp-story--wait { opacity: 0; visibility: hidden; }
+@keyframes stone-rustle { 0%, 62%, 100% { transform: none; } 68%, 80% { transform: rotate(-1.6deg); } 74%, 86% { transform: rotate(1.6deg); } }
+@keyframes friend-leap { 0% { transform: translateY(40px); } 45% { transform: translateY(-85px); } 100% { transform: translateY(-15px); } }
+@media (prefers-reduced-motion: reduce) { .camp-find-scene .camp-moss-stone, .camp-find-scene.is-met .camp-found { animation: none !important; } }

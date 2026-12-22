@@ -25,7 +25,7 @@ const antal010 = g('antal-0-10', (level, seed, rng) => {
   if (level >= 8) {
     // Stjärnnivå: två grupper tillsammans — försmak av addition.
     const a = rng.int(3, 6)
-    const b = rng.int(2, 5)
+    const b = rng.int(2, Math.min(5, 10 - a)) // momentet heter 0–10
     return numericTask({
       generatorId: id, level, seed,
       prompt: `Först ${a} ${plural}, sedan ${b} till. Hur många ${plural} är det tillsammans?`,
@@ -38,6 +38,38 @@ const antal010 = g('antal-0-10', (level, seed, rng) => {
     })
   }
   const n = level <= 3 ? rng.int(1, 5) : rng.int(3, 10)
+  // Tre sorters fråga om samma mål: från mängd till siffra (hur många?), från
+  // siffra till mängd (lägg så många) och en till eller en färre. Förr var
+  // hela passet "Hur många … ser du?" (granskning dec 2026).
+  const kind = rng.pick(['ser', 'lagg', 'lagg', 'grann'] as const)
+  if (kind === 'lagg') {
+    // Aldrig 1 eller 10: en ensam sak och en full platta räknar man inte.
+    const lay = level <= 3 ? rng.int(2, 6) : rng.int(4, 9)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Lägg ${lay} ${plural} på plattan!`,
+      value: lay,
+      plate: { icon: emoji, start: 0 },
+      explanation: `Räkna högt medan du lägger, en i taget, och stanna vid ${lay}.`,
+      solution: { kind: 'grupper', groupCount: 1, itemsPerGroup: lay, emoji },
+      misconceptions: { [lay - 1]: 'en-fel', [lay + 1]: 'en-fel' },
+    })
+  }
+  if (kind === 'grann') {
+    const more = rng.chance(0.6)
+    const have = level <= 3 ? rng.int(2, 5) : rng.int(4, 9)
+    const value = more ? have + 1 : have - 1
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: more ? `En till kommer. Hur många ${plural} blir det?` : `En försvinner. Hur många ${plural} blir kvar?`,
+      value,
+      visual: { kind: 'grupper', groupCount: 1, itemsPerGroup: have, emoji, change: more ? 1 : -1, ...(level > 3 ? { later: true } : {}) },
+      // Den som kom till ska SYNAS i facit, inte bara nämnas.
+      solution: { kind: 'grupper', groupCount: 1, itemsPerGroup: value, emoji },
+      explanation: more ? `Först är det ${have}. En till: det blir ${value}.` : `Först är det ${have}. En mindre: det blir ${value}.`,
+      misconceptions: { [have]: 'fel-raknesatt', [more ? have - 1 : have + 1]: 'fel-raknesatt' },
+    })
+  }
   return numericTask({
     generatorId: id, level, seed,
     prompt: `Hur många ${plural} ser du?`,
@@ -129,6 +161,21 @@ const delaUppTal = g('dela-upp-tal', (level, seed, rng) => {
       visual: { kind: 'grupper', groupCount: 1, itemsPerGroup: total, emoji },
       explanation: `${total} kan delas i ${part} och ${total - part}.`,
       misconceptions: { [total - part + 1]: 'en-fel', [total - part - 1]: 'en-fel' },
+    })
+  }
+  // Samma uppdelning med händerna: en del ligger där, barnet lägger resten.
+  // Högst 9 — tio fyller plattan, och då behöver man inte räkna.
+  if (total <= 9 && rng.chance(0.4)) {
+    const [, plural, emoji] = pickThing(rng)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Det ska ligga ${total} ${plural} på plattan. Lägg dit resten!`,
+      value: total - part,
+      plate: { icon: emoji, start: part },
+      explanation: `${part} låg där redan. Räkna vidare till ${total}: det är ${total - part} till.`,
+      solution: { kind: 'grupper', groupCount: 1, itemsPerGroup: total, emoji },
+      // La lika många som talet i frågan, i stället för resten.
+      misconceptions: { [total]: 'likhetstecken-resultat', [total - part + 1]: 'en-fel', [total - part - 1]: 'en-fel' },
     })
   }
   // Uppdelning skriven som öppen likhet — "7 är 6 och …?" förstod ingen.
@@ -324,6 +371,8 @@ interface AddSubCfg {
   ranges: [number, number, number, number]
   /** Kräv/förbjud tiotalsövergång (undefined = blandat). */
   carry?: boolean
+  /** Andel addition när op saknas (standard hälften). */
+  addShare?: number
   /** Visa tiobas-stöd upp till denna nivå. */
   visualUpTo: number
   /** Andel textuppgifter från nivå 6. */
@@ -368,8 +417,16 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
     return `Börja på det största talet, ${big}, och räkna ${small} steg till: ${value}.`
   }
   if (a % 10 < bOnes) {
-    // Tiotalen först, sedan entalen ner till tian och vidare — det är
-    // växlingen gjord i huvudet.
+    // Över tjugo växlar vi, med samma ord som minilektionen och ledtråden
+    // ("42 är 3 tiotal och 12 ental"). Förr lärde filmen ut växling och
+    // förklaringen något annat (granskning dec 2026).
+    if (a > 20 && a < 100) {
+      const t = Math.floor(a / 10) - 1
+      const t2 = t - bTens / 10
+      const e = (a % 10) + 10
+      return `Växla ett tiotal: ${a} är ${t} tiotal och ${e} ental. Ental: ${e} − ${bOnes} = ${e - bOnes}. Tiotal: ${t} − ${bTens / 10} = ${t2}. Svaret är ${value}.`
+    }
+    // Annars tiotalen först, sedan entalen ner till tian och vidare.
     const x = a - bTens
     const first = bTens > 0 ? `Ta först bort tiotalen: ${a} − ${bTens} = ${x}. ` : ''
     const down = x % 10
@@ -379,11 +436,15 @@ function addSubSteps(a: number, b: number, isAdd: boolean): string {
       // Hela vägen: ett tiotal växlas, och resten av tiotalen står kvar.
       return `${first}Tänk tiokamrater: ${bOnes} + ${10 - bOnes} = 10, så 10 − ${bOnes} = ${10 - bOnes}. ${x > 10 ? `Ta ${bOnes} från ett av tiotalen: kvar blir ${x - 10} och ${10 - bOnes}, alltså ${x} − ${bOnes} = ${value}.` : `Därför är ${x} − ${bOnes} = ${value}.`}`
     }
-    return `Entalen räcker inte — gå via tian. ${first}Sedan ner till tian: ${x} − ${down} = ${x - down}, sedan ${bOnes - down} till: ${x - down} − ${bOnes - down} = ${value}.`
+    return `Gå via tian. ${first}Ta ${down} så är du på ${x - down}. Ta ${bOnes - down} till: ${x - down} − ${bOnes - down} = ${value}.`
   }
   if (a >= 10 && bTens > 0) {
     return `${a >= 100 ? 'Hundratal och tiotal' : 'Tiotal'} för sig: ${a - (a % 10)} − ${bTens} = ${a - (a % 10) - bTens}. Ental för sig: ${a % 10} − ${bOnes} = ${(a % 10) - bOnes}. Tillsammans ${value}.`
   }
+  // Tar man bort nästan allt är det kortare att räkna upp: 6 − 5 är ett steg,
+  // inte fem steg bakåt.
+  if (value === 0) return `Tar du bort alla ${a} blir det 0 kvar.`
+  if (b * 2 > a) return `Talen ligger nära varandra. Räkna uppåt från ${b} till ${a}: det är ${value} steg.`
   return `Räkna bakåt från ${a}: ${b} steg blir ${value}.`
 }
 
@@ -395,7 +456,7 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
       const rng = createRng(seed)
       const max = rangeFor(level, cfg.ranges)
       // Ren addition/subtraktion om cfg.op satts, annars blandat (50/50).
-      const isAdd = cfg.op === 'add' ? true : cfg.op === 'sub' ? false : rng.chance(0.5)
+      const isAdd = cfg.op === 'add' ? true : cfg.op === 'sub' ? false : rng.chance(cfg.addShare ?? 0.5)
 
       // Dra termer tills övergångskravet uppfylls.
       // Från momentets mittnivå ska talen ligga I momentets talområde: förr
@@ -407,13 +468,26 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
       const lowB = max >= 100 ? Math.round(max / 20) : 1
       let a = 0, b = 0
       for (let i = 0; i < 60; i++) {
-        if (isAdd) {
+        if (isAdd && max <= 20) {
+          // Den lilla termen dras FÖRST. När den stora drogs först och nästan
+          // fyllde talområdet blev 44–48 % av uppgifterna "+ 1" (12 + 1,
+          // 14 + 1, 11 + 1 …) och nivån hade bara 15 olika uppgifter.
+          // Tiotalsövergång kräver två ensiffriga tal: 11 + 2 passerar ingen tia.
+          const over = cfg.carry === true
+          const low = over ? 2 : teen ? 10 : 2
+          b = !over && rng.chance(max <= 10 ? 0.15 : 0.08) ? 1 : rng.int(2, Math.max(2, Math.min(9, max - low)))
+          a = rng.int(low, Math.max(low, Math.min(over ? 9 : max, max - b)))
+          // Ibland det lilla talet först: 3 + 14 är lika mycket som 14 + 3.
+          if (rng.chance(0.35)) [a, b] = [b, a]
+        } else if (isAdd) {
           a = rng.int(Math.min(teen ? 10 : lowA, max), teen || max >= 100 ? max - lowB : max)
           b = rng.int(Math.min(lowB, Math.max(1, max - a)), Math.max(1, max - a))
         } else {
           a = rng.int(Math.min(lowA, max), max)
           b = rng.int(Math.min(lowB, a), a)
         }
+        // "10 − 5" är tiokamrater, inte växling.
+        if (cfg.carry === true && !isAdd && max > 20 && a <= 10) continue
         if (cfg.carry === undefined) break
         const crosses = isAdd ? (a % 10) + (b % 10) >= 10 : a % 10 < b % 10
         if (crosses === cfg.carry) break
@@ -453,16 +527,35 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
         // pickName två gånger kunde dra samma namn ("Vera har 7 bullar …
         // Vera har 19 bullar") och göra uppgiften självmotsägande.
         const [name, other] = pickTwoNames(rng)
-        const [, plural] = pickThing(rng)
+        const [singular, plural] = pickThing(rng)
+        const many = (n: number): string => `${n} ${n === 1 ? singular : plural}`
         const support = level <= 7
         const kind = rng.pick(isAdd ? (['andring', 'jamfor', 'saknas'] as const) : (['andring', 'jamfor'] as const))
         // I jämförelsen är den andra personen själva frågan — då får den
         // överflödiga informationen inte handla om en person alls.
         const personExtra = kind !== 'jamfor' && rng.chance(0.5)
+        // Störtalet får aldrig råka vara svaret, och hör till momentets talområde.
+        const noise = [3, 5, 8, 12, 17, 4, 6].filter((n) => n <= max && n !== a && n !== b && n !== value)
         const extra = level >= 9
-          ? personExtra ? ` ${other} har ${rng.int(2, 20)} ${plural}.` : ` Det är ${rng.int(2, 9)} grader varmt ute.`
+          ? personExtra ? ` ${other} har ${rng.pick(noise)} ${plural}.` : ` Det är ${rng.int(2, 9)} grader varmt ute.`
           : ''
         const extraNote = extra ? ' Den andra informationen behövdes inte!' : ''
+
+        // Stjärnnivåns två steg: förr var "Det är 7 grader varmt ute" nästan den
+        // enda svårigheten, och den lär sig barn snabbt att hoppa över.
+        if (level >= 8 && kind === 'andring' && value >= 2 && rng.chance(0.55)) {
+          const c = rng.int(1, Math.min(9, value - 1))
+          return numericTask({
+            generatorId: id, level, seed, value: value - c,
+            prompt: isAdd
+              ? `${name} har ${many(a)} och får ${b} till. Sedan ger ${name} bort ${c} till ${other}. Hur många ${plural} har ${name} nu?`
+              : `${name} har ${many(a)}. Först försvinner ${b}, sedan ${c} till. Hur många ${plural} är kvar?`,
+            explanation: isAdd
+              ? `Två steg: ${a} + ${b} = ${value}. Sedan ${value} − ${c} = ${value - c}.`
+              : `Två steg: ${a} − ${b} = ${value}. Sedan ${value} − ${c} = ${value - c}.`,
+            misconceptions: { [value]: 'halvvags', ...(value - c + 1 === value ? {} : { [value - c + 1]: 'en-fel' as const }) },
+          })
+        }
 
         if (kind === 'saknas') {
           // a + ? = a + b: den sökta delen. Felet att lägga ihop allt fångas.
@@ -474,7 +567,7 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
           })
           return numericTask({
             generatorId: id, level, seed, value: b,
-            prompt: `${name} hade ${a} ${plural}. Sedan fick ${name} några till och har nu ${whole}.${extra} Hur många fick ${name}?`,
+            prompt: `${name} hade ${many(a)}. Sedan fick ${name} några till och har nu ${whole}.${extra} Hur många fick ${name}?`,
             visual: support ? model(false) : { kind: 'ingen' },
             solution: model(true),
             explanation: `Helheten är ${whole} och en del är ${a}. Den andra delen: ${whole} − ${a} = ${b}.${extraNote}`,
@@ -505,8 +598,8 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
           return numericTask({
             generatorId: id, level, seed, value,
             prompt: isAdd
-              ? `${name} har ${a} ${plural}. ${other} har ${b} fler än ${name}.${extra} Hur många ${plural} har ${other}?`
-              : `${name} har ${a} ${plural}. ${other} har ${b} färre än ${name}.${extra} Hur många ${plural} har ${other}?`,
+              ? `${name} har ${many(a)}. ${other} har ${b} fler än ${name}.${extra} Hur många ${plural} har ${other}?`
+              : `${name} har ${many(a)}. ${other} har ${b} färre än ${name}.${extra} Hur många ${plural} har ${other}?`,
             visual: support ? model(false) : { kind: 'ingen' },
             solution: model(true),
             explanation: isAdd
@@ -528,8 +621,8 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
               total: { row: 0, text: `${a}` },
             }
         const prompt = isAdd
-          ? `${name} har ${a} ${plural} och får ${b} till.${extra} Hur många ${plural} har ${name} nu?`
-          : `${name} har ${a} ${plural} och ger bort ${b}.${extra} Hur många ${plural} har ${name} kvar?`
+          ? `${name} har ${many(a)} och får ${b} till.${extra} Hur många ${plural} har ${name} nu?`
+          : `${name} har ${many(a)} och ger bort ${b}.${extra} Hur många ${plural} har ${name} kvar?`
         return numericTask({
           generatorId: id, level, seed, prompt, value,
           visual: support ? model(false) : { kind: 'ingen' },
@@ -561,7 +654,8 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
         spokenPrompt: isAdd ? `Vad är ${a} plus ${b}?` : `Vad är ${a} minus ${b}?`,
         value,
         visual: level <= cfg.visualUpTo ? tiobasOp(isAdd ? '+' : '−', a, b) : { kind: 'ingen' },
-        solution: hopSolution(a, b, isAdd),
+        // Räknar förklaringen uppåt får bilden inte hoppa bakåt.
+        solution: !isAdd && a < 10 && b * 2 > a ? undefined : hopSolution(a, b, isAdd),
         explanation: addSubSteps(a, b, isAdd),
         misconceptions: mis,
         // Bara när ett tal är tresiffrigt: 45 − 9 räknas i huvudet (via tian),
@@ -584,7 +678,7 @@ const subtraktion020 = makeAddSub('subtraktion-0-20', { ranges: [12, 15, 20, 20]
 const addSub020 = makeAddSub('add-sub-0-20', { ranges: [12, 15, 20, 20], carry: false, visualUpTo: 4 })
 const tiotalsovergang = makeAddSub('tiotalsovergang-20', { ranges: [14, 16, 18, 20], carry: true, visualUpTo: 5 })
 const addSub0100 = makeAddSub('add-sub-0-100', { ranges: [40, 60, 100, 100], carry: false, visualUpTo: 4 })
-const vaxling0100 = makeAddSub('vaxling-0-100', { ranges: [50, 70, 100, 100], carry: true, visualUpTo: 4 })
+const vaxling0100 = makeAddSub('vaxling-0-100', { ranges: [50, 70, 100, 100], carry: true, addShare: 0.3, visualUpTo: 4 })
 const addSub01000 = makeAddSub('add-sub-0-1000', { ranges: [300, 500, 1000, 1000], visualUpTo: 2, storyFrom: 5, columnar: true })
 
 // ---------- Tiotal och ental (åk 2) ----------
@@ -616,11 +710,35 @@ const positionssystem100 = g('positionssystem-100', (level, seed, rng) => {
       misconceptions: { [tens]: 'positionsfel', [ones]: 'positionsfel', [ones * 10 + tens]: 'positionsfel', [tens + ones]: 'positionsfel' },
     })
   }
+  // Samma tal, byggt på ett annat sätt: 34 är också 2 tiotal och 14 ental. Det
+  // är växlingens hemlighet, och går inte att lösa med "skriv ihop siffrorna".
+  if (level >= 5 && tens >= 2 && rng.chance(0.3)) {
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `${n} byggs med ${tens - 1} tiotal. Hur många ental behövs?`,
+      value: ones + 10,
+      solution: tiobas(n),
+      explanation: `${n} är ${tens} tiotal och ${ones} ental. Växla ett tiotal till tio ental: ${tens - 1} tiotal och ${ones + 10} ental.`,
+      misconceptions: { [ones]: 'positionsfel', [10]: 'halvvags' },
+    })
+  }
+  // Samma idé från andra hållet: siffrans VÄRDE, inte bara dess plats.
+  if (level >= 3 && tens !== ones && rng.chance(0.45)) {
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Hur mycket är siffran ${tens} värd i talet ${n}?`,
+      value: tens * 10,
+      explanation: `${tens} står på tiotalsplatsen: ${tens} tiotal är ${tens * 10}.`,
+      misconceptions: { [tens]: 'positionsfel', [ones]: 'positionsfel', [n]: 'positionsfel' },
+    })
+  }
   return numericTask({
     generatorId: id, level, seed,
     prompt: `Hur många tiotal finns i talet ${n}?`,
     value: tens,
-    visual: level <= 5 ? tiobas(n) : { kind: 'ingen' },
+    // Stavarna bara i början: med tre stavar bredvid "tiotal i 39?" räknar
+    // barnet stavar och möter aldrig siffran.
+    visual: level <= 2 ? tiobas(n) : { kind: 'ingen' },
     explanation: `${n} är ${tens} tiotal och ${ones} ental.`,
     misconceptions: { [ones]: 'positionsfel', [n]: 'positionsfel' },
   })
@@ -663,7 +781,7 @@ const storaTal = g('stora-tal', (level, seed, rng) => {
         [Math.min(a, b).toLocaleString('sv-SE'), 'jamfor-storlek'],
         [c.toLocaleString('sv-SE'), 'jamfor-storlek'],
       ],
-      explanation: `Flest siffror vinner. Har talen lika många siffror jämför du platserna från vänster — första platsen där de skiljer sig avgör.`,
+      explanation: `${hi.toLocaleString('sv-SE')} är störst. ${String(a).length === String(b).length ? 'Två av talen har lika många siffror: jämför dem från vänster. Första platsen där de skiljer sig avgör.' : 'Det har flest siffror.'}`,
     })
   }
   if (kind === 'plus-tiopotens') {
@@ -686,6 +804,9 @@ const storaTal = g('stora-tal', (level, seed, rng) => {
     generatorId: id, level, seed,
     prompt: `Vilken siffra står på ${places[pi]}splatsen i ${a.toLocaleString('sv-SE')}?`,
     value: digit,
+    solution: { kind: 'platser', value: a, place: pi },
+    // Grannplatsens siffra: barnet räknade platserna från fel håll eller en för långt.
+    misconceptions: Object.fromEntries([...String(a)].map(Number).filter((d) => d !== digit).map((d) => [d, 'positionsfel' as const])),
     explanation: `Räkna platserna från höger: ental, tiotal, hundratal … ${places[pi]}splatsen har siffran ${digit}.`,
   })
 })
@@ -706,7 +827,7 @@ const negativaTal = g('negativa-tal', (level, seed, rng) => {
       // Hoppet går via nollan — precis som förklaringen räknar.
       solution: { kind: 'tallinje', min: -span, max: span, hops: from === 0 ? [from, to] : [from, 0, to] },
       explanation: from === 0
-        ? `Från 0 upp till ${to} är det ${to} steg — alltså ${to} grader.`
+        ? `Från 0 upp till ${to} är det ${to} steg — alltså ${to} ${to === 1 ? 'grad' : 'grader'}.`
         : `Från ${from} till 0 är det ${-from} steg, sedan ${to} till: ${-from} + ${to} = ${to - from}.`,
       misconceptions: { [Math.abs(to + from)]: 'fel-raknesatt' },
     })
@@ -718,9 +839,11 @@ const negativaTal = g('negativa-tal', (level, seed, rng) => {
     prompt: `Vad är ${a} − ${b}?`,
     spokenPrompt: `Vad är ${a} minus ${b}?`,
     value: a - b,
-    visual: { kind: 'tallinje', min: -span, max: span, highlight: a },
+    // Linjen måste nå ända till svaret: 0 − 12 på en linje till −10 gick inte
+    // att räkna fram (granskning dec 2026).
+    visual: { kind: 'tallinje', min: Math.min(-span, a - b), max: span, highlight: a },
     // Först ner till nollan, sedan vidare under den: där blir talen negativa.
-    solution: { kind: 'tallinje', min: -span, max: span, hops: a === 0 ? [a, a - b] : [a, 0, a - b] },
+    solution: { kind: 'tallinje', min: Math.min(-span, a - b), max: span, hops: a === 0 ? [a, a - b] : [a, 0, a - b] },
     explanation: `Gå ${b} steg åt vänster från ${a} — du hamnar under nollan, på ${a - b}.`,
     misconceptions: { [b - a]: 'fel-raknesatt' },
   })
@@ -734,8 +857,10 @@ const rimlighet = g('rimlighet', (level, seed, rng) => {
   // växte talen till 900 redan på mellannivå och kunskapskollen bestod av
   // tresiffriga tal som kommer först i åk 3. Stjärnnivån går vidare.
   const max = level <= 7 ? lerpInt(level, 40, 130) : lerpInt(level, 100, 900)
-  const a = rng.int(Math.round(max / 4), Math.round(max / 2))
-  const b = rng.int(Math.round(max / 4), Math.round(max / 2))
+  // Jämna tiotal har inget att avrunda ("290 ≈ 290").
+  const odd = (n: number): number => (n % 10 === 0 ? n + rng.pick([1, 2, 3, 4]) : n)
+  const a = odd(rng.int(Math.round(max / 4), Math.round(max / 2)))
+  const b = odd(rng.int(Math.round(max / 4), Math.round(max / 2)))
   const round = (n: number): number => Math.round(n / 10) * 10
   // Rätt svar = SAMMA metod som förklaringen lär ut (avrunda varje term, addera
   // sen). round(a+b) kunde skilja sig (15+15: metoden ger 40, round(30)=30) —
@@ -799,22 +924,26 @@ const kontrollMotsatt = g('kontroll-motsatt', (level, seed, rng) => {
 
 const overslagsrakning = g('overslagsrakning', (level, seed, rng) => {
   const id = 'gen.overslagsrakning'
-  const nearHundred = (): number => rng.int(1, 9) * 100 + rng.pick([-8, -5, -3, 2, 4, 7] as const)
+  // Nivån ändrar talen: först tiotal, sedan hundratal, på stjärnnivån
+  // tusental. Förr var uppgifterna desamma på alla nivåer.
+  const unit = level <= 3 ? 10 : level <= 7 ? 100 : 1000
+  const off = level <= 3 ? [-2, -1, 1, 2] : level <= 7 ? [-8, -5, -3, 2, 4, 7] : [-40, -25, -10, 15, 30, 45]
+  const nearHundred = (): number => rng.int(level <= 3 ? 2 : 1, 9) * unit + rng.pick(off)
   const a = nearHundred()
   let b = nearHundred()
   const isAdd = rng.chance(0.6)
-  const roundedA = Math.round(a / 100) * 100
-  let roundedB = Math.round(b / 100) * 100
+  const roundedA = Math.round(a / unit) * unit
+  let roundedB = Math.round(b / unit) * unit
   // Subtraktion med samma hundratal gav överslaget 0 och bara en distraktor —
   // tvinga fram olika hundratal (b hålls kvar nära ett hundratal).
   if (!isAdd && roundedA === roundedB) {
-    b = roundedB >= 500 ? b - 100 : b + 100
-    roundedB = Math.round(b / 100) * 100
+    b = roundedB >= 5 * unit ? b - unit : b + unit
+    roundedB = Math.round(b / unit) * unit
   }
   const correct = isAdd ? roundedA + roundedB : Math.abs(roundedA - roundedB)
   const distractors = uniqueDistractors(correct, [
-    [correct + 100, 'en-fel'],
-    [correct - 100, 'en-fel'],
+    [correct + unit, 'en-fel'],
+    [correct - unit, 'en-fel'],
     [correct * 10, 'positionsfel'],
     [Math.round(correct / 10), 'positionsfel'],
   ])
@@ -824,7 +953,7 @@ const overslagsrakning = g('overslagsrakning', (level, seed, rng) => {
     spokenPrompt: `Överslag: ungefär vad är ${Math.max(a, b)} ${isAdd ? 'plus' : 'minus'} ${Math.min(a, b)}?`,
     correct: String(correct),
     distractors,
-    explanation: `Avrunda till närmaste hundratal: ${Math.max(roundedA, roundedB)} ${isAdd ? '+' : '−'} ${Math.min(roundedA, roundedB)} = ${correct}.`,
+    explanation: `Avrunda till närmaste ${unit === 10 ? 'tiotal' : unit === 100 ? 'hundratal' : 'tusental'}: ${Math.max(roundedA, roundedB)} ${isAdd ? '+' : '−'} ${Math.min(roundedA, roundedB)} = ${correct}.`,
   })
 })
 

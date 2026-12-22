@@ -37,7 +37,6 @@ export function ParentNotes({ onGo }: { onGo(tab: 'sakerhet'): void }) {
   const { children } = household
   const now = new Date()
   const [lastRead, setLastRead] = useParentNote('nytt')
-  const [weekHidden, hideWeek] = useParentNote('forsta-veckan')
   const news = unreadNews(NEWS, children, lastRead)
   const setup = pendingSetup(household, now)
   return (
@@ -61,7 +60,18 @@ export function ParentNotes({ onGo }: { onGo(tab: 'sakerhet'): void }) {
           {news.map((n) => <NewsEntry key={n.date} title={n.title} lines={n.lines} />)}
         </NoteCard>
       )}
-      {!weekHidden && inFirstWeeks(children, now) && (
+    </>
+  )
+}
+
+/** Under barnens rapporter: bra att veta, men inget att bläddra förbi varje
+    kväll för att nå dem (granskning dec 2026). */
+export function FirstWeeksNote() {
+  const { children } = useStore().household
+  const [weekHidden, hideWeek] = useParentNote('forsta-veckan')
+  return (
+    <>
+      {!weekHidden && inFirstWeeks(children, new Date()) && (
         <NoteCard title="🌱 Så brukar det vara i början" tint="#2F8F5B" dismissLabel="Dölj" onDismiss={() => hideWeek('1')}>
           <ul style={list}>
             <li><strong>Det kan kännas lätt.</strong> Appen börjar tryggt och höjer svårigheten när barnet svarar rätt. Är det fortfarande för lätt efter några dagar kan du ändra under Barn & tid.</li>
@@ -90,7 +100,7 @@ export function NewsArchive() {
   return (
     <details style={{ marginTop: 12 }}>
       <summary style={{ cursor: 'pointer', fontSize: 13.5, fontWeight: 800, padding: '8px 0' }}>Tidigare nyheter</summary>
-      {NEWS.map((n) => <NewsEntry key={n.date} title={`${n.title} (${n.date})`} lines={n.lines} />)}
+      {NEWS.map((n) => <NewsEntry key={n.date} title={`${n.title} (${n.date.slice(0, 10)})`} lines={n.lines} />)}
     </details>
   )
 }

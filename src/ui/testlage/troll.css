@@ -1,0 +1,38 @@
+/* Trollet räknade fel (prov, bara testläget). */
+.troll { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden;
+  padding: calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+.troll__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.troll__scene { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) minmax(190px, 260px); gap: 14px; align-items: center; }
+.troll__mid { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
+.troll__say, .troll__ask, .troll__board {
+  background: linear-gradient(#FBF4E2, #F0E6CD); color: #35302E; border: 2px solid #A97C2E; border-radius: 16px; }
+.troll__say { padding: 10px 14px; font-weight: 800; font-size: 16.5px; line-height: 1.35; text-align: center; min-height: 76px; display: grid; place-items: center; gap: 6px; }
+.troll__foe { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.troll__ask { padding: 9px 18px; font-weight: 900; font-size: 19px; text-align: center; }
+.troll__board { padding: 16px 24px; border-width: 3px; font-weight: 900; font-size: 40px; box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+.troll__sum { display: grid; gap: 8px; }
+.troll__row { display: flex; gap: 8px; align-items: center; }
+.troll__cell { width: 58px; height: 50px; display: grid; place-items: center; }
+.troll__note { height: 24px; font-size: 18px; color: #A2482F; }
+.troll__op { width: 30px; text-align: center; }
+.troll__line { height: 4px; border-radius: 2px; background: #35302E; }
+.troll__digit { width: 58px; height: 58px; padding: 0; font: inherit; color: #35302E; border-radius: 12px; border: 3px solid #8A7A58; background: #fff; }
+.troll__digit--open { border-color: #4A56C6; background: #FFF6D6; box-shadow: 0 0 0 3px rgba(74,86,198,.25); }
+.troll__digit--fixed { border-color: #2E8B62; background: #DDF1E4; }
+.troll__digit--find { border-style: dashed; border-color: #4A56C6; }
+.troll__buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.troll__keys { display: grid; grid-template-columns: repeat(5, 62px); gap: 9px; }
+.troll__key { height: 58px; font-size: 26px; font-weight: 900; font-family: inherit; color: #46351E; border-radius: 14px; border: 2px solid #8A6A38;
+  background: linear-gradient(180deg, #FBF4E2, #E7D8B8); box-shadow: 0 4px 0 #8A6A38; }
+.troll__stones { display: flex; gap: 6px; background: rgba(22,17,28,.78); border-radius: 999px; padding: 6px 12px; }
+.troll__stones > i { width: 13px; height: 13px; border-radius: 50%; background: #6A6474; }
+.troll__stones > i.on { background: #FFC94D; }
+@media (orientation: portrait) {
+  .troll__scene { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: start; }
+  .troll__scene > :nth-child(1) { grid-area: 1 / 1; }
+  .troll__scene > :nth-child(2) { grid-area: 2 / 1 / 3 / 3; padding-top: 20px; }
+  .troll__scene > :nth-child(3) { grid-area: 1 / 2; }
+}
+.troll__buttons > .btn { min-width: 170px; }
+.troll__tip { display: flex; align-items: center; gap: 10px; max-width: 420px; background: #FFF3CF; border: 2px solid #E0A72C; border-radius: 16px;
+  padding: 8px 14px; color: #35302E; font-weight: 800; font-size: 16px; line-height: 1.35; }

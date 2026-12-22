@@ -439,6 +439,7 @@ export function applyAnswer(
     record: {
       at: now, momentId: skill.momentId, taskRef: task.ref,
       correct, elapsedMs, misconception, errorKind, context, scratchPng,
+      ...(correct || givenAnswer === undefined ? {} : { missed: { asked: task.prompt.slice(0, 160), given: String(givenAnswer).replace('.', ',').replace('-', '−').slice(0, 40) } }),
     },
   }
 }
@@ -535,6 +536,23 @@ export function pendingGuardianYear(profile: ChildProfile): SchoolYear | undefin
     // annars nästa årskurs
   }
   return undefined
+}
+
+/**
+ * Nytt barns allra första pass (förälderns beslut, dec 2026). Ett barn i åk 2
+ * mötte två väktare och två blixtpass, 76 svar, innan det fått öva något och
+ * innan den första vännen kom. Därför får diagnosens startmoment tränas EN
+ * gång före grindarna. Ingen grind flyttas: nästa årskurs är lika låst, och
+ * så fort något pass spelats klart är väktaren eller blixten nästa steg.
+ * undefined = barnet har redan börjat, eller saknar startmoment.
+ */
+export function firstLessonId(profile: ChildProfile): string | undefined {
+  const started = profile.petProgress.lastPracticeDay !== '' ||
+    (profile.conqueredYears?.length ?? 0) > 0 ||
+    Object.values(profile.blixt ?? {}).some((b) => b?.cleared)
+  if (started || !profile.diagnosis.done) return undefined
+  return currentMomentId(profile) ??
+    MOMENTS_ORDERED.find((m) => profile.skills[m.id]?.mastery === 'in-progress' && hasGenerator(m.generatorId))?.id
 }
 
 /**

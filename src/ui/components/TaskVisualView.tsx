@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { sfx } from '../../sound'
 import type { BarModelRow, TaskVisual } from '../../domain/types'
 import { isObjektIcon, ObjektIcon } from './Icon'
 
@@ -6,13 +8,21 @@ import { isObjektIcon, ObjektIcon } from './Icon'
    grupper, bråkfigurer, klocka och rektangel.
    ============================================================ */
 
-export function TaskVisualView({ visual }: { visual: TaskVisual }) {
+/** peka: sakerna lyser upp en i taget (barnet räknar själv).
+    rakna: samma sak med siffror — bara i facit. */
+export type VisualGuide = 'peka' | 'rakna'
+
+export function TaskVisualView({ visual, guide, was }: {
+  visual: TaskVisual; guide?: VisualGuide
+  /** Så många låg där förut: de som kommit till hoppar in. */
+  was?: number
+}) {
   if (visual.kind === 'ingen') return null
   const inner = (() => {
     switch (visual.kind) {
-      case 'tiobas': return <Tiobas groups={visual.groups} op={visual.op} />
+      case 'tiobas': return <Tiobas groups={visual.groups} op={visual.op} solved={guide === 'rakna'} />
       case 'tallinje': return <Tallinje min={visual.min} max={visual.max} marks={visual.marks} highlight={visual.highlight} hops={visual.hops} />
-      case 'grupper': return <Grupper count={visual.groupCount} per={visual.itemsPerGroup} emoji={visual.emoji} />
+      case 'grupper': return <Grupper count={visual.groupCount} per={visual.itemsPerGroup} emoji={visual.emoji} guide={guide} was={was} change={visual.later && !guide ? undefined : visual.change} />
       case 'foljd': return <Foljd items={visual.items} />
       case 'brak': return <Brak parts={visual.parts} filled={visual.filled} secondary={visual.secondary} />
       case 'klocka': return <Klocka hours={visual.hours} minutes={visual.minutes} />
@@ -25,6 +35,7 @@ export function TaskVisualView({ visual }: { visual: TaskVisual }) {
       case 'kropp': return <Kropp body={visual.body} />
       case 'spegel': return <Spegel shape={visual.shape} axis={visual.axis} />
       case 'stapelmodell': return <Stapelmodell rows={visual.rows} total={visual.total} diff={visual.diff} />
+      case 'platser': return <Platser value={visual.value} place={visual.place} />
       case 'hundraruta': return <Hundraruta highlight={visual.highlight} hidden={visual.hidden} rows={visual.rows} />
     }
   })()
@@ -32,8 +43,8 @@ export function TaskVisualView({ visual }: { visual: TaskVisual }) {
   // visualen skärmens --ink/--card (som t.ex. i bosstriden är LJUSA) och då
   // blir mörka streck/siffror osynliga (t.ex. klockans siffror och timvisare).
   return (
-    <div style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', maxWidth: '100%',
+    <div className="task-visual" style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       background: 'linear-gradient(180deg, #FBF4E2, #F1E6CB)', border: '2px solid #C9B489',
       borderRadius: 16, padding: '10px 14px', color: '#2E3350',
       boxShadow: '0 2px 6px rgba(60,44,20,.18)',
@@ -42,7 +53,78 @@ export function TaskVisualView({ visual }: { visual: TaskVisual }) {
   )
 }
 
-function Tiobas({ groups, op = '+' }: { groups: { tens: number; ones: number; hundreds?: number }[]; op?: '+' | '−' }) {
+/* Minus med klossar: BARA det första talet ligger framme, och barnet tar bort
+   själv. En stav som trycks på knäcks till tio ental — växlingen blir en
+   handling i stället för en regel. Förr låg det andra talet bredvid och var
+   överstruket: den som räknade det som var kvar i "5 − 2" fick 5
+   (granskning dec 2026). Säger aldrig hur många som är kvar. */
+function TaBort({ from, take, solved }: { from: { tens: number; ones: number }; take: { tens: number; ones: number }; solved: boolean }) {
+  // Facit och Pis exempel visar hela vägen: knäckt stav och borttagna klossar.
+  const crack = solved && take.ones > from.ones ? 1 : 0
+  const [broken, setBroken] = useState(crack)
+  const [goneTens, setGoneTens] = useState<readonly number[]>(() => solved ? Array.from({ length: take.tens }, (_, i) => from.tens - crack - 1 - i) : [])
+  const [gone, setGone] = useState<readonly number[]>(() => solved ? Array.from({ length: take.ones }, (_, i) => from.ones + crack * 10 - 1 - i) : [])
+  const tens = from.tens - broken
+  const ones = from.ones + broken * 10
+  const size = ones > 20 ? 26 : 32
+  const toggle = (list: readonly number[], i: number): readonly number[] => list.includes(i) ? list.filter((x) => x !== i) : [...list, i]
+  const whole = Array.from({ length: tens }, (_, i) => i).filter((i) => !goneTens.includes(i))
+  const n = take.tens * 10 + take.ones
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', justifyContent: 'center' }}>
+        {tens > 0 && (
+          <div style={{ display: 'flex', gap: 5 }}>
+            {Array.from({ length: tens }).map((_, i) => {
+              const off = goneTens.includes(i)
+              return (
+                <button key={i} disabled={solved} aria-label={off ? 'Borttagen stav' : 'En stav med tio'} aria-pressed={off}
+                  onClick={() => { sfx.klick(); setGoneTens(toggle(goneTens, i)) }}
+                  style={{
+                    width: 26, height: 118, padding: 0, borderRadius: 6, border: off ? '2px dashed #B9A67E' : 0,
+                    background: off ? 'transparent' : 'repeating-linear-gradient(180deg, transparent 0 10.3px, rgba(255,255,255,.55) 10.3px 11.8px), var(--primary)',
+                  }} />
+              )
+            })}
+          </div>
+        )}
+        {ones > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ones > 20 ? 10 : 5}, ${size}px)`, gap: 4 }}>
+            {Array.from({ length: ones }).map((_, i) => {
+              const off = gone.includes(i)
+              return (
+                <button key={i} disabled={solved} aria-label={off ? 'Borttagen kloss' : 'En kloss'} aria-pressed={off}
+                  onClick={() => { sfx.klick(); setGone(toggle(gone, i)) }}
+                  style={{
+                    width: size, height: size, padding: 0, borderRadius: 7,
+                    border: off ? '2px dashed #B9A67E' : '2px solid #D9533F', background: off ? 'transparent' : 'var(--coral)',
+                  }} />
+              )
+            })}
+          </div>
+        )}
+      </div>
+      {!solved && (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <span style={{ fontSize: 14.5, fontWeight: 800, color: '#6A5836' }}>Tryck för att ta bort {n}</span>
+          {from.tens > 0 && (
+            <button className="chip" style={{ minHeight: 40 }} disabled={whole.length === 0 || broken >= 3}
+              onClick={() => { sfx.duns(); setGoneTens(goneTens.filter((g) => g !== tens - 1)); setBroken(broken + 1) }}>
+              Knäck en stav
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Tiobas({ groups, op = '+', solved = false }: { groups: { tens: number; ones: number; hundreds?: number }[]; op?: '+' | '−'; solved?: boolean }) {
+  if (op === '−' && groups.length === 2 && !groups.some((g) => g.hundreds)) {
+    const [a, b] = groups
+    // key: nytt tal, nya klossar.
+    return <TaBort key={`${a.tens}-${a.ones}-${b.tens}-${b.ones}-${solved}`} from={a} take={b} solved={solved} />
+  }
   return (
     <div style={{ display: 'flex', gap: 22, justifyContent: 'center', alignItems: 'flex-end', flexWrap: 'wrap' }}>
       {groups.map((g, gi) => {
@@ -159,19 +241,41 @@ function Foljd({ items }: { items: string[] }) {
       {items.map((key, i) => (
         isObjektIcon(key)
           ? <ObjektIcon key={i} name={key} size={40} />
-          : <span key={i} style={{ fontSize: 34 }}>{key}</span>
+          : key === '?' ? <Lucka key={i} /> : <span key={i} style={{ fontSize: 34 }}>{key}</span>
       ))}
-      <span style={{
-        width: 44, height: 44, borderRadius: 12, border: '3px dashed var(--sun)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 26, fontWeight: 900, color: 'var(--sun-ink)',
-      }}>?</span>
+      {!items.includes('?') && <Lucka />}
     </div>
   )
 }
 
-function Grupper({ count, per, emoji }: { count: number; per: number; emoji: string }) {
-  const items = Array.from({ length: per })
+const Lucka = () => (
+  <span style={{
+    width: 44, height: 44, borderRadius: 12, border: '3px dashed var(--sun)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    fontSize: 26, fontWeight: 900, color: 'var(--sun-ink)',
+  }}>?</span>
+)
+
+/** Platstabellen i facit: samma tabell som i genomgången, med platsen utpekad. */
+function Platser({ value, place }: { value: number; place: number }) {
+  const names = ['Ental', 'Tiotal', 'Hundratal', 'Tusental', 'Tiotusental', 'Hundratusental']
+  const digits = [...String(value)]
+  return (
+    <table className="places">
+      <thead><tr>{digits.map((_, i) => {
+        const at = digits.length - 1 - i
+        return <th key={i} className={at === place ? 'is-it' : ''}>{names[at] ?? ''}</th>
+      })}</tr></thead>
+      <tbody><tr>{digits.map((d, i) => <td key={i} className={digits.length - 1 - i === place ? 'is-it' : ''}>{d}</td>)}</tr></tbody>
+    </table>
+  )
+}
+
+function Grupper({ count, per, emoji, guide, was, change }: { count: number; per: number; emoji: string; guide?: VisualGuide; was?: number; change?: 1 | -1 }) {
+  // Den som kommer rullar in, den som försvinner bleknar bort: förr stod
+  // bilden still, och barnet skrev antalet det såg (granskning dec 2026).
+  const items = Array.from({ length: per + (change === 1 ? 1 : 0) })
+  const mover = change === 1 ? per : change === -1 ? per - 1 : -1
   // Få föremål = stora föremål: yngsta barnet pekar och räknar på skärmen,
   // och 24 px var för smått för ett sexårsfinger (granskning dec 2026).
   const total = count * per
@@ -183,11 +287,19 @@ function Grupper({ count, per, emoji }: { count: number; per: number; emoji: str
           display: 'grid', gridTemplateColumns: `repeat(${Math.min(per, 5)}, auto)`, gap: 3,
           background: 'var(--card)', border: '2px dashed var(--line)', borderRadius: 12, padding: '8px 10px',
         }}>
-          {items.map((_, i) => (
-            isObjektIcon(emoji)
-              ? <ObjektIcon key={i} name={emoji} size={size} />
-              : <span key={i} style={{ fontSize: size - 4 }}>{emoji}</span>
-          ))}
+          {items.map((_, i) => {
+            const n = g * per + i
+            return (
+              <span
+                key={guide ? `${guide}-${i}` : i}
+                className={i === mover ? (change === 1 ? 'item-comes' : 'item-goes') : guide && total <= 20 ? 'count-item' : was !== undefined && n >= was ? 'pop-big' : undefined}
+                style={{ position: 'relative', display: 'block', fontSize: size - 4, animationDelay: i === mover ? undefined : `${n * 0.45}s` }}
+              >
+                {isObjektIcon(emoji) ? <ObjektIcon name={emoji} size={size} /> : emoji}
+                {guide === 'rakna' && total <= 20 && !(change === -1 && i === mover) && <b className="count-badge" style={{ animationDelay: `${n * 0.45}s` }}>{n + 1}</b>}
+              </span>
+            )
+          })}
         </div>
       ))}
     </div>

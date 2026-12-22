@@ -299,6 +299,14 @@ export function campAccess(child: ChildProfile, at: Date): CampAccess {
   return peekSecondsLeft(child, at) > 0 ? 'peek' : 'closed-before'
 }
 
+/** Kan barnet möta vännen som väntar bakom stenen NU? Också under snabbtitten:
+    mötet pausar lägrets klocka. Knappen "Det prasslar …" får bara visas när
+    det är sant, annars bryts löftet till en sexåring (granskning dec 2026). */
+export function canMeetFriend(child: ChildProfile, at: Date): boolean {
+  const access = campAccess(child, at)
+  return child.petProgress.encounter !== undefined && (access === 'open' || access === 'peek')
+}
+
 /** Bokför förbrukad lägertid. Kallas i klumpar (var 15:e s och vid utgång)
     från PetHomeScreen — inte varje sekund, som gav 180 lagringsskrivningar
     per besök och lät lägret alltid "vinna" synkkrocken. */

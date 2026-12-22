@@ -118,7 +118,7 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         action={<button className="btn btn-quiet" onClick={() => onGo('sakerhet')}>Till Säkerhet →</button>}
       >
         Med en kontrollfråga kan du återställa en glömd PIN-kod direkt. Välj något barnen inte kan svaret på.
-        Där byter du också själva koden.
+        Där byter du också själva koden. Har en familj du bjudit in glömt sin kod hjälper du dem under Bjud in.
       </Step>
 
       <div style={card}>

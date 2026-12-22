@@ -172,6 +172,28 @@ describe('granskning av uppgifterna', () => {
     }
   })
 
+  it('växling förklaras med samma ord som lektionen, och räkningen stämmer', () => {
+    let hittade = 0
+    for (const seed of seeds) {
+      const t = generateTask('gen.vaxling-0-100', 5, seed)
+      const m = /^Växla ett tiotal: (\d+) är (\d+) tiotal och (\d+) ental\. Ental: \d+ − \d+ = (\d+)\. Tiotal: \d+ − \d+ = (\d+)\. Svaret är (\d+)\.$/.exec(t.explanation)
+      if (!m || t.answer.kind !== 'numeric') continue
+      hittade++
+      expect(Number(m[2]) * 10 + Number(m[3])).toBe(Number(m[1]))
+      expect(Number(m[5]) * 10 + Number(m[4])).toBe(t.answer.value)
+      expect(Number(m[6])).toBe(t.answer.value)
+    }
+    expect(hittade).toBeGreaterThan(5)
+  })
+
+  it('nivån gör skillnad: överslag och former blir svårare på stjärnnivån', () => {
+    const storst = (level: DifficultyLevel): number => Math.max(...seeds.flatMap((s) => (generateTask('gen.overslagsrakning', level, s).prompt.match(/\d+/g) ?? []).map(Number)))
+    expect(storst(2)).toBeLessThan(100)
+    expect(storst(5)).toBeLessThan(1000)
+    expect(storst(9)).toBeGreaterThan(1000)
+    for (const s of seeds) expect(generateTask('gen.former-2d', 9, s).prompt).toMatch(/tillsammans/)
+  })
+
   it('glömd minnessiffra känns igen vid tiotalsövergång', () => {
     let hittade = 0
     for (const seed of seeds) {

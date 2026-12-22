@@ -31,6 +31,19 @@ const former2d = g('former-2d', (level, seed, rng) => {
   if (level >= 6 || (shape.corners > 0 && rng.chance(0.5))) {
     // Hörnfrågan visar formen som STOR bild — barnet räknar hörnen själv.
     const target = rng.pick(pool.filter((s) => s.corners > 0))
+    // Stjärnnivån: bilden visar EN form, barnet får tänka sig resten.
+    if (level >= 8) {
+      const n = level === 8 ? 2 : rng.pick([2, 3] as const)
+      const plural = { cirkel: 'cirklar', triangel: 'trianglar', kvadrat: 'kvadrater', rektangel: 'rektanglar', femhörning: 'femhörningar', sexhörning: 'sexhörningar' }[target.name]
+      return numericTask({
+        generatorId: id, level, seed,
+        prompt: `Hur många hörn har ${n === 2 ? 'två' : 'tre'} ${plural} tillsammans?`,
+        value: n * target.corners,
+        visual: { kind: 'form', shape: target.shape },
+        explanation: `En ${target.name} har ${target.corners} hörn. ${Array(n).fill(target.corners).join(' + ')} = ${n * target.corners}.`,
+        misconceptions: { [target.corners]: 'halvvags', [n * target.corners + 1]: 'en-fel', [n * target.corners - 1]: 'en-fel' },
+      })
+    }
     return choiceTask({
       generatorId: id, level, seed, rng,
       prompt: `Hur många hörn har formen?`,
@@ -93,7 +106,7 @@ function klockForklaring(h: number, m: number): string {
   const next = names[(h + 1) % 12]
   const svar = klockText(h, m)
   if (m === 0) return `Långa visaren pekar rakt upp — då är klockan hel. Korta visaren pekar på ${h}: ${svar}.`
-  if (m === 30) return `Långa visaren pekar rakt ner — en halv timme har gått sedan ${hh}. Korta visaren står mitt emellan ${h} och ${(h % 12) + 1}. Halv betyder halvvägs TILL nästa timme: ${svar}.`
+  if (m === 30) return `Långa visaren pekar rakt ner — en halvtimme har gått sedan ${hh}. Korta visaren står mitt emellan ${h} och ${(h % 12) + 1}. Halv betyder halvvägs TILL nästa timme: ${svar}.`
   if (m === 15) return `Långa visaren pekar på 3 — en kvart (15 minuter) har gått sedan ${hh}: ${svar}.`
   if (m === 45) return `Långa visaren pekar på 9 — en kvart är kvar till ${next}: ${svar}.`
   if (m === 25) return `Långa visaren pekar på 5, det är 25 minuter — fem minuter innan halv: ${svar}.`
@@ -127,7 +140,7 @@ function makeKlocka(momentId: string, minutePool: (level: DifficultyLevel, rng: 
           correct: ratt,
           distractors: [...new Set([at(0), at(-d), at(d + 60), at(2 * d)])].filter((w) => w !== ratt).slice(0, 3).map((w) => [w, null] as [string, null]),
           visual: { kind: 'klocka', hours: h, minutes: m },
-          explanation: `Klockan visar ${at(0)}. ${om[0].toUpperCase()}${om.slice(1)} senare är den ${ratt}.`,
+          explanation: `Klockan är ${at(0).replace('klockan ', '')}. ${om[0].toUpperCase()}${om.slice(1)} senare är den ${ratt}.`,
         })
       }
       const correct = klockText(h, m)
@@ -156,10 +169,15 @@ function makeKlocka(momentId: string, minutePool: (level: DifficultyLevel, rng: 
 }
 
 const klockanHelHalv = makeKlocka('klockan-hel-halv', (level, rng) =>
-  level <= 4 ? 0 : rng.pick([0, 30] as const),
+  // Halv övas från andra nivån: förr mötte barnet bara hela timmar till nivå 4
+  // i ett moment som heter "hel och halv" (granskning dec 2026).
+  level <= 1 ? 0 : level <= 3 ? rng.pick([0, 30, 30] as const) : rng.pick([0, 30] as const),
 )
 const klockanKvart = makeKlocka('klockan-kvart', (level, rng) =>
-  level <= 3 ? rng.pick([0, 30] as const) : rng.pick([0, 15, 30, 45] as const),
+  // Kvart över först, sedan kvart i. Hel och halv är repetition.
+  level <= 1 ? rng.pick([15, 15, 30] as const)
+    : level <= 3 ? rng.pick([15, 45, 15, 45, 30] as const)
+    : rng.pick([15, 45, 15, 45, 0, 30] as const),
 )
 const klockanMinuter = makeKlocka('klockan-minuter', (level, rng) =>
   level <= 3 ? rng.pick([5, 10, 20, 25] as const) : rng.pick([5, 10, 20, 25, 35, 40, 50, 55] as const),
@@ -309,6 +327,40 @@ const omkrets = g('omkrets', (level, seed, rng) => {
       misconceptions: { [o - w]: 'halvvags', [o - 2 * w]: 'halvvags' },
     })
   }
+  const kind = rng.pick(level <= 2 ? (['rektangel'] as const) : level <= 4 ? (['rektangel', 'kvadrat', 'triangel'] as const) : (['rektangel', 'kvadrat', 'triangel', 'staket', 'kvadrat-bak'] as const))
+  if (kind === 'kvadrat') return numericTask({
+    generatorId: id, level, seed,
+    prompt: `En kvadrat har sidan ${w} cm. Vad är omkretsen?`,
+    value: 4 * w, unit: 'cm',
+    explanation: `En kvadrat har fyra lika långa sidor: 4 × ${w} = ${4 * w} cm.`,
+    misconceptions: { [w * w]: 'area-omkrets', [2 * w]: 'halvvags' },
+  })
+  if (kind === 'kvadrat-bak') return numericTask({
+    generatorId: id, level, seed,
+    prompt: `En kvadrat har omkretsen ${4 * w} cm. Hur lång är en sida?`,
+    value: w, unit: 'cm',
+    explanation: `De fyra sidorna är lika långa, så dela med fyra: ${4 * w} / 4 = ${w} cm.`,
+    misconceptions: { [2 * w]: 'halvvags', [16 * w]: 'fel-raknesatt' },
+  })
+  if (kind === 'triangel') {
+    // Tredje sidan alltid kortare än de andra två tillsammans, annars går
+    // triangeln inte att rita.
+    const s1 = w + 2, s2 = h + 2, s3 = rng.int(Math.abs(s1 - s2) + 1, s1 + s2 - 1)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `En triangel har sidorna ${s1} cm, ${s2} cm och ${s3} cm. Vad är omkretsen?`,
+      value: s1 + s2 + s3, unit: 'cm',
+      explanation: `Gå runt hela triangeln: ${s1} + ${s2} + ${s3} = ${s1 + s2 + s3} cm.`,
+      misconceptions: { [s1 + s2]: 'halvvags' },
+    })
+  }
+  if (kind === 'staket') return numericTask({
+    generatorId: id, level, seed,
+    prompt: `En hage är ${w} m lång och ${h} m bred. Grinden är 2 m och resten är staket. Hur långt är staketet?`,
+    value: 2 * (w + h) - 2, unit: 'm',
+    explanation: `Runt hela hagen är det ${2 * (w + h)} m. Grinden tar 2 m: ${2 * (w + h)} − 2 = ${2 * (w + h) - 2} m.`,
+    misconceptions: { [2 * (w + h)]: 'halvvags', [w * h]: 'area-omkrets', [w * h - 2]: 'area-omkrets' },
+  })
   return numericTask({
     generatorId: id, level, seed,
     prompt: `En rektangel är ${w} cm bred och ${h} cm hög. Vad är omkretsen?`,
@@ -336,6 +388,32 @@ const area = g('area', (level, seed, rng) => {
       unit: 'cm²',
       explanation: `Triangeln är en halv rektangel: ${base} × ${h} / 2 = ${(base * h) / 2} cm².`,
       misconceptions: { [base * h]: 'halvvags', [base + h]: 'area-omkrets' },
+    })
+  }
+  const kind = rng.pick(level <= 2 ? (['rektangel'] as const) : level <= 4 ? (['rektangel', 'rektangel', 'kvadrat'] as const) : (['rektangel', 'kvadrat', 'bak', 'hornrum'] as const))
+  if (kind === 'kvadrat') return numericTask({
+    generatorId: id, level, seed,
+    prompt: `En kvadrat har sidan ${w} cm. Vad är arean?`,
+    value: w * w, unit: 'cm²',
+    explanation: `${w} rader med ${w} rutor i varje: ${w} × ${w} = ${w * w} cm².`,
+    misconceptions: { ...(4 * w === w * w ? {} : { [4 * w]: 'area-omkrets' }), ...(2 * w === w * w ? {} : { [2 * w]: 'area-omkrets' }) },
+  })
+  if (kind === 'bak') return numericTask({
+    generatorId: id, level, seed,
+    prompt: `En rektangel har arean ${w * h} cm² och är ${w} cm bred. Hur hög är den?`,
+    value: h, unit: 'cm',
+    explanation: `Bredden gånger höjden ska bli ${w * h}: ${w * h} / ${w} = ${h} cm.`,
+    misconceptions: { [w * h - w]: 'fel-raknesatt', [w * h - 2 * w]: 'area-omkrets' },
+  })
+  if (kind === 'hornrum') {
+    // Två rektanglar som läggs ihop: arean går att dela upp och summera.
+    const w2 = rng.int(2, 6), h2 = rng.int(2, 6)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Ett golv består av två delar: en är ${w} m gånger ${h} m och en är ${w2} m gånger ${h2} m. Hur stor är hela golvets area?`,
+      value: w * h + w2 * h2, unit: 'm²',
+      explanation: `Räkna en del i taget: ${w} × ${h} = ${w * h} och ${w2} × ${h2} = ${w2 * h2}. Tillsammans ${w * h + w2 * h2} m².`,
+      misconceptions: { [w * h]: 'halvvags', [w2 * h2]: 'halvvags', [w + h + w2 + h2]: 'area-omkrets' },
     })
   }
   return numericTask({
@@ -430,6 +508,8 @@ const former3d = g('former-3d', (level, seed, rng) => {
     const [obj, k] = rng.pick(VARDAG)
     return choiceTask({
       generatorId: id, level, seed, rng,
+      // Bild i början: utan den gissade sexåringen på ordet (dec 2026).
+      ...(level <= 3 ? { visual: { kind: 'kropp' as const, body: k } } : {}),
       prompt: `Vilken form är ${obj}?`, correct: nameOf(k), distractors: nameChoices(k),
       explanation: `${obj[0].toUpperCase()}${obj.slice(1)} har formen av ${enOf(k)}.`,
     })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AnswerRecord, ChildProfile } from '../domain/types'
 import { emptyPetProgress } from '../domain/pet-home'
-import { supportNeeds, weeklyReport } from './report'
+import { lastPracticed, supportNeeds, tonight, weeklyReport } from './report'
 
 /* Översiktens "senaste 7 dagarna" ska räkna samma dagar som "Dag för dag":
    idag och sex kalenderdagar bakåt (granskningen dec 2026 — översikten
@@ -87,5 +87,32 @@ describe('Behöver stöd (föräldravyn)', () => {
     const needs = supportNeeds(c, '2026-12-19T12:00:00Z')
     expect(needs.map((n) => n.momentId)).toEqual(['addition-0-20', 'subtraktion-0-20'])
     expect(needs[0]).toMatchObject({ answers: 10, correct: 3 })
+  })
+})
+
+describe('I kväll (föräldravyn)', () => {
+  const at = '2026-12-18T16:00:00Z'
+  const miss = (given: string, misconception?: AnswerRecord['misconception']): AnswerRecord => ({
+    at, momentId: 'vaxling-0-100', taskRef: { generatorId: 'gen.vaxling-0-100', level: 3, seed: 1 }, correct: false, elapsedMs: 9000,
+    context: 'ovning', misconception, missed: { asked: '42 − 9 = ?', given },
+  })
+  const right: AnswerRecord = { ...miss('33'), correct: true, missed: undefined }
+  it('visar mönstret, ett exempel på just det, och ett råd', () => {
+    const c = kid([right, right, miss('47', 'glomd-vaxling'), miss('47', 'glomd-vaxling'), miss('12'), miss('5')], {})
+    const t = tonight(c, '2026-12-19T18:00:00Z')!
+    expect(t).toMatchObject({ momentId: 'vaxling-0-100', correct: 2, answers: 6, example: { asked: '42 − 9 = ?', given: '47' } })
+    expect(t.advice).toMatch(/växla/)
+  })
+  it('hittar inte på ett mönster, och säger inget när inget hakar', () => {
+    expect(tonight(kid([right, right, miss('1'), miss('2'), miss('3', 'en-fel'), miss('4')], {}), at)!.advice).toBeUndefined()
+    expect(tonight(kid([right, right, right, miss('1')], {}), at)).toBeUndefined()
+  })
+  it('drar inga slutsatser av sex svar, och säger aldrig slarv', () => {
+    const quick = Array.from({ length: 6 }, () => ({ ...miss('1', 'en-fel'), errorKind: 'slarv' as const }))
+    expect(weeklyReport(kid(quick, {}), '2026-12-19T18:00:00Z').notes.join(' ')).not.toMatch(/svåra|slarv/i)
+    expect(weeklyReport(kid([...quick, ...quick, ...quick, ...quick], {}), '2026-12-19T18:00:00Z').notes.join(' ')).not.toMatch(/slarv/i)
+  })
+  it('köksbordsfrågan handlar om det barnet övade senast, inte om diagnosen', () => {
+    expect(lastPracticed(kid([right, { ...right, momentId: 'stora-tal', context: 'diagnos' }], {}))).toBe('vaxling-0-100')
   })
 })

@@ -1,3 +1,4 @@
+import { MissedList, type MissedTask } from '../components/MissedList'
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../domain/types'
 import { momentById } from '../../domain/curriculum'
@@ -7,6 +8,7 @@ import {
 } from '../../engine/blixt'
 import { sfx } from '../../sound'
 import { fireConfetti } from '../fx/confetti'
+import { JourneyStrip } from '../components/JourneyStrip'
 import { Keypad } from '../components/Keypad'
 import { Pi } from '../components/Pi'
 import { Icon } from '../components/Icon'
@@ -32,6 +34,7 @@ export function BlixtScreen() {
   const [value, setValue] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(BLIXT_SECONDS)
   const [correct, setCorrect] = useState(0)
+  const [missed, setMissed] = useState<MissedTask[]>([])
   const [attempted, setAttempted] = useState(0)
   const [flash, setFlash] = useState<'ratt' | 'fel' | null>(null)
   const taskStartedAt = useRef(Date.now())
@@ -83,6 +86,7 @@ export function BlixtScreen() {
 
   if (!child || !kind) return null
   const cfg = blixtConfig(kind)
+  const worldId = momentById(cfg.unlockMomentId).worldId
   const target = blixtTarget(kind, store.household.blixtTargets)
   const previousBest = child.blixt?.[kind]?.best ?? 0
   const alreadyCleared = child.blixt?.[kind]?.cleared ?? false
@@ -98,6 +102,7 @@ export function BlixtScreen() {
     setPhase('running')
     setCorrect(0)
     setAttempted(0)
+    setMissed([])
     setSecondsLeft(BLIXT_SECONDS)
     setValue('')
     setTask(blixtTask(kind, child))
@@ -117,8 +122,10 @@ export function BlixtScreen() {
     store.recordAnswer(task, isCorrect, Date.now() - taskStartedAt.current, 'blixt', given)
     const nextAttempted = attempted + 1
     setCorrect((n) => n + (isCorrect ? 1 : 0))
+    if (!isCorrect) setMissed((l) => [...l, { ...task, given }])
     setAttempted(nextAttempted)
     setFlash(isCorrect ? 'ratt' : 'fel')
+    if (isCorrect) sfx.blixtRatt()
     window.setTimeout(() => setFlash(null), 250)
     setValue('')
     // FK: rundan tar slut efter ett fast antal frågor (ingen klocka).
@@ -129,7 +136,7 @@ export function BlixtScreen() {
 
   if (phase === 'intro') {
     return (
-      <Center>
+      <Center worldId={worldId}>
         <Icon name="blixt" size={54} />
         <h2 style={h2}>Blixtpass: {cfg.title}</h2>
         <p style={pStyle}>
@@ -154,7 +161,7 @@ export function BlixtScreen() {
     const cleared = timed ? correct >= target : correct >= BLIXT_UNTIMED_PASS
     const newlyOpened = cleared && !clearedBefore.current
     return (
-      <Center>
+      <Center worldId={worldId}>
         <Pi mood="hejar" size={100} />
         <h2 style={h2}>
           {timed
@@ -171,8 +178,11 @@ export function BlixtScreen() {
               ? `${Math.max(0, target - correct)} kvar till målet (${target}). Träna lite till och försök igen — du är på väg!`
               : `Nästan! Klara ${BLIXT_UNTIMED_PASS} rätt så öppnas vägen. Försök igen när du vill — det gör inget att det tar tid.`}
         </p>
+        <MissedList tasks={missed} />
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-quiet" onClick={() => store.go('home')}>Till kartan</button>
+          {/* Texten säger "träna lite till": då ska knappen finnas här. */}
+          {!cleared && <button className="btn btn-quiet" onClick={() => store.startSession(cfg.unlockMomentId, true)}>Träna lite till</button>}
           <button className="btn btn-primary" onClick={start}>{cleared ? 'En gång till!' : 'Försök igen!'}</button>
         </div>
       </Center>
@@ -182,7 +192,8 @@ export function BlixtScreen() {
   const progress = timed ? secondsLeft / BLIXT_SECONDS : attempted / BLIXT_UNTIMED_COUNT
 
   return (
-    <div className="screen-fade" style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))', gap: 10 }}>
+    <div className="screen-fade" style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))', gap: 10,
+      background: `radial-gradient(ellipse 82% 78% at 50% 56%, rgba(245,238,222,.92) 0%, rgba(245,238,222,.86) 45%, rgba(245,238,222,.4) 85%, rgba(244,236,218,.12) 100%), url(${import.meta.env.BASE_URL}art/world/${worldId}.webp) center / cover no-repeat` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: 620 }}>
         {/* Avbryt måste alltid finnas — FK-läget har ingen klocka som tar slut,
             så utan den kunde en 6-åring fastna i rundan. Inget straff: rundan
@@ -196,7 +207,11 @@ export function BlixtScreen() {
           {timed ? `${secondsLeft}s` : `${attempted}/${BLIXT_UNTIMED_COUNT}`}
         </span>
       </div>
-      <div style={{ display: 'flex', gap: 14, fontWeight: 800, fontSize: 14, color: 'var(--muted)' }}>
+      {/* Sällskapet går mot målet: samma väg som i passen, inget nytt att vinna. */}
+      <div style={{ width: '100%', maxWidth: 620 }}>
+        <JourneyStrip child={child} worldId={worldId} progress={Math.min(1, timed ? correct / target : attempted / BLIXT_UNTIMED_COUNT)} cheer={correct} />
+      </div>
+      <div className="card" style={{ display: 'flex', gap: 14, fontWeight: 800, fontSize: 14, padding: '4px 14px' }}>
         <span>{correct} rätt</span>
         <span>{timed ? `mål ${target}` : `klara ${BLIXT_UNTIMED_PASS}`}</span>
         {previousBest > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="pokal" size={13} /> rekord {previousBest}</span>}
@@ -206,13 +221,16 @@ export function BlixtScreen() {
           Keypadens maxWidth (size="stor") nås aldrig (knapparna blir smala
           pelare). maxWidth håller den lagom bred och centrerad på iPad. */}
       <div style={{ flex: 1, width: '100%', maxWidth: 560, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0, letterSpacing: 1 }}>{task?.prompt.replace(' = ?', ' =')}</p>
+        {/* Tal och svar på samma rad: staplade sköt de ner ✓ under kanten. */}
+        <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '8px 20px' }}>
+        <p style={{ fontSize: 48, fontWeight: 900, margin: 0, letterSpacing: 1, whiteSpace: 'nowrap' }}>{task?.prompt.replace(' = ?', ' =')}</p>
         <div style={{
-          minWidth: 160, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          minWidth: 130, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: `3px dashed ${flash === 'ratt' ? 'var(--mint)' : flash === 'fel' ? 'var(--coral)' : 'var(--primary)'}`,
           borderRadius: 16, padding: '4px 20px', fontSize: 38, fontWeight: 900,
           color: 'var(--primary)', background: 'var(--card)', transition: 'border-color 0.15s',
         }}>{value || ' '}</div>
+        </div>
         <Keypad value={value} onChange={setValue} onSubmit={submit} size="stor" />
       </div>
     </div>
@@ -222,12 +240,14 @@ export function BlixtScreen() {
 const h2: React.CSSProperties = { fontSize: 26, fontWeight: 900, margin: 0, textAlign: 'center' }
 const pStyle: React.CSSProperties = { color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, textAlign: 'center' }
 
-function Center({ children }: { children: React.ReactNode }) {
+function Center({ children, worldId }: { children: React.ReactNode; worldId: string }) {
   return (
     <div className="screen-fade" style={{
-      minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center',
-      justifyContent: 'center', gap: 14, padding: 30,
-      background: 'radial-gradient(ellipse 120% 60% at 50% 8%, #FFEFC9 0%, var(--bg) 58%)',
-    }}>{children}</div>
+      minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+      background: `linear-gradient(rgba(60,34,10,.12), rgba(60,34,10,.3)), url(${import.meta.env.BASE_URL}art/world/${worldId}.webp) center / cover no-repeat`,
+    }}>
+      {/* Texten på en egen platta: världsbilden är både ljus och mörk. */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '24px 30px', maxWidth: 600 }}>{children}</div>
+    </div>
   )
 }

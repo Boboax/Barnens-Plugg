@@ -153,7 +153,7 @@ export function blixtTask(kind: BlixtKind, profile: ChildProfile): Task {
   // med längre text slinker igenom (händer inte i spannet, men bältet+hängslen).
   for (let i = 0; i < 5; i++) {
     const task = generateTask(source.generatorId, level, freshSeed())
-    if (task.answer.kind === 'numeric' && task.prompt.length <= 24) return task
+    if (task.answer.kind === 'numeric' && !task.plate && task.prompt.length <= 24) return task
   }
   return generateTask(source.generatorId, source.minLevel, freshSeed())
 }

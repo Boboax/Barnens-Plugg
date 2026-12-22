@@ -110,7 +110,7 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
                         : 'Den hamnar i packningen. Ställ fram den när du vill.'}</p>
                 {/* Skissen i lägret ligger ovanför boden — förr rullade den ur bild. */}
                 {['bed', 'rug', 'light', 'toy', 'storage'].includes(chosen.kind) && !placesFull(chosen) && (
-                  <button className="chip" style={{ minHeight: 44 }} onClick={onShowPreview}>Titta i lägret ↑</button>
+                  <button className="chip camp-to-shelves" style={{ minHeight: 44 }} onClick={onShowPreview}>Titta i lägret ↑</button>
                 )}
                 <button className="btn btn-primary" disabled={!canInteract || coins < chosen.price} onClick={() => onBuy(chosen)}>
                   {coins < chosen.price ? `Kostar ${chosen.price} mynt` : `Köp · ${chosen.price} mynt`}

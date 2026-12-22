@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { checkColumnar, type ColumnarCheck, type ColumnarLayout } from '../../engine/columnar'
+import { checkColumnar, writtenBackwards, type ColumnarCheck, type ColumnarLayout } from '../../engine/columnar'
 import { speak, ttsAvailable } from '../../tts'
 import { Icon } from './Icon'
 import { Keypad } from './Keypad'
@@ -94,12 +94,19 @@ export function Uppstallning({ layout, facit = false, disabled = false, flagged,
   // ett dubbeltryck på ✓ räknades annars som "fel på samma steg igen" och
   // gav facit innan barnet hunnit rätta (granskning dec 2026).
   const lastWrong = useRef('')
+  const toldOrder = useRef(false)
 
   const submit = (): void => {
     if (locked) return
     const check = checkColumnar(layout, { digits, ...(wantsRest ? { rest } : {}) })
     if (check.status === 'ofullstandig') return setMissing(check.message)
     const signature = JSON.stringify([digits, rest])
+    if (check.status === 'fel' && !toldOrder.current && writtenBackwards(layout, digits)) {
+      toldOrder.current = true
+      setDigits(digits.map(() => null))
+      setActive({ row: 'svar', col: order[0] })
+      return setMissing('Du skrev från vänster! Börja i rutan längst till höger, med entalen.')
+    }
     if (check.status === 'fel') {
       if (signature === lastWrong.current) return setMissing('Ändra siffran i den markerade rutan först.')
       lastWrong.current = signature
@@ -148,7 +155,10 @@ export function Uppstallning({ layout, facit = false, disabled = false, flagged,
   const flaggedCol = !facit && typeof flagged === 'number' ? flagged : undefined
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
+    // Liggande: rutnätet med sin ledtråd till vänster, knappsatsen till höger.
+    // Staplat hamnade ✓ under kanten på en 768 px hög skärm.
+    <div className="upp">
+      <div className="upp__grid">
       <div data-testid="uppstallning" style={{
         background: 'linear-gradient(180deg, #FBF4E2, #F0E6CD)', border: '2px solid #C9B489', borderRadius: 16,
         padding: '10px 16px 14px', boxShadow: '0 2px 8px rgba(45,30,10,.32)', color: INK, maxWidth: '100%', overflowX: 'auto',
@@ -230,8 +240,9 @@ export function Uppstallning({ layout, facit = false, disabled = false, flagged,
       {!facit && missing && (
         <div role="status" style={{ background: '#FBF4E2', border: '2px solid #C9B489', borderRadius: 12, padding: '6px 14px', fontWeight: 800, fontSize: 14.5, color: INK }}>{missing}</div>
       )}
+      </div>
 
-      {!facit && <Keypad value={activeValue} onChange={onKey} onSubmit={submit} disabled={disabled} canSubmit={digits.some((d) => d !== null)} />}
+      {!facit && <div className="upp__keys"><Keypad value={activeValue} onChange={onKey} onSubmit={submit} disabled={disabled} canSubmit={digits.some((d) => d !== null)} /></div>}
     </div>
   )
 }

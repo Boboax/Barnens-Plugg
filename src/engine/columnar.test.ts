@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ColumnarSpec } from '../domain/types'
-import { checkColumnar, columnarAnswer, columnarLayout, type ColumnarEntry } from './columnar'
+import { checkColumnar, writtenBackwards, columnarAnswer, columnarLayout, type ColumnarEntry } from './columnar'
 
 const results = (spec: ColumnarSpec): string => columnarLayout(spec).columns.map((c) => c.result).join('')
 const notes = (spec: ColumnarSpec): string[] => columnarLayout(spec).columns.map((c) => c.note)
@@ -286,5 +286,15 @@ describe('uppställning: uttömmande kontroll', () => {
         expect(checkColumnar(layout, { digits, rest: layout.rest }).status, `${JSON.stringify(spec)} kolumn ${i}`).toBe('ofullstandig')
       })
     }
+  })
+})
+
+describe('rätt svar skrivet från vänster', () => {
+  it('känns igen som inmatning, inte räknefel', () => {
+    const l = columnarLayout({ op: 'mul', a: 36, b: 6 })
+    const right = l.columns.map((c) => c.result)
+    expect(writtenBackwards(l, [...right].reverse())).toBe(true)
+    expect(writtenBackwards(l, right)).toBe(false)
+    expect(writtenBackwards(l, right.map(() => 1))).toBe(false)
   })
 })

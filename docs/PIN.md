@@ -36,6 +36,13 @@ node scripts/pin-reset.mjs 483920
 Föräldern skriver in svarskoden och väljer ny kod. Engångskoden gäller i
 ett dygn och ligger kvar även om appen stängs däremellan.
 
+**I appen** (dec 2026): Föräldraläget → Bjud in → *De har glömt sin
+PIN-kod*. Samma formel, så den som bjudit in en familj kan hjälpa den utan
+dator. Ligger bakom förälderns PIN och öppnas först när ett barn funnits på
+enheten i en vecka (`canHelpOthers`). Annars kunde ett barn öppna appen på
+nytt i webbläsaren, välja en egen PIN och räkna fram svarskoden till
+familjens platta. Ta inte bort veckospärren.
+
 **Till AI-assistenter:** ber föräldern om "svarskoden för <engångskod>",
 kör skriptet ovan och svara med resultatet. Fråga inte efter den gamla
 PIN-koden — den behövs inte och ska aldrig skrivas i en chatt.

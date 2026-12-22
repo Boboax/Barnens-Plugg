@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { ChildProfile, SkillState } from '../domain/types'
-import { MOMENTS, momentById, momentsInWorld } from '../domain/curriculum'
+import type { ChildProfile, SkillState, Task } from '../domain/types'
+import { MOMENTS, momentById, momentsInWorld, YEAR_ORDER } from '../domain/curriculum'
 import { emptyPetProgress } from '../domain/pet-home'
 import { WORLDS } from '../domain/worlds'
 import { hasGenerator } from '../generators'
 import { expectedSuccess, practiceLevel, updateRating, variedLevel } from './rating'
 import { REVIEW_INTERVALS_DAYS, scheduleFirstReview, scheduleNextReview } from './spaced-repetition'
-import { applyAnswer, classifyError, hotStreakBonus, newSkillState, recomputeAvailability, repairDiagnosisBossReady, currentMomentId, pendingGuardianYear, trophyBossWorldId, worldMomentsComplete, genMomentIdsInYear, yearMomentsComplete, grantedYears } from './progress'
+import { applyAnswer, classifyError, hotStreakBonus, newSkillState, recomputeAvailability, repairDiagnosisBossReady, currentMomentId, firstLessonId, pendingGuardianYear, trophyBossWorldId, worldMomentsComplete, genMomentIdsInYear, yearMomentsComplete, grantedYears } from './progress'
 import { practiceLevel as practiceLevelFor } from './rating'
 import { applyDiagnosisResult, diagnosisBackbone, searchState, startIndexForYear } from './diagnosis'
-import { composeCheckTasks, composeSession, composeWorldBossTasks, composeGuardianTasks, composeStarTasks, taskForPart, CHECK_TASK_COUNT, WORLDBOSS_TASK_COUNT } from './session'
+import { composeCheckTasks, composeSession, composeWorldBossTasks, freshTaskForPart, composeGuardianTasks, composeStarTasks, taskForPart, CHECK_TASK_COUNT, WORLDBOSS_TASK_COUNT, guardianSize } from './session'
 import { rewardProgress, updateStreak } from './rewards'
 import { BLIXT_TESTS, blixtTask, blixtUnlocked, blixtLevel, blixtTier, blixtMaxTier, blixtTimed, BLIXT_GATE, blixtBlockedMoments, pendingBlixtKind } from './blixt'
 import { backfillSplitAddSub, backfillSeenWorlds, backfillLateNewMoments, isDistantYear } from './progress'
@@ -283,6 +283,31 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
     expect(currentMomentId(profile)).toBeUndefined()
   })
 
+  it('nytt barns första pass går före väktare och blixt, men bara det första, och öppnar inget år', () => {
+    const profile = makeProfile({ diagnosis: { passesDone: 1, passesTotal: 1, done: true, probes: [] } })
+    masterYears(profile, ['F', '1'])
+    const front = genMomentIdsInYear('2')[0]
+    profile.skills[front] = { ...profile.skills[front], mastery: 'in-progress', rating: 550 }
+    profile.skills = recomputeAvailability(profile.skills, [], blixtBlockedMoments(profile))
+    expect(pendingGuardianYear(profile)).toBe('F')
+    expect(firstLessonId(profile)).toBe(front)
+    expect(composeSession(profile, '2026-01-02', front).parts.some((p) => p.kind === 'nytt' && p.momentId === front)).toBe(true)
+    // Grinden står kvar: resten av årskursen är låst och rekommendationen orörd.
+    expect(genMomentIdsInYear('2').slice(1).every((id) => profile.skills[id].mastery === 'locked')).toBe(true)
+    expect(currentMomentId(profile)).toBeUndefined()
+    // Ett avslutat pass, en erövrad väktare eller en klarad blixt: grinden gäller.
+    expect(firstLessonId({ ...profile, petProgress: { ...emptyPetProgress(), lastPracticeDay: '2026-01-02' } })).toBeUndefined()
+    expect(firstLessonId({ ...profile, conqueredYears: ['F'] })).toBeUndefined()
+    expect(firstLessonId({ ...profile, blixt: allBlixtCleared })).toBeUndefined()
+    expect(firstLessonId(makeProfile())).toBeUndefined() // diagnosen kvar
+  })
+
+  it('förskoleklassens väktare är kortare men täcker alla moment', () => {
+    expect(guardianSize('F')).toEqual({ tasks: 8, shields: 6 })
+    expect(guardianSize('F').tasks).toBeGreaterThanOrEqual(genMomentIdsInYear('F').length)
+    expect(guardianSize('2')).toEqual({ tasks: 14, shields: 11 })
+  })
+
   it('ingen återvändsgränd: i varje årsläge finns ett nästa steg (moment, väktare eller blixt)', () => {
     const years = ['F', '1', '2', '3', '4', '5', '6']
     for (let k = 0; k < years.length; k++) {
@@ -368,7 +393,7 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
   it('väktarens frågor täcker årets moment (inte dragningsberoende) på nivå 5–7', () => {
     for (const year of ['F', '1', '2', '3', '4', '5', '6'] as const) {
       const tasks = composeGuardianTasks(year)
-      expect(tasks.length, `år ${year}: antal`).toBe(WORLDBOSS_TASK_COUNT)
+      expect(tasks.length, `år ${year}: antal`).toBe(guardianSize(year).tasks)
       for (const t of tasks) {
         expect(t.ref.level, `år ${year}: nivå`).toBeGreaterThanOrEqual(5)
         expect(t.ref.level, `år ${year}: nivå`).toBeLessThanOrEqual(7)
@@ -376,7 +401,7 @@ describe('årsgrinden (Expeditionsmodellen): Årsväktaren öppnar nästa årsku
       // Täckning först: distinkta generatorer = min(årets moment, 14).
       const distinct = new Set(tasks.map((t) => t.ref.generatorId)).size
       const momentCount = genMomentIdsInYear(year).length
-      expect(distinct, `år ${year}: täckning`).toBe(Math.min(momentCount, WORLDBOSS_TASK_COUNT))
+      expect(distinct, `år ${year}: täckning`).toBe(Math.min(momentCount, guardianSize(year).tasks))
     }
   })
 
@@ -560,6 +585,20 @@ describe('världsgruppering i årets resa (färre hopp)', () => {
 })
 
 describe('prov: kunskapskoll, världsboss, diamant', () => {
+  it('bossen frågar om sitt eget område minst fem gånger', () => {
+    for (const w of WORLDS.filter((x) => x.boss.theme)) {
+      const gens = w.boss.theme!.map((id) => {
+        const m = momentById(id)
+        expect(m.worldId, id).toBe(w.id) // ett stavfel gav annars en tyst tom lista
+        return m.generatorId
+      })
+      for (let i = 0; i < 20; i++) {
+        const tasks = composeWorldBossTasks(w.id)
+        expect(tasks).toHaveLength(14)
+        expect(tasks.filter((t) => gens.includes(t.ref.generatorId)).length, w.id).toBeGreaterThanOrEqual(5)
+      }
+    }
+  })
   it('nodens kunskapskoll bygger rätt antal frågor med nya frön varje gång', () => {
     const a = composeCheckTasks('vaxling-0-100')
     const b = composeCheckTasks('vaxling-0-100')
@@ -572,6 +611,30 @@ describe('prov: kunskapskoll, världsboss, diamant', () => {
     expect(tasks.length).toBe(WORLDBOSS_TASK_COUNT)
     // Frågor från flera olika moment i världen (inte bara ett).
     expect(new Set(tasks.map((t) => t.ref.generatorId)).size).toBeGreaterThan(1)
+  })
+
+  it('passet varierar: aldrig samma uppgift två gånger, sällan samma sorts fråga tre gånger i rad', () => {
+    const profile = makeProfile()
+    let worn = 0
+    for (let round = 0; round < 30; round++) {
+      const drawn: Task[] = []
+      for (let i = 0; i < 8; i++) drawn.push(freshTaskForPart(profile, 'positionssystem-100', 'nytt', undefined, drawn))
+      expect(new Set(drawn.map((t) => t.prompt)).size).toBe(8)
+      const sort = drawn.map((t) => t.prompt.replace(/\d+/g, '#'))
+      for (let i = 2; i < 8; i++) if (sort[i] === sort[i - 1] && sort[i] === sort[i - 2]) worn++
+    }
+    expect(worn).toBeLessThanOrEqual(2)
+  })
+
+  it('världsbossen trappar upp: högst två uppvärmare utöver bossens eget område, sedan världens två sista årskurser', () => {
+    for (let i = 0; i < 20; i++) {
+      const moments = composeWorldBossTasks('talens-dal').map((t) => MOMENTS.find((m) => m.generatorId === t.ref.generatorId)!)
+      const years = moments.map((m) => YEAR_ORDER.indexOf(m.year))
+      const theme = WORLDS.find((w) => w.id === 'talens-dal')!.boss.theme!
+      expect([...years].sort((a, b) => a - b)).toEqual(years)
+      const top = [...new Set(MOMENTS.filter((m) => m.worldId === 'talens-dal').map((m) => YEAR_ORDER.indexOf(m.year)))].sort((a, b) => a - b).slice(-2)
+      expect(moments.filter((m, k) => !top.includes(years[k]) && !theme.includes(m.id)).length).toBeLessThanOrEqual(2)
+    }
   })
 
   it('diamantnivån håller sig till nivå 8–10', () => {

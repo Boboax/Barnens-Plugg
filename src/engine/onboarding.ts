@@ -49,5 +49,5 @@ export function inFirstWeeks(children: readonly ChildProfile[], now: Date): bool
 export function unreadNews(news: readonly NewsItem[], children: readonly ChildProfile[], lastRead: string | null): NewsItem[] {
   if (children.length === 0) return []
   const joined = new Date(firstChildAt(children)).toISOString().slice(0, 10)
-  return news.filter((n) => n.date > joined && n.date > (lastRead ?? ''))
+  return news.filter((n) => n.date.slice(0, 10) > joined && n.date > (lastRead ?? ''))
 }

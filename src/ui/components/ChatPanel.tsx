@@ -142,7 +142,7 @@ export function ChatPanel({ context, messages, onMessagesChange, getScratch, onC
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void send(input) }}
-          placeholder={left > 0 ? 'Skriv till Pi …' : 'Pi behöver vila — imorgon igen!'}
+          placeholder={left > 0 ? 'Skriv till Pi …' : 'Pi behöver vila — i morgon igen!'}
           disabled={waiting || left <= 0}
           style={{
             flex: 1, background: 'var(--card)', border: '2px solid #C9B489', borderRadius: 999,

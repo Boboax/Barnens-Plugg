@@ -9,7 +9,7 @@ import { bossGiftForWorld, giftById, ownedBossRelics, type WorldGift } from '../
 import { RelicArt } from '../battle/RelicArt'
 import '../../../styles/relics.css'
 import { GIFTS_OUT_MAX, shownGifts, type CampAction } from '../../../engine/camp'
-import { CampHero } from './CampHero'
+import { CampHero, mantleImage } from './CampHero'
 import { PetHouse } from './PetHouse'
 import { petStageImage, giftImage } from './campArt'
 import { displayStage, momentsToNextStage, petStage } from '../../../engine/pet-home'
@@ -126,7 +126,7 @@ function Wardrobe({ child, canInteract, onChange, onMessage }: {
         <div className="camp-outfits">
           {outfits.map((o) => (
             <button key={o.id} className="camp-outfit-option" aria-pressed={active.id === o.id} onClick={() => setTrying(o.id)}>
-              <span className="camp-fabric" style={{ background: o.color, borderColor: o.trim }} aria-hidden="true" />
+              <img className="camp-outfit-option__img" src={mantleImage(child.hero, o)} alt="" />
               {o.name}
               <small>{ownsOutfit(child, o) ? 'I garderoben' : `${o.price} mynt`}</small>
             </button>

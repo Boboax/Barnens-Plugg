@@ -17,7 +17,7 @@ export const WORLDS: World[] = [
       emoji: '🧌',
       taunt: 'Grrr! Ingen räknar sig över MIN bro!',
       defeatLine: 'Hmpf … du kan ju växla bättre än jag. Bron är din!',
-      taunts: ['Grrr … du växlar ju som en riktig bankir!', 'Nej! Mina tior … mina fina tior!'],
+      theme: ['vaxling-0-100', 'add-sub-0-1000', 'positionssystem-100'],
     },
     chapters: [
       'Pi landar i Urtalens dal, där talen växer på träden.',
@@ -35,12 +35,12 @@ export const WORLDS: World[] = [
       id: 'tabelldraken',
       name: 'Tabelldraken',
       emoji: '🐉',
-      taunt: 'Mina tabeller kan ingen! Sju gånger åtta, snabbt!',
-      defeatLine: 'Femtiosex … rätt igen! Du kan tabellerna bättre än en drake.',
-      taunts: ['Sssju gånger åtta också?! Vem har lärt dig det?!', 'Mina gånger-skatter … en hög i taget försvinner de!'],
+      taunt: 'Mina tabeller kan ingen! Kom, om du vågar!',
+      defeatLine: 'Rätt igen … Du kan tabellerna bättre än en drake.',
+      theme: ['tabeller-alla', 'mult-div-samband'],
     },
     chapters: [
-      'I Multiplikationsskogen växer kottarna i lika stora högar.',
+      'I Tabellernas djupa skog växer kottarna i lika stora högar.',
       'Ekorrarna behöver hjälp att räkna sina förråd — grupp för grupp.',
       'Djupt inne i skogen ruvar Tabelldraken på sina gånger-skatter.',
       'Draken besegrad! Skogens alla gånger-skatter är dina.',
@@ -57,10 +57,9 @@ export const WORLDS: World[] = [
       emoji: '🐻',
       taunt: 'MIN kaka! Jag delar aldrig rättvist!',
       defeatLine: 'Okej, okej … du delar rättvisare än jag. Ta en tredjedel. Eller två.',
-      taunts: ['Hallå! Det där var MIN tredjedel!', 'Rättvist, orättvist … nu blev jag förvirrad!'],
     },
     chapters: [
-      'Bråkberget är fullt av kakor, pizzor och skatter som måste delas rättvist.',
+      'Bråkdrakens klippa är full av kakor, pizzor och skatter som måste delas rättvist.',
       'Halvvägs upp börjar decimalerna glittra i bergväggen.',
       'På toppen vaktar Bråkbjörnen den stora kakan — och delar aldrig rättvist.',
       'Björnen blidkad! Från toppen syns hela Matteriket.',
@@ -77,10 +76,9 @@ export const WORLDS: World[] = [
       emoji: '🐍',
       taunt: 'Ssssäg mitt nässsta steg — om du kan!',
       defeatLine: 'Sss … du såg mönstret. Ormen ringlar åt sidan.',
-      taunts: ['Ssss … du ser mönstren INNAN jag visar dem?!', 'Mitt nässsta drag … du gissade det igen!'],
     },
     chapters: [
-      'I Mönsterskogen går stigarna i mönster: röd, blå, röd, blå …',
+      'I algoritmens glänta går stigarna i mönster: röd, blå, röd, blå …',
       'Likhetstecknets gamla vågskål står mitt i skogen — båda sidor måste väga lika.',
       'Mönsterormen ringlar runt utgången och kräver nästa tal i följden.',
       'Ormen övervunnen! Inget mönster i skogen är längre en hemlighet.',
@@ -97,13 +95,13 @@ export const WORLDS: World[] = [
       emoji: '🗿',
       taunt: 'Ingen passerar utan att kunna mina hörn och kanter!',
       defeatLine: 'Rätt igen … du kan formerna bättre än berget självt.',
-      taunts: ['Hörn och kanter … du kan dem bättre än jag trodde!', 'Ingen har räknat mina sidor så snabbt på tusen år!'],
+      theme: ['former-3d', 'symmetri', 'omkrets'],
     },
     chapters: [
-      'Formernas berg är byggt av trianglar, kvadrater och cirklar.',
+      'Pyramidernas öken är byggd av trianglar, kvadrater och cirklar.',
       'Klocktornet på klippan visar tiden för hela Matteriket.',
       'Stenjätten Kant vaktar passet och frågar om hörn, sidor och vinklar.',
-      'Jätten bugar! Bergets alla former känner nu sin mästare.',
+      'Jätten bugar! Öknens alla former känner nu sin mästare.',
     ],
   },
   {
@@ -117,7 +115,7 @@ export const WORLDS: World[] = [
       emoji: '🐙',
       taunt: 'Åtta armar, åtta diagram — vad säger de? Ingen aning? Hihi!',
       defeatLine: 'Du läste alla mina diagram … jag plottrar iväg nu.',
-      taunts: ['Mina diagram! Du läser dem trots bläcket!', 'Åtta armar och ändå hinner jag inte plottra fort nog!'],
+      theme: ['diagram-lasa', 'stapeldiagram'],
     },
     chapters: [
       'På Diagramöarna sorterar papegojorna allt i tabeller.',
@@ -137,7 +135,6 @@ export const WORLDS: World[] = [
       emoji: '👻',
       taunt: 'Buuu! Femtio procent av mig är osynligt — hur mycket ser du?',
       defeatLine: 'Hundra procent besegrad! Spöket tonar bort med ett fniss.',
-      taunts: ['Femtio procent rädd, hundra procent imponerad …', 'Buuu?! Nej, du blir ju inte ens skrämd av procent!'],
     },
     chapters: [
       'I Sambandsgrottan ekar allt dubbelt — och ibland hälften.',
@@ -153,3 +150,7 @@ export const worldById = (id: string): World => {
   if (!w) throw new Error(`Okänd värld: ${id}`)
   return w
 }
+
+/** "Draken är besegrad" men "trollet är besegrat": bossnamnen på -et är
+    neutrum. Stod fel i appens största ögonblick (granskning dec 2026). */
+export const beaten = (name: string): string => (/et$/.test(name) ? 'besegrat' : 'besegrad')

@@ -9,10 +9,12 @@
    En inbjudan är BARA appens adress. Inget om familjen, barnen eller
    enheten följer med, varken i länken, texten eller QR-koden (princip 6).
    ============================================================ */
-import { useMemo, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import qrcode from 'qrcode-generator'
 import { appUrl } from './SetupHelp'
 import { ShareButtons } from './ShareButtons'
+import { canHelpOthers, resetResponseFor } from '../../storage/pinReset'
+import { useStore } from '../store'
 
 const card: CSSProperties = {
   background: '#fff', borderRadius: 14, padding: '14px 16px',
@@ -57,6 +59,53 @@ function QrCode({ text, size = 190 }: { text: string; size?: number }) {
   )
 }
 
+/** Glömd PIN hos en inbjuden familj: engångskoden in, svarskoden ut. */
+function PinHelp() {
+  const { household } = useStore()
+  const [code, setCode] = useState('')
+  const [reply, setReply] = useState('')
+  useEffect(() => {
+    let alive = true
+    setReply('')
+    if (code.length === 6) void resetResponseFor(code).then((r) => { if (alive) setReply(r) })
+    return () => { alive = false }
+  }, [code])
+  const open = canHelpOthers(household.children.map((c) => c.createdAt), Date.now())
+  return (
+    <div style={card}>
+      <h4 style={h4}>🔑 De har glömt sin PIN-kod</h4>
+      {!open ? (
+        <p style={{ ...body, margin: 0 }}>
+          Här kan du hjälpa dem att välja en ny kod. Det går när ett barn har funnits i din app i en vecka.
+        </p>
+      ) : (
+        <>
+          <p style={body}>
+            Be dem trycka på <strong>Glömt koden?</strong> och skicka engångskoden, sex siffror, till dig. Skriv in den
+            här och skicka tillbaka svarskoden. Hjälp bara en förälder du känner igen. Deras barn och framsteg påverkas inte.
+          </p>
+          <input
+            type="text" inputMode="numeric" autoComplete="off" value={code} placeholder="Engångskod" aria-label="Engångskod"
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            style={{ width: 190, padding: '10px 12px', fontSize: 20, fontWeight: 800, letterSpacing: 3, textAlign: 'center', border: '2px solid #D9D4C6', borderRadius: 12, background: '#fff', color: '#35302E', fontFamily: 'inherit' }}
+          />
+          {reply && (
+            <div role="status" style={{ marginTop: 12 }}>
+              <p style={{ ...body, marginBottom: 8 }}>
+                Svarskod: <strong style={{ fontSize: 24, letterSpacing: 3, userSelect: 'text' }}>{reply.slice(0, 3)} {reply.slice(3)}</strong>
+              </p>
+              <ShareButtons
+                text={`Hej! Svarskoden är ${reply}. Skriv in den i Räknarnas rike under ”Glömt koden?” och välj sedan en ny PIN-kod. Den gäller i ett dygn.`}
+                shareLabel="Skicka svarskoden" copyLabel="Kopiera svarskoden"
+              />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 export function InvitePanel({ onGo }: { onGo(tab: 'barn' | 'sakerhet'): void }) {
   const url = appUrl()
   return (
@@ -86,6 +135,8 @@ export function InvitePanel({ onGo }: { onGo(tab: 'barn' | 'sakerhet'): void }) 
         </p>
         <ShareButtons text={FOLLOWUP_TEXT} shareLabel="Skicka uppföljning" copyLabel="Kopiera uppföljning" />
       </div>
+
+      <PinHelp />
 
       <div style={card}>
         <h4 style={h4}>📱 En egen platta till, eller den andra föräldern</h4>

@@ -45,11 +45,15 @@ describe('första veckorna och nyheter', () => {
     expect(unreadNews(news, [child('2026-12-01T10:00:00')], null).map((n) => n.title)).toEqual(['b'])
     expect(unreadNews(news, [child('2026-10-01T10:00:00')], null)).toHaveLength(2)
     expect(unreadNews(news, [child('2026-10-01T10:00:00')], '2026-12-20')).toEqual([])
+    // En andra publicering samma dag når den som läst den första, men inte den som började i dag.
+    const twice = [{ date: '2026-12-20b', title: 'c', lines: [] }, ...news]
+    expect(unreadNews(twice, [child('2026-10-01T10:00:00')], '2026-12-20').map((n) => n.title)).toEqual(['c'])
+    expect(unreadNews(twice, [child('2026-12-20T10:00:00')], null)).toEqual([])
   })
   it('nyheterna är daterade, unika och nyast först', () => {
     const dates = NEWS.map((n) => n.date)
     expect([...new Set(dates)].sort().reverse()).toEqual(dates)
-    for (const d of dates) expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    for (const d of dates) expect(d).toMatch(/^\d{4}-\d{2}-\d{2}[b-z]?$/)
   })
 })
 

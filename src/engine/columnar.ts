@@ -173,6 +173,16 @@ const isExtra = (spec: ColumnarSpec, col: ColumnarColumn): boolean =>
   col.top === null && (spec.op === 'mul' || col.bottom === null)
 
 /** Rätta det ifyllda mot uppställningen och peka ut första felsteget. */
+/** Rätt svar skrivet från vänster, som man läser talet: barnet räknade i
+    huvudet men började i entalsrutan. Det är en inmatningsmiss, inte ett
+    räknefel, och ska inte bokföras (granskning dec 2026). */
+export function writtenBackwards(layout: ColumnarLayout, digits: (number | null)[]): boolean {
+  const typed = digits.filter((d): d is number => d !== null).reverse().join('')
+  const right = layout.columns.map((c) => c.result).join('').replace(/^0+/, '')
+  const shown = digits.map((d) => d ?? 0).join('').replace(/^0+/, '')
+  return right.length > 1 && typed === right && shown !== right
+}
+
 export function checkColumnar(layout: ColumnarLayout, entry: ColumnarEntry): ColumnarCheck {
   const { spec, columns, order } = layout
   const wantsRest = spec.ask === 'rest'

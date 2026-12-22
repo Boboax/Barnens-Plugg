@@ -5,16 +5,21 @@ import type { ChatMessage } from '../../chat/adapter'
 import { momentById } from '../../domain/curriculum'
 import { eligibleChestGifts, giftById, type WorldGift } from '../../domain/world-gifts'
 import { worldTheme } from '../worldThemes'
-import { composeSession, taskForPart } from '../../engine/session'
+import { bossAnswer, bossTurnPlaces } from '../../engine/boss-turn'
+import type { BossTurnInfo } from '../components/BossTurn'
+import { pendingGuardianYear } from '../../engine/progress'
+import { guardianForYear } from '../../domain/guardians'
+import { composeSession, freshTaskForPart, taskFrame } from '../../engine/session'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { chatReadyFor } from '../../chat'
 import { describeVisual, momentMethod } from '../../chat/context'
 import type { ScratchPadHandle } from '../components/ScratchPad'
-import { sfx } from '../../sound'
+import { isMuted, sfx } from '../../sound'
 import { fireConfetti } from '../fx/confetti'
 import { ChatPanel } from '../components/ChatPanel'
 import { SoundToggle } from '../components/SoundToggle'
 import { Icon, HeroImg } from '../components/Icon'
+import { JourneyEnd, JourneyWalk } from '../components/JourneyStrip'
 import { Pi } from '../components/Pi'
 import { PiVisar } from '../components/PiVisar'
 import { momentIntro } from '../../domain/intros'
@@ -22,10 +27,12 @@ import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { WorldGiftChest } from '../components/WorldGiftChest'
 import { todayISO, useStore } from '../store'
 import { practicedOnEarlierDay } from '../../engine/rating'
-import { campAccess } from '../../engine/pet-home'
+import { BlunderCard } from '../components/BlunderCard'
+import { resumable } from '../../engine/open-session'
+import { campAccess, canMeetFriend } from '../../engine/pet-home'
 import { detectStruggle, easierMomentFor, type RecentAnswer, type StruggleKind } from '../../engine/struggle'
 import { hasLesson } from '../components/lessons/LessonPlayer'
-import { speak } from '../../tts'
+import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 
 /* ============================================================
    Dagens pass: uppvärmning (repetition) → nytt → blandat.
@@ -61,8 +68,11 @@ export function SessionScreen() {
   const store = useStore()
   const child = store.activeChild
   // Passet planeras EN gång vid start (medvetet: profilen uppdateras under passet).
+  // Blev passet avbrutet tidigare i dag fortsätter det där det var.
+  const resumed = useMemo(() => child && resumable(child, todayISO(), store.sessionMomentId, store.sessionFocused), [])  // eslint-disable-line react-hooks/exhaustive-deps
   const initialSlots = useMemo<Slot[]>(() => {
     if (!child) return []
+    if (resumed) return resumed.slots
     const plan = composeSession(child, todayISO(), store.sessionMomentId, store.sessionFocused)
     const out: Slot[] = []
     for (const part of plan.parts) {
@@ -77,19 +87,50 @@ export function SessionScreen() {
   // resten av momentets uppgifter med en förkunskap (spärren).
   const [slots, setSlots] = useState<Slot[]>(initialSlots)
 
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(resumed?.index ?? 0)
+  // Passets uppgifter hittills: ingen kommer två gånger, och samma sorts
+  // fråga helst inte två gånger i rad (freshTaskForPart).
+  const drawn = useRef<Task[]>([])
+  const draw = (momentId: string, kind: Slot['kind'], calm?: 'lugn' | 'sank', twin?: string): Task => {
+    const t = freshTaskForPart(child!, momentId, kind, calm, drawn.current, twin)
+    drawn.current = [...drawn.current, t]
+    return t
+  }
   const [task, setTask] = useState<Task | null>(() =>
-    child && slots.length > 0 ? taskForPart(child, slots[0].momentId, slots[0].kind) : null,
+    child && slots.length > 0 ? draw(slots[index].momentId, slots[index].kind) : null,
   )
-  const [correctCount, setCorrectCount] = useState(0)
+  // Bossens tur (engine/boss-turn.ts): en eller två gånger per pass står
+  // världens boss där och har räknat fel på just den här uppgiften.
+  const bossPlaces = useRef(bossTurnPlaces(slots.length).filter((p) => p > index))
+  const [bossTurn, setBossTurn] = useState<BossTurnInfo>()
+  const [correctCount, setCorrectCount] = useState(resumed?.correct ?? 0)
   const [combo, setCombo] = useState(0)
+  /** Fel som barnet själv rättade efter ledtråden. */
+  const [selfFixed, setSelfFixed] = useState(resumed?.selfFixed ?? 0)
+  const coinsBefore = useRef(child?.petProgress.coins ?? 0)
+  /** Räknas upp vid varje rätt svar, även omförsök: sällskapet på vägen skuttar. */
+  const [cheer, setCheer] = useState(0)
   // "Kalla handen": felsvit i följd (första försök; +1 om även omförsöket
   // missas). 2 i rad → ingen +1-krydda; 3 i rad eller dubbelmiss → nästa
   // uppgift ett steg NER, med en varm rad från Pi. Rätt svar nollställer.
   const coldStreak = useRef(0)
   const dropNext = useRef(false)
   const calmActive = useRef(false)
-  const [calmToast, setCalmToast] = useState(false)
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef(0)
+  const showToast = (text: string): void => {
+    window.clearTimeout(toastTimer.current)
+    setToast(text)
+    toastTimer.current = window.setTimeout(() => setToast(''), 4200)
+  }
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+  useEffect(() => {
+    if (resumed) showToast(`Välkommen tillbaka! Vi fortsätter där du var: ${resumed.index} av ${resumed.slots.length} är klara.`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  /** Sorten som gick fel två gånger, och passets plats där den kommer igen. */
+  const twin = useRef<{ at: number; momentId: string; frame: string } | undefined>(undefined)
+  const twinNow = useRef(false)
   const [chatOpen, setChatOpen] = useState(false)
   // Pi-samtal per uppgift: nyckel = uppgiftens identitet. Så överlever samtalet
   // att panelen stängs/öppnas för SAMMA uppgift, men börjar om vid ny uppgift.
@@ -124,7 +165,7 @@ export function SessionScreen() {
   const reviewTally = useRef(new Map<string, [number, number]>())
   const reviewsFinished = useRef(new Set<string>())
   // Nytt-delens facit: [rätt, totalt] — styr om koll-erbjudandet tjänas.
-  const nyttTally = useRef<[number, number]>([0, 0])
+  const nyttTally = useRef<[number, number]>(resumed?.nytt ?? [0, 0])
 
   // Skattkista: en beständig, kosmetisk världsgåva efter ett starkt pass.
   // (Förr en bonusuppgift som räknades som träning — gåvan påverkar i
@@ -142,7 +183,10 @@ export function SessionScreen() {
   // Kvällslägret: ett AVSLUTAT pass ger dagens mynt (vana, inte rättprocent).
   // Motorn sparar dagen, så StrictMode och återbesök aldrig ger dubbelt.
   useEffect(() => {
-    if (doneNow && trainedWorldId) store.completePetPractice(index, slots.length, trainedWorldId)
+    if (doneNow && trainedWorldId) {
+      store.completePetPractice(index, slots.length, trainedWorldId)
+      store.keepSessionPlace(undefined)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doneNow])
 
@@ -210,7 +254,7 @@ export function SessionScreen() {
     return (
       <EndCard
         title="Allt är klart här!"
-        text="Det finns inget nytt att träna just nu — kika på kartan eller kom tillbaka imorgon."
+        text="Det finns inget nytt att träna just nu — kika på kartan eller kom tillbaka i morgon."
         onDone={() => store.go('home')}
       />
     )
@@ -224,7 +268,9 @@ export function SessionScreen() {
     const streak = result.correct ? combo + 1 : 0
     store.recordAnswer(task, result.correct, result.elapsedMs, CONTEXT[slot.kind], result.given, result.scratchPng, streak, result.misconception)
     if (result.correct) {
+      setCheer((n) => n + 1)
       setCorrectCount((n) => n + 1)
+      if (twinNow.current) showToast('Den sorten sitter nu! Du gav inte upp. ⭐')
       coldStreak.current = 0
       const next = combo + 1
       setCombo(next)
@@ -254,14 +300,24 @@ export function SessionScreen() {
     if (slot.kind === 'nytt') {
       nyttTally.current = [nyttTally.current[0] + (result.correct ? 1 : 0), nyttTally.current[1] + 1]
     }
+    store.keepSessionPlace({
+      day: todayISO(), momentId: store.sessionMomentId, focused: store.sessionFocused, slots, index: index + 1,
+      correct: correctCount + (result.correct ? 1 : 0), selfFixed, nytt: nyttTally.current,
+    })
   }
 
   // Ledtrappans omförsök: rätt → sviten bruten; fel på BÅDA försöken →
   // nästa uppgift läggs ett steg lägre (bottenledtrådens fortsättning).
   const handleRetryResult = (correct: boolean): void => {
     grantWork(WORK_ANSWER_S) // omförsök efter ledtråd är också arbete
-    if (correct) coldStreak.current = 0
-    else dropNext.current = true
+    if (correct) { coldStreak.current = 0; setCheer((n) => n + 1); setSelfFixed((n) => n + 1) }
+    else {
+      dropNext.current = true
+      // Facit visades. Två uppgifter senare får barnet samma sort igen med nya
+      // tal, så att det får VISA att det förstod i stället för att gå vidare
+      // med ett fel som sista minne (granskning dec 2026).
+      if (task && !twin.current) twin.current = { at: index + 2, momentId: slot.momentId, frame: taskFrame(task) }
+    }
   }
 
   const advance = (): void => {
@@ -309,7 +365,8 @@ export function SessionScreen() {
     if (choice === 'film') setReplayFor(slot.momentId)
     if (choice === 'lattare') {
       const list = easier(index)
-      setTask(taskForPart(child, list[index].momentId, list[index].kind, 'sank'))
+      setTask(draw(list[index].momentId, list[index].kind, 'sank'))
+      setBossTurn(undefined)
     }
   }
 
@@ -338,29 +395,41 @@ export function SessionScreen() {
     if (calm === 'sank' && !calmActive.current) {
       // Visas en gång per aktivering — varm, aldrig skuldbeläggande.
       calmActive.current = true
-      setCalmToast(true)
-      window.setTimeout(() => setCalmToast(false), 4200)
+      showToast('Vi tar det lite lugnare — du bestämmer takten! 💛')
     }
     if (calm !== 'sank') calmActive.current = false
     setIndex(next)
     const low = keepLow.current.has(slots[next].momentId) ? 'sank' as const : calm
-    setTask(taskForPart(child, slots[next].momentId, slots[next].kind, low))
+    const t = twin.current
+    const again = !!t && next >= t.at && slots[next].momentId === t.momentId
+    if (again) twin.current = undefined
+    const drawnTask = draw(slots[next].momentId, slots[next].kind, low, again ? t.frame : undefined)
+    setTask(drawnTask)
+    // Aldrig när barnet just har kämpat: då är det barnets tur, inte bossens.
+    const said = bossPlaces.current[0] <= next && !again && low !== 'sank' ? bossAnswer(drawnTask) : undefined
+    if (said) bossPlaces.current = bossPlaces.current.slice(1)
+    setBossTurn(said ? { worldId: momentById(slots[next].momentId).worldId, said, turn: child.answers.length } : undefined)
+    // Skylten bara när det verkligen blev samma sort.
+    twinNow.current = again && taskFrame(drawnTask) === t.frame
+    if (twinNow.current) showToast('Den här sorten var klurig nyss. Nu kan du mer, prova igen!')
   }
 
   const closeChest = (): void => {
     setChestPhase('closed')
-    sfx.skatt()
     fireConfetti({ count: 45, power: 0.85 })
   }
 
   if (done) {
     const ratio = correctCount / slots.length
     const strong = ratio >= 0.8
+    // Under hälften rätt säger vi inte siffran: "0 av 8 rätt!" till en
+    // sexåring är inget beröm (lärarens granskning dec 2026).
+    const score = ratio >= 0.5 ? `${correctCount} av ${slots.length} rätt` : ''
     // Felfritt pass (minst 6 uppgifter) firas särskilt — noggrannhet, inte fart.
     const flawless = correctCount === slots.length && slots.length >= 6
-    // Mjuk återkomstkrok: lågan växer imorgon (vana — aldrig fart/jämförelse).
+    // Mjuk återkomstkrok: lågan växer i morgon (vana — aldrig fart/jämförelse).
     const streakHook = strong && child.streak.days >= 1
-      ? ` Kom tillbaka imorgon så växer din låga till ${child.streak.days + 1}! 🔥`
+      ? ` Kom tillbaka i morgon så växer din låga till ${child.streak.days + 1}! 🔥`
       : ''
     const trainedId = slots.find((s) => s.kind === 'nytt')?.momentId
     const trained = trainedId ? child.skills[trainedId] : undefined
@@ -404,7 +473,14 @@ export function SessionScreen() {
     const chestPrefix = chestPhase === 'closed' && chestGift ? `Världsgåvan ${chestGift.name} är din! 🎁 ` : ''
 
     let nextStep = ''
-    if (trainedMoment && trained) {
+    // Efter ett nytt barns första pass kan en väktare stå på tur: lova då
+    // inte "i morgon" eller "nästa pass" i ett moment bakom porten.
+    const gateYear = pendingGuardianYear(child)
+    if (gateYear && trainedMoment && !alreadyDone) {
+      const { name } = guardianForYear(gateYear)
+      // En vän bakom stenen räcker som löfte: den kommer före väktaren.
+      nextStep = canMeetFriend(child, new Date()) ? '' : isFK ? `Nu väntar ${name}! ⚔` : `Nu väntar ${name} vid porten till nästa årskurs!`
+    } else if (trainedMoment && trained) {
       if (alreadyDone) {
         nextStep = isFK
           ? 'Klart! ✓ Bra jobbat!'
@@ -422,32 +498,41 @@ export function SessionScreen() {
           : `Träna ${trainedMoment.title} lite till, så visar du snart Pi vad du kan!`
       } else {
         nextStep = isFK
-          ? (strong ? 'Bra jobbat! 🌟' : 'Bra kämpat! 💪')
-          : `${strong ? 'Bra jobbat' : 'Bra kämpat'}! Tryck på en nod på kartan när du vill visa Pi vad du kan.`
+          ? ''
+          : `Nästa pass fortsätter med ${trainedMoment.title}.`
       }
     } else {
       nextStep = isFK
         ? (strong ? 'Grymt! 🌟' : 'Bra kämpat! 💪')
-        : (strong ? 'Du är på väg att bemästra det här!' : 'Varje försök gör dig starkare — imorgon tar vi det igen!')
+        : (strong ? 'Du är på väg att bemästra det här!' : 'Varje försök gör dig starkare — i morgon tar vi det igen!')
     }
     // Tog dagstiden slut UNDER passet (nåden lät det spelas klart)? Säg det
     // varmt här och gå till tids-slut-skärmen — inte till en låst karta.
     const timeOut = store.secondsLeftToday(child) <= 0
-    const timeNote = timeOut ? (isFK ? ' Nu är tiden slut — sov gott! 🌙' : ' Dagens tid är slut — imorgon fortsätter äventyret! 🌙') : ''
+    const timeNote = timeOut ? (isFK ? ' Nu är tiden slut — sov gott! 🌙' : ' Dagens tid är slut — i morgon fortsätter äventyret! 🌙') : ''
     return (
       <EndCard
-        title={flawless ? 'Felfritt! ⭐' : strong ? 'Superjobbat!' : 'Bra kämpat!'}
+        title={flawless ? 'Felfritt! ⭐' : strong ? 'Superjobbat!' : ratio >= 0.6 ? 'Bra jobbat!' : 'Bra kämpat!'}
         // FK: kort och varmt utan den längre streak-meningen.
         text={isFK
-          ? `${chestPrefix}${correctCount} av ${slots.length} rätt! ${nextStep}${timeNote}`
-          : `${chestPrefix}${correctCount} av ${slots.length} rätt${flawless ? ' — varenda en!' : '.'} ${nextStep}${streakHook}${timeNote}`}
-        onDone={() => store.go(timeOut ? 'time-up' : 'home')}
+          ? `${chestPrefix}${score ? `${score}! ` : ''}${nextStep}${timeNote}`
+          : !score ? `${chestPrefix}Det där var svårt, och du gav inte upp. Pi tar fram lättare uppgifter nästa gång.${timeNote}`
+          : `${chestPrefix}${score}${flawless ? ' — varenda en!' : '.'} ${nextStep}${streakHook}${timeNote}`}
+        onDone={() => store.go(canMeetFriend(child, new Date()) ? 'pet-home' : timeOut ? 'time-up' : 'home')}
+        // En väntande vän är passets bästa ögonblick: huvudknappen, inte en blek
+        // sidoknapp. Säger knappen sten så går den till stenen, alltid.
+        buttonText={canMeetFriend(child, new Date()) ? 'Det prasslar bakom en sten … ▶' : undefined}
         // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
         // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
-        secondaryText={child.petProgress.encounter ? 'Det prasslar bakom en sten …'
+        secondaryText={canMeetFriend(child, new Date()) ? undefined
           : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' && campAccess(child, new Date()) !== 'closed-work' ? 'Till Kvällslägret' : undefined}
         onSecondary={() => store.go('pet-home')}
         celebrate={strong}
+        extra={<>
+          <JourneyEnd child={child} worldId={trainedWorldId!} selfFixed={selfFixed} coins={child.petProgress.coins - coinsBefore.current} />
+          {/* En ny vän bakom stenen räcker som händelse den dagen. */}
+          {!canMeetFriend(child, new Date()) && <BlunderCard momentId={trainedId ?? slots[0].momentId} day={todayISO()} youngest={isFK || child.schoolYear === '1'} />}
+        </>}
       />
     )
   }
@@ -480,15 +565,13 @@ export function SessionScreen() {
           världsscenen ramar in uppgiften. */}
       <div aria-hidden="true" style={{
         position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0,
-        background: 'radial-gradient(ellipse 82% 78% at 50% 46%, rgba(245,238,222,.94) 0%, rgba(245,238,222,.9) 42%, rgba(245,238,222,.5) 82%, rgba(244,236,218,.16) 100%)',
+        background: 'radial-gradient(ellipse 82% 78% at 50% 46%, rgba(245,238,222,.8) 0%, rgba(245,238,222,.72) 42%, rgba(245,238,222,.34) 82%, rgba(244,236,218,.06) 100%)',
       }} />
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
         <button className="chip" onClick={() => store.go('home')}>✕ Avsluta</button>
         <SoundToggle />
-        <div className="pbar" style={{ flex: 1 }}>
-          <i style={{ width: `${(index / slots.length) * 100}%` }} />
-        </div>
+        <span style={{ flex: 1 }} />
         {combo >= 3 && !showIntro && (
           <span key={combo} className="chip pop-big" style={{ borderColor: 'var(--sun)', color: 'var(--sun-ink)', background: '#FFF1D6', display: 'flex', alignItems: 'center', gap: 5 }}>
             <Icon name="eld" size={14} /> {combo} i rad!
@@ -506,6 +589,9 @@ export function SessionScreen() {
           <button className="chip" onClick={() => { store.logStruggle(slot.momentId, 'for-svart'); openStop('for-svart', false) }}>😟 För svårt?</button>
         )}
       </div>
+      {!showIntro && (
+        <JourneyWalk child={child} progress={(index + (answeredNow ? 1 : 0)) / slots.length} cheer={cheer} />
+      )}
       {showIntro ? (
         <PiVisar key={`${slot.momentId}-${replayFor ?? ''}`} momentId={replayFor ?? slot.momentId} onDone={() => { setIntroDone(true); setReplayFor(undefined) }} />
       ) : (
@@ -516,6 +602,7 @@ export function SessionScreen() {
         firstTask={index === 0}
         onComplete={handleComplete}
         onRetryResult={handleRetryResult}
+        bossTurn={bossTurn}
         onNext={advance}
         onScratchHandle={(h) => { scratchHandle.current = h }}
         onScratchDraw={() => setChatOpen(false)}
@@ -536,9 +623,11 @@ export function SessionScreen() {
 
       {/* Kalla handen-skylten: nästa uppgift lades ett steg ner. Varm och kort —
           barnet ska känna omsorg, aldrig "du misslyckades". */}
-      {calmToast && (
+      {toast && (
         <div className="pop-big" style={{
-          position: 'absolute', left: '50%', bottom: 18, transform: 'translateX(-50%)', zIndex: 30,
+          // Nere till höger, bredvid vandringen: överst täckte den frågan just
+          // för barnet som kämpar, och längst ner i mitten täckte den "Nästa".
+          position: 'absolute', right: 16, bottom: 86, zIndex: 30, pointerEvents: 'none',
           display: 'flex', alignItems: 'center', gap: 8, maxWidth: 340,
           background: 'linear-gradient(rgba(246,236,212,.97), rgba(230,213,176,.97))',
           border: '2px solid #7A6544', borderRadius: 14, padding: '8px 14px',
@@ -546,7 +635,7 @@ export function SessionScreen() {
           boxShadow: '0 4px 14px rgba(0,0,0,.35)',
         }}>
           <Pi mood="glad" size={34} />
-          <span>Vi tar det lite lugnare — du bestämmer takten! 💛</span>
+          <span>{toast}</span>
         </div>
       )}
 
@@ -584,7 +673,7 @@ export function SessionScreen() {
   )
 }
 
-export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit }: {
+export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit, extra }: {
   title: string; text: string; onDone(): void; buttonText?: string; celebrate?: boolean
   /** grand = spelets KLIMAX (världsboss): större fanfar, guldband, tredje
       konfettivåg — klimax ska kännas skilt från en bra vardagsdag. */
@@ -594,12 +683,22 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
   secondaryText?: string; onSecondary?(): void
   /** Diskret utväg (chip) under knapparna — inget kort får sakna väg ut. */
   exitText?: string; onExit?(): void
+  /** Visas mellan texten och knapparna (t.ex. missade frågor). */
+  extra?: React.ReactNode
 }) {
   const store = useStore()
   const hero = store.activeChild?.hero
   // iPad-remsan bakom home-indikatorn målas med dokumentets bakgrund — den
   // måste följa firandescenens varma mörkbruna kant (se useDocumentBackground).
   useDocumentBackground(celebrate ? '#1D1307' : undefined)
+  // Yngsta barnet läser inte: slutkortet säger sig självt, efter fanfaren.
+  const readAloud = store.activeChild?.schoolYear === 'F'
+  useEffect(() => {
+    if (!readAloud || !ttsAvailable() || isMuted()) return
+    const t = window.setTimeout(() => speak(`${title} ${text}`), 900)
+    return () => { window.clearTimeout(t); stopSpeaking() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // Firandet (fanfar + fyrverkeri) avfyras exakt en gång när kortet visas.
   // En andra, lättare våg strax efter så segern känns rejält episk.
   useEffect(() => {
@@ -679,6 +778,7 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
         }}>{title}</h2>
         <p style={{ color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, ...(grand ? { fontSize: 16, fontStyle: 'italic' } : {}) }}>{text}</p>
         {grand && grandSub && <p style={{ color: 'var(--ink)', fontWeight: 800, maxWidth: 440, margin: 0 }}>{grandSub}</p>}
+        {extra}
         <div style={{ display: 'flex', gap: 10, marginTop: 4, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button className="btn btn-primary" onClick={onDone}>{buttonText}</button>
           {secondaryText && onSecondary && (

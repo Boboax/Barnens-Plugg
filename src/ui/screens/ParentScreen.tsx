@@ -2,7 +2,8 @@ import { suggestedBirthYear } from '../../engine/onboarding'
 import { SELF_EXTRA_CHOICES, selfExtraLimitMinutes } from '../../engine/selftime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
-import { areaName, supportNeeds, weeklyReport } from '../../engine/report'
+import { areaName, lastPracticed, missedCheck, supportNeeds, tonight, weeklyReport } from '../../engine/report'
+import { CHECK_CORRECT_TO_WIN } from '../../engine/session'
 import { DailyReport } from './DailyReport'
 import { petSpecies } from '../../domain/pet-home'
 import { LESSONS, sceneSpoken } from '../../domain/lessons'
@@ -17,14 +18,21 @@ import {
 } from '../../storage/pinReset'
 import { BELONING_ICONS, BelongIcon, isBelongIcon, HeroImg } from '../components/Icon'
 import { HERO_KINDS, HEROES } from '../../domain/heroes'
-import { KID_COLORS, nowISO, useStore } from '../store'
+import { KID_COLORS, nowISO, todayISO, useStore } from '../store'
 import { weakMoments, type WeakReason } from '../../engine/retrain'
 import { useAppUpdate } from '../useAppUpdate'
 import { ParentGuide } from '../components/ParentGuide'
 import { InvitePanel } from '../components/InvitePanel'
-import { FeedbackCard, NewsArchive, ParentNotes } from '../components/ParentCards'
+import { FeedbackCard, FirstWeeksNote, NewsArchive, ParentNotes } from '../components/ParentCards'
 import { AiKeyHowTo, SyncHowTo } from '../components/SetupHelp'
-import { YEAR_ORDER } from '../../domain/curriculum'
+import { momentById, YEAR_ORDER } from '../../domain/curriculum'
+import { placement } from '../../engine/diagnosis'
+import { blunderFor } from '../../domain/boss-blunders'
+import { momentIntro } from '../../domain/intros'
+import { worldById } from '../../domain/worlds'
+import { blunderDay } from '../components/BlunderCard'
+import { hasLesson } from '../components/lessons/LessonPlayer'
+import { PiVisar } from '../components/PiVisar'
 import { yearLabel } from '../../domain/guardians'
 
 /* ============================================================
@@ -314,6 +322,7 @@ function OverviewTab({ onGo }: { onGo(tab: Tab): void }) {
     <div style={{ maxWidth: 760 }}>
       <ParentNotes onGo={onGo} />
       {children.map((child) => <ChildReport key={child.id} child={child} />)}
+      <FirstWeeksNote />
       <FeedbackCard />
     </div>
   )
@@ -321,109 +330,152 @@ function OverviewTab({ onGo }: { onGo(tab: Tab): void }) {
 
 function ChildReport({ child }: { child: ChildProfile }) {
   const store = useStore()
-  const report = weeklyReport(child, nowISO())
+  const now = nowISO()
+  const report = weeklyReport(child, now)
+  const check = missedCheck(child, now)
   const scratches = child.answers.filter((a) => a.scratchPng).slice(-4).reverse()
-  const [showScratch, setShowScratch] = useState(false)
-  const needs = useMemo(() => supportNeeds(child, new Date().toISOString()), [child])
+  const [film, setFilm] = useState<string>()
+  const { stuck, others, tableTalk } = useMemo(() => {
+    const at = nowISO()
+    const first = tonight(child, at)
+    const last = lastPracticed(child)
+    return {
+      stuck: first,
+      others: supportNeeds(child, at).filter((n) => n.momentId !== first?.momentId),
+      tableTalk: last === undefined ? undefined : { title: momentById(last).title, boss: worldById(momentById(last).worldId).boss.name, ...blunderFor(last, blunderDay(todayISO())) },
+    }
+  }, [child])
+  const start = Date.now() - Date.parse(child.createdAt) < 21 * 86_400_000 ? placement(child) : undefined
+  const canFilm = (id: string): boolean => hasLesson(id) || momentIntro(id) !== undefined
   return (
     <div style={pcard}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
         <span style={{ width: 34, height: 34, borderRadius: '50%', background: child.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>
           {child.name.charAt(0).toUpperCase()}
         </span>
-        <strong style={{ fontSize: 15 }}>{child.name}</strong>
-        <span style={{ color: '#8B8FA0', fontSize: 13, fontWeight: 700 }}>
-          senaste 7 dagarna · {report.activeDays} {report.activeDays === 1 ? 'dag' : 'dagar'} · {report.totalMinutes} min
+        <strong style={{ fontSize: 16 }}>{child.name}</strong>
+        <span style={{ color: '#5E6070', fontSize: 13, fontWeight: 700 }}>
+          senaste 7 dagarna: {report.activeDays} {report.activeDays === 1 ? 'dag' : 'dagar'}, {report.totalMinutes} min, {report.answers} uppgifter
         </span>
       </div>
 
       {!child.diagnosis.done ? (
         <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>
-          Startdiagnosen pågår ({child.diagnosis.passesDone} av {child.diagnosis.passesTotal} pass klara).
+          {child.diagnosis.probes.length === 0
+            ? 'Har inte börjat än. Först kommer ”Vi lär känna varandra”, som tar ungefär tio minuter. Låt barnet svara själv.'
+            : 'Mitt i ”Vi lär känna varandra”. Rapporten kommer hit när det är klart.'}
         </p>
       ) : (
         <>
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13.5, fontWeight: 700, marginBottom: 8 }}>
-            <span>✏️ {report.answers} uppgifter</span>
-            <span>✅ {report.answers > 0 ? `${Math.round(report.accuracy * 100)} % rätt` : '– rätt'}</span>
-            <span>✓ {report.bossesWon} klarade moment</span>
-            <span>💎 {report.starsWon} stjärnnivåer</span>
-            {report.answers > 0 && <span>😴 slarvfel: {Math.round(report.slarvRatio * 100)} % av felen</span>}
-          </div>
-          {report.perArea.length > 0 && (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-              {report.perArea.map((a) => (
-                <span key={a.area} style={{ fontSize: 12, fontWeight: 700, background: '#F4F3EF', borderRadius: 99, padding: '3px 10px' }}>
-                  {/* Antal bredvid procenten: "0 %" efter EN uppgift såg ut som ett
-                      stort problem. Under fem svar visas bara antalet. */}
-                  {areaName(a.area)}: {a.answers >= 5
-                    ? `${Math.round(a.accuracy * 100)} % (${Math.round(a.accuracy * a.answers)} av ${a.answers})`
-                    : `${Math.round(a.accuracy * a.answers)} av ${a.answers} rätt`}
-                </span>
-              ))}
+          {/* De första veckorna: var barnet hamnade. Förr stod det ingenstans. */}
+          {start && (
+            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}>
+              <strong>Började vid: {momentById(start.momentId).title}</strong> ({yearLabel(momentById(start.momentId).year)}).
+              {start.before > 0 && ` ${start.before} tidigare moment räknas som klara efter ”Vi lär känna varandra” och kommer tillbaka som repetition.`}
+            </p>
+          )}
+          {/* Det föräldern behöver i kväll kommer först: var det hakar, ett
+              riktigt exempel och en sak att göra. Siffrorna ligger under. */}
+          {stuck ? (
+            <div style={{ background: '#FBF3E6', border: '1.5px solid #E8D4AE', borderRadius: 10, padding: '10px 14px', marginBottom: 10, fontSize: 14.5, lineHeight: 1.5 }}>
+              <strong>Hakar just nu: {stuck.title}</strong> ({stuck.correct} av {stuck.answers} rätt på två veckor)
+              {stuck.example && <p style={line}>Till exempel: <em>{stuck.example.asked}</em> Svaret blev {stuck.example.given}.</p>}
+              <p style={line}>{stuck.advice ?? 'Felen har inget tydligt mönster än. Titta på filmen tillsammans och låt barnet förklara för dig.'}</p>
+              {canFilm(stuck.momentId) && <button className="btn btn-quiet" style={{ marginTop: 8 }} onClick={() => setFilm(stuck.momentId)}>Se genomgången</button>}
+              {others.length > 0 && <p style={{ ...line, color: '#5E6070', fontSize: 13 }}>Också svårt: {others.map((n) => `${n.title} (${n.correct} av ${n.answers} rätt)`).join(', ')}.</p>}
+            </div>
+          ) : report.answers > 0 && (
+            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}><strong>Inget moment hakar just nu.</strong></p>
+          )}
+          {check && (
+            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}><strong>Provade kollen i {check.title}:</strong> {check.correct} av {check.total} rätt, {CHECK_CORRECT_TO_WIN} behövs. Den går att göra om hur många gånger som helst.</p>
+          )}
+          {report.newlyDone.length > 0 && (
+            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}><strong>Klart den här veckan:</strong> {report.newlyDone.join(', ')}.</p>
+          )}
+          {tableTalk?.said && (
+            <div style={{ background: '#EEF3F8', borderRadius: 10, padding: '10px 14px', marginBottom: 10, fontSize: 14.5, lineHeight: 1.5 }}>
+              <strong>Fråga vid köksbordet</strong> ({tableTalk.title})
+              <p style={line}>{tableTalk.boss} säger: ”{tableTalk.said}” {tableTalk.ask}</p>
+              <details><summary style={{ cursor: 'pointer', fontWeight: 700, padding: '8px 0 0' }}>Svaret</summary><p style={line}>{tableTalk.answer}</p></details>
             </div>
           )}
-          {/* Behöver stöd: var det hakar ska synas HÄR, inte bara nere under
-              Barn & tid (granskning dec 2026). Samma lista som "Träna om". */}
-          {needs.length > 0 && (
-            <div style={{ background: '#FBF3E6', border: '1.5px solid #E8D4AE', borderRadius: 10, padding: '8px 12px', marginBottom: 8, fontSize: 13.5, lineHeight: 1.5 }}>
-              <strong>Behöver stöd:</strong>{' '}
-              {needs.map((n) => `${n.title} (${n.correct} av ${n.answers} rätt)`).join(' · ')}
-              <span style={{ display: 'block', color: '#5E6070', fontSize: 12.5, fontWeight: 600 }}>
-                De senaste två veckorna. Titta gärna på filmen tillsammans — eller öppna momentet för omträning under Barn & tid.
-              </span>
-            </div>
+          {report.notes.length > 0 && (
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.6 }}>
+              {/* Rådet i rutan ovanför ska inte stå en gång till. */}
+              {report.notes.filter((note) => note !== stuck?.advice).map((note) => <li key={note}>{note}</li>)}
+            </ul>
           )}
-          {child.blixt && Object.keys(child.blixt).length > 0 && (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-              {BLIXT_TESTS.filter((t) => child.blixt?.[t.kind]).map((t) => {
-                const record = child.blixt![t.kind]!
-                // FK kör utan klocka (fast antal frågor, klargräns 12/15) — då är
-                // "/min" och skolmålet 20 missvisande. Visa i stället klarstatus +
-                // den TYST uppmätta bästa tiden (barnet ser den aldrig).
-                const untimed = !blixtTimed(child.schoolYear)
-                const target = untimed ? BLIXT_UNTIMED_PASS : blixtTarget(t.kind, store.household.blixtTargets)
-                const hit = record.cleared || record.best >= target
-                const fmtTime = (ms: number): string => {
-                  const s = Math.round(ms / 1000)
-                  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-                }
-                return (
-                  <span key={t.kind} style={{
-                    fontSize: 12, fontWeight: 700, borderRadius: 99, padding: '3px 10px',
-                    background: hit ? '#E4F4EC' : '#F4F3EF',
-                    color: hit ? '#1F7A50' : '#2A2F3A',
-                  }}>
-                    {t.emoji} {t.title}: {untimed
-                      ? `bäst ${record.best}/${BLIXT_UNTIMED_COUNT}${record.bestTimeMs ? ` · snabbast ${fmtTime(record.bestTimeMs)}` : ''} ${hit ? '· klarad ✓' : `(klara ${BLIXT_UNTIMED_PASS})`}`
-                      : `${record.best}/min ${hit ? '· skolmålet nått 🎯' : `(mål ${target})`}`}
+          {(report.answers > 0 || scratches.length > 0 || Object.keys(child.blixt ?? {}).length > 0) && <details style={{ marginTop: 6 }}>
+            <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 800, padding: '10px 0', color: '#3D48B0' }}>Siffror{scratches.length > 0 ? ' och uträkningar' : ''}</summary>
+            {report.answers > 0 && (
+              <p style={{ ...line, margin: '0 0 8px', fontSize: 13.5 }}>
+                {Math.round(report.accuracy * 100)} % rätt på första försöket{report.starsWon > 0 ? `, ${report.starsWon} ${report.starsWon === 1 ? 'stjärnnivå' : 'stjärnnivåer'}` : ''}.
+                {' '}Appen siktar på 70 till 80 %, så att det varken är för lätt eller för svårt.
+              </p>
+            )}
+            {report.perArea.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                {report.perArea.map((a) => (
+                  <span key={a.area} style={{ fontSize: 12.5, fontWeight: 700, background: '#F4F3EF', borderRadius: 99, padding: '3px 10px' }}>
+                    {/* Antal bredvid procenten: "0 %" efter EN uppgift såg ut som ett
+                        stort problem. Under fem svar visas bara antalet. */}
+                    {areaName(a.area)}: {a.answers >= 5
+                      ? `${Math.round(a.accuracy * 100)} % (${Math.round(a.accuracy * a.answers)} av ${a.answers})`
+                      : `${Math.round(a.accuracy * a.answers)} av ${a.answers} rätt`}
                   </span>
-                )
-              })}
-            </div>
-          )}
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, lineHeight: 1.6 }}>
-            {report.notes.map((note, i) => <li key={i}>{note}</li>)}
-          </ul>
-          {scratches.length > 0 && (
-            <div style={{ marginTop: 8 }}>
-              <button onClick={() => setShowScratch(!showScratch)} style={{ fontSize: 13, fontWeight: 800, color: '#4A56C6' }}>
-                ✏️ Senaste uträkningarna {showScratch ? '▲' : '▼'}
-              </button>
-              {showScratch && (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-                  {scratches.map((a, i) => (
-                    <img key={i} src={a.scratchPng} alt="Kladdyta" style={{ width: 150, borderRadius: 8, border: '1px solid #EDEAE2' }} />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+            {child.blixt && Object.keys(child.blixt).length > 0 && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                {BLIXT_TESTS.filter((t) => child.blixt?.[t.kind]).map((t) => {
+                  const record = child.blixt![t.kind]!
+                  // FK kör utan klocka (fast antal frågor, klargräns 12/15) — då är
+                  // "/min" och skolmålet 20 missvisande. Visa i stället klarstatus +
+                  // den TYST uppmätta bästa tiden (barnet ser den aldrig).
+                  const untimed = !blixtTimed(child.schoolYear)
+                  const target = untimed ? BLIXT_UNTIMED_PASS : blixtTarget(t.kind, store.household.blixtTargets)
+                  const hit = record.cleared || record.best >= target
+                  const fmtTime = (ms: number): string => {
+                    const s = Math.round(ms / 1000)
+                    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+                  }
+                  return (
+                    <span key={t.kind} style={{
+                      fontSize: 12.5, fontWeight: 700, borderRadius: 99, padding: '3px 10px',
+                      background: hit ? '#E4F4EC' : '#F4F3EF',
+                      color: hit ? '#1F7A50' : '#2A2F3A',
+                    }}>
+                      {t.emoji} {t.title}: {untimed
+                        ? `bäst ${Math.min(record.best, BLIXT_UNTIMED_COUNT)}/${BLIXT_UNTIMED_COUNT}${record.bestTimeMs ? ` · snabbast ${fmtTime(record.bestTimeMs)}` : ''} ${hit ? '· klarad ✓' : `(klara ${BLIXT_UNTIMED_PASS})`}`
+                        : `${record.best}/min ${hit ? '· skolmålet nått 🎯' : `(mål ${target})`}`}
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+            {scratches.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                {scratches.map((a, i) => (
+                  <img key={i} src={a.scratchPng} alt="Kladdyta" style={{ width: 150, borderRadius: 8, border: '1px solid #EDEAE2' }} />
+                ))}
+              </div>
+            )}
+          </details>}
         </>
+      )}
+      {/* Samma genomgång som barnet får, i helskärm. Inget bokförs. */}
+      {film && (
+        <div role="dialog" aria-modal="true" aria-label="Genomgång" style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#F5EEDE', color: 'var(--ink)', display: 'flex', flexDirection: 'column', padding: 'calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))' }}>
+          <div><button className="chip" onClick={() => setFilm(undefined)}>✕ Stäng</button></div>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}><PiVisar momentId={film} onDone={() => setFilm(undefined)} /></div>
+        </div>
       )}
     </div>
   )
 }
+const line: React.CSSProperties = { margin: '4px 0 0', fontWeight: 500 }
 
 /* ---------- Dag för dag ---------- */
 
@@ -1031,8 +1083,12 @@ const WEAK_REASON: Record<WeakReason, string> = {
 function RetrainTool({ child }: { child: ChildProfile }) {
   const store = useStore()
   const weak = useMemo(() => weakMoments(child), [child])
+  // Bara de som visat sig osäkra är förvalda och räknas i rubriken. Det
+  // diagnosen hoppade över är inte ett problem i sig: för en ny familj stod
+  // det "18 moment att se över" första dagen (granskning dec 2026).
+  const unsure = weak.filter((w) => w.reason === 'osaker').length
   const [open, setOpen] = useState(false)
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(weak.filter((w) => w.reason !== 'latt-niva').map((w) => w.momentId)))
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(weak.filter((w) => w.reason === 'osaker').map((w) => w.momentId)))
   const [year, setYear] = useState<SchoolYear>(child.schoolYear)
   const [confirm, setConfirm] = useState<'retrain' | 'back' | null>(null)
   const [done, setDone] = useState('')
@@ -1042,7 +1098,7 @@ function RetrainTool({ child }: { child: ChildProfile }) {
     <div style={{ background: '#F7F6F2', borderRadius: 10, padding: '10px 12px', margin: '6px 0' }}>
       <button onClick={() => setOpen(!open)} aria-expanded={open}
         style={{ all: 'unset', cursor: 'pointer', fontSize: 14, fontWeight: 800 }}>
-        🔁 Träna om och backa {weak.length > 0 ? `· ${weak.length} moment att se över` : ''} {open ? '▴' : '▾'}
+        🔁 Träna om och backa {unsure > 0 ? `· ${unsure} moment att se över` : ''} {open ? '▴' : '▾'}
       </button>
       {open && (
         <div style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.45 }}>
@@ -1138,7 +1194,7 @@ function ChildAdded({ child, onAddMore, onSettings }: { child: ChildProfile; onA
     <div style={{ ...pcard, maxWidth: 640 }}>
       <h4 style={{ ...h4, fontSize: 18 }}>{child.name} är tillagd ✓</h4>
       <p style={{ margin: '0 0 8px', fontSize: 14, lineHeight: 1.55 }}>
-        Nu kan {child.name} börja: först väljer man en hjälte, sedan kommer ”Vi lär känna varandra”, som hittar rätt nivå.
+        Nu kan {child.name} börja: först väljer man en hjälte, sedan kommer ”Vi lär känna varandra”, som hittar rätt nivå på ungefär tio minuter.
       </p>
       <p style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.55 }}>
         <strong>Låt barnet svara själv, utan hjälp.</strong> Annars hamnar nivån för högt och uppgifterna blir för svåra

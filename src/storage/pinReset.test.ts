@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
+import { canHelpOthers,
   CHALLENGE_TTL_MS, LOCK_MS, MAX_WRONG, currentResetState, hashRecoveryAnswer, isLocked, newResetChallenge,
   normalizeAnswer, registerWrong, resetResponseFor, type ResetState,
 } from './pinReset'
@@ -67,5 +67,15 @@ describe('glömd PIN: gissningar stryps', () => {
     const renewed = currentResetState(locked, CHALLENGE_TTL_MS + 1, () => '555555')
     expect(renewed.challenge).toBe('555555')
     expect(isLocked(renewed, CHALLENGE_TTL_MS + 1)).toBe(true)
+  })
+})
+
+describe('hjälpa en inbjuden familj med svarskoden', () => {
+  const now = Date.parse('2026-12-22T12:00:00Z')
+  it('går först när ett barn funnits på enheten i en vecka', () => {
+    expect(canHelpOthers([], now)).toBe(false)
+    expect(canHelpOthers(['2026-12-22T11:00:00Z'], now)).toBe(false)
+    expect(canHelpOthers(['2026-12-22T11:00:00Z', '2026-12-15T12:00:00Z'], now)).toBe(true)
+    expect(canHelpOthers(['trasigt datum'], now)).toBe(false)
   })
 })

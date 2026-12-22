@@ -138,7 +138,9 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
     signals.push({ tone: 'obs', text: `Kämpigt: ${titles} (${tooHard.length} ${tooHard.length === 1 ? 'gång' : 'gånger'} — själv sagt "för svårt" eller nästan inget rätt i följd). Bra att barnet säger till; prata gärna om momentet eller titta på filmen tillsammans.` })
   }
   const warnings = signals.length
-  if (warnings === 0 && trained.length >= 8) {
+  // Berömmet kräver att det är sant: två snabba gissningar på åtta svar stod
+  // förr bredvid "få gissningar … koncentrerat arbete" (granskning dec 2026).
+  if (warnings === 0 && trained.length >= 8 && guesses / trained.length <= 0.1) {
     signals.push({ tone: 'bra', text: 'Jämnt tempo, få gissningar och inga långa pauser — koncentrerat arbete.' })
   }
   if (accuracy !== null && trained.length >= 8 && accuracy >= 0.85) {
@@ -183,7 +185,7 @@ export function periodSummary(name: string, stats: DayStats[]): string[] {
   const flagged = worked.filter((d) => d.verdict === 'obs').length
   const mixed = worked.filter((d) => d.verdict === 'blandat').length
   if (flagged === 0 && mixed === 0) notes.push('Inga tecken på att tiden suttits av: inga dagar med många gissningar eller långa pauser.')
-  else notes.push(`Fokus: ${focus} ${focus === 1 ? 'dag' : 'dagar'} koncentrerat, ${mixed} med någon varningssignal, ${flagged} med flera. Titta på de markerade dagarna nedan och prata gärna om dem.`)
+  else notes.push(`Fokus: ${focus} ${focus === 1 ? 'dag' : 'dagar'} koncentrerat, ${mixed + flagged} där något är värt att fråga om (markerade nedan).`)
   // Flera träningsdagar i rad utan arbete en del av tiden: säg det rakt ut.
   let stallRun = 0
   for (const d of worked) { if (d.stallMinutes >= 3) stallRun++; else break }
