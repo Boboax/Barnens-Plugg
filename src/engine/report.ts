@@ -3,7 +3,7 @@ import { momentById, findMoment } from '../domain/curriculum'
 import { worldById } from '../domain/worlds'
 import { misconceptionInfo } from './misconceptions'
 import { guardianForYear, yearLabel } from '../domain/guardians'
-import { currentMomentId, pendingGuardianYear, trophyBossWorldId } from './progress'
+import { currentMomentId, firstLessonId, pendingGuardianYear, trophyBossWorldId } from './progress'
 import { pendingBlixtKind, blixtConfig } from './blixt'
 import { CHECK_TASK_COUNT } from './session'
 
@@ -118,7 +118,9 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   // svarat på 28 frågor har inte varit borta.
   const justPlaced = answers === 0 && profile.diagnosis.done && week.some((a) => a.context === 'diagnos')
   if (justPlaced) {
-    notes.push(`Startdiagnosen är klar. ${current ? `Börjar med "${current.title}" (${areaName(current.area)}).` : pendingGuardian ? `Börjar med Årsväktaren för ${yearLabel(pendingGuardian)}, en genomgång av det diagnosen hoppade förbi.` : 'Första passet väntar.'}`)
+    const first = firstLessonId(profile)
+    const start = first ? momentById(first) : current
+    notes.push(`Startdiagnosen är klar. ${start ? `Börjar med "${start.title}" (${areaName(start.area)}).${pendingGuardian ? ` Sedan väntar Årsväktaren för ${yearLabel(pendingGuardian)}, en genomgång av det diagnosen hoppade förbi.` : ''}` : pendingGuardian ? `Börjar med Årsväktaren för ${yearLabel(pendingGuardian)}, en genomgång av det diagnosen hoppade förbi.` : 'Första passet väntar.'}`)
   } else if (answers === 0) {
     notes.push('Inga pass den här veckan — kanske dags för en mjuk påminnelse?')
   } else {

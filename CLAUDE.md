@@ -18,7 +18,8 @@ uttryckligen förstått avvägningen (dokumenterad i `docs/PEDAGOGIK.md`).
    (momentet efter öppnas först när blixten klarats) — MEN med obegränsade
    omförsök och aldrig "underkänt". Grinden gäller ÄVEN BAKÅT (som bossen):
    diagnos-/migreringsplacerade barn måste klara sina blixtar innan de
-   fortsätter framåt (`blixtOverdue` i Home). Tidspress doseras efter ålder:
+   fortsätter framåt (`blixtOverdue` i Home). Enda undantaget: ett nytt barns
+   ALLRA FÖRSTA pass (`firstLessonId`, dec 2026) går före väktare och blixt. Tidspress doseras efter ålder:
    FK utan synlig klocka ("gör så snabbt du kan", tiden mäts i det tysta),
    åk1+ med klocka. Medvetet val med föräldern (juli 2026, se
    `docs/PEDAGOGIK.md`).

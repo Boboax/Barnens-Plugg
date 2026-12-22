@@ -6,7 +6,7 @@ import { beaten, worldById } from '../../domain/worlds'
 import { guardianForYear, yearLabel, type YearGuardian } from '../../domain/guardians'
 import {
   CHECK_CORRECT_TO_WIN, CHECK_TASK_COUNT,
-  WORLDBOSS_SHIELDS_TO_WIN, WORLDBOSS_TASK_COUNT,
+  WORLDBOSS_SHIELDS_TO_WIN, WORLDBOSS_TASK_COUNT, guardianSize,
   STAR_CORRECT_TO_WIN, STAR_TASK_COUNT,
   composeCheckTasks, composeWorldBossTasks, composeGuardianTasks, composeStarTasks,
 } from '../../engine/session'
@@ -207,8 +207,9 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   // Väktaren är byggd på samma stridsmekanik som världsbossen (sköldar, replik-
   // rotation, 80 %-krav) — bara motståndaren och belöningen skiljer.
   const epic = kind === 'boss' || kind === 'guardian'
-  const total = epic ? WORLDBOSS_TASK_COUNT : kind === 'check' ? CHECK_TASK_COUNT : STAR_TASK_COUNT
-  const needed = epic ? WORLDBOSS_SHIELDS_TO_WIN : kind === 'check' ? CHECK_CORRECT_TO_WIN : STAR_CORRECT_TO_WIN
+  const guard = guardian ? guardianSize(guardian.year) : undefined
+  const total = guard ? guard.tasks : epic ? WORLDBOSS_TASK_COUNT : kind === 'check' ? CHECK_TASK_COUNT : STAR_TASK_COUNT
+  const needed = guard ? guard.shields : epic ? WORLDBOSS_SHIELDS_TO_WIN : kind === 'check' ? CHECK_CORRECT_TO_WIN : STAR_CORRECT_TO_WIN
   const won = correct >= needed
   // Replikerna: öppningen, en egen rad per händelse, och det snälla avskedet
   // när bossen faller (förr stod öppningsrepliken kvar i bubblan).

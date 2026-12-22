@@ -7,6 +7,8 @@ import { eligibleChestGifts, giftById, type WorldGift } from '../../domain/world
 import { worldTheme } from '../worldThemes'
 import { bossAnswer, bossTurnPlaces } from '../../engine/boss-turn'
 import type { BossTurnInfo } from '../components/BossTurn'
+import { pendingGuardianYear } from '../../engine/progress'
+import { guardianForYear } from '../../domain/guardians'
 import { composeSession, freshTaskForPart, taskFrame } from '../../engine/session'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { chatReadyFor } from '../../chat'
@@ -471,7 +473,14 @@ export function SessionScreen() {
     const chestPrefix = chestPhase === 'closed' && chestGift ? `Världsgåvan ${chestGift.name} är din! 🎁 ` : ''
 
     let nextStep = ''
-    if (trainedMoment && trained) {
+    // Efter ett nytt barns första pass kan en väktare stå på tur: lova då
+    // inte "i morgon" eller "nästa pass" i ett moment bakom porten.
+    const gateYear = pendingGuardianYear(child)
+    if (gateYear && trainedMoment && !alreadyDone) {
+      const { name } = guardianForYear(gateYear)
+      // En vän bakom stenen räcker som löfte: den kommer före väktaren.
+      nextStep = canMeetFriend(child, new Date()) ? '' : isFK ? `Nu väntar ${name}! ⚔` : `Nu väntar ${name} vid porten till nästa årskurs!`
+    } else if (trainedMoment && trained) {
       if (alreadyDone) {
         nextStep = isFK
           ? 'Klart! ✓ Bra jobbat!'

@@ -5,7 +5,7 @@ import { MOMENTS, YEAR_ORDER, momentsInWorld, momentById } from '../../domain/cu
 import { sagaLine } from '../../domain/saga'
 import { WORLDS, worldById } from '../../domain/worlds'
 import { hasGenerator } from '../../generators'
-import { currentMomentId, pendingGuardianYear, genMomentIdsInYear, worldMomentsComplete, isDistantYear } from '../../engine/progress'
+import { currentMomentId, firstLessonId, pendingGuardianYear, genMomentIdsInYear, worldMomentsComplete, isDistantYear } from '../../engine/progress'
 import { guardianForYear, yearLabel } from '../../domain/guardians'
 import { dueForReview } from '../../engine/spaced-repetition'
 import { rewardProgress } from '../../engine/rewards'
@@ -108,7 +108,9 @@ export function Home() {
 
 function HomeInner({ child }: { child: ChildProfile }) {
   const store = useStore()
-  const currentId = useMemo(() => currentMomentId(child), [child])
+  // Ett nytt barns första pass går före grindarna (firstLessonId).
+  const firstLesson = useMemo(() => firstLessonId(child), [child])
+  const currentId = useMemo(() => currentMomentId(child) ?? firstLesson, [child, firstLesson])
   // Väntar en Årsväktare? (årskursens alla moment klara men året inte erövrat)
   // — då är VÄKTAREN nästa steg, inte ett nytt moment (Expeditionens grind).
   const pendingGuardian = useMemo(() => pendingGuardianYear(child), [child])
@@ -131,7 +133,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
     const m = child.skills[BLIXT_GATE[pendingBlixt]]?.mastery
     return m === 'mastered' || m === 'star'
   })()
-  const blixtIsNextStep = !!pendingBlixt && !guardianIsNextStep && (!currentId || blixtOverdue)
+  const blixtIsNextStep = !!pendingBlixt && !firstLesson && !guardianIsNextStep && (!currentId || blixtOverdue)
   // Momentet är redo för Pis koll (boss-ready) → kollen ÄR nästa steg. Gula
   // knappen ska leda dit, inte till ännu ett träningspass — annars tvingades
   // den som avbröt kollen träna om hela momentet (äldsta barnets fynd, aug 2026).
@@ -285,7 +287,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
     if (guardianIsNextStep && pendingGuardian !== undefined) store.startGuardian(pendingGuardian)
     else if (blixtIsNextStep && pendingBlixt) store.startBlixt(pendingBlixt)
     else if (checkIsNextStep && currentId) store.startBattle(currentId, 'check')
-    else store.startSession()
+    else store.startSession(firstLesson)
   }
 
   // Öppna i den AKTUELLA världens karta (fokusvärlden) — inte hela riket.

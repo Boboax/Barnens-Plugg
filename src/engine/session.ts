@@ -186,6 +186,11 @@ export const CHECK_MIN_LEVEL = 5
 export const WORLDBOSS_TASK_COUNT = 14
 export const WORLDBOSS_SHIELDS_TO_WIN = 11 // ≈ 80 %-kravet
 
+/** Förskoleklassens väktare är kortare (förälderns beslut, dec 2026): fjorton
+    frågor var för långt för en sexåring. Åtta räcker till alla sex moment. */
+export const guardianSize = (year: SchoolYear): { tasks: number; shields: number } =>
+  year === 'F' ? { tasks: 8, shields: 6 } : { tasks: WORLDBOSS_TASK_COUNT, shields: WORLDBOSS_SHIELDS_TO_WIN }
+
 export const STAR_TASK_COUNT = 8
 export const STAR_CORRECT_TO_WIN = 6
 
@@ -290,10 +295,11 @@ export function composeGuardianTasks(year: SchoolYear): Task[] {
   const rng = createRng(freshSeed())
   const level = (): DifficultyLevel => rng.pick([5, 6, 6, 7, 7] as const)
   const tasks: Task[] = []
-  for (const m of rng.shuffle(moments).slice(0, WORLDBOSS_TASK_COUNT)) {
+  const { tasks: count } = guardianSize(year)
+  for (const m of rng.shuffle(moments).slice(0, count)) {
     tasks.push(generateTask(m.generatorId!, level(), freshSeed()))
   }
-  while (tasks.length < WORLDBOSS_TASK_COUNT) {
+  while (tasks.length < count) {
     tasks.push(generateTask(rng.pick(moments).generatorId!, level(), freshSeed()))
   }
   return rng.shuffle(tasks)

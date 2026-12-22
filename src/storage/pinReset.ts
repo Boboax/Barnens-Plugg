@@ -40,6 +40,14 @@ export async function resetResponseFor(challenge: string): Promise<string> {
   return String(parseInt(hex.slice(0, 12), 16) % 1_000_000).padStart(6, '0')
 }
 
+/** Får den här enheten räkna fram svarskoder åt andra familjer (fliken Bjud
+    in, bakom PIN)? Först när ett barn funnits här i en vecka: annars kunde ett
+    barn öppna appen på nytt i webbläsaren, välja en egen PIN och räkna fram
+    svarskoden till familjens platta. */
+export const HELPER_MIN_AGE_MS = 7 * 24 * 60 * 60_000
+export const canHelpOthers = (childCreatedAt: readonly string[], now: number): boolean =>
+  childCreatedAt.some((at) => now - Date.parse(at) >= HELPER_MIN_AGE_MS)
+
 /* ---------- Strypning av gissningar ----------
    Sex siffror = en på miljonen per gissning, och en kontrollfråga kan
    barnen råka kunna svaret på. Efter fem fel låses återställningen i tio

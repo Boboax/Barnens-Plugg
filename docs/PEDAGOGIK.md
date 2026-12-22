@@ -131,6 +131,13 @@ innan nästa tema ens börjar. En grind PER ÅRSKURS följer spiralen.
   eget innehåll vore ett hinder, inte ett mål. Luckor i fjärranåren tränas
   fortfarande (rekommendationen fyller ofullständiga år först) — det är
   enbart väktarstriden som skänks.
+- **Första passet går före grindarna** (förälderns beslut, dec 2026). Ett
+  nyplacerat barn i åk 2 mötte två väktare och två blixtpass, 76 svar, innan
+  det fått öva något. Nu tränas diagnosens startmoment EN gång först, och
+  barnet möter sin första vän (`firstLessonId`). Ingen årskurs öppnas av det:
+  när passet är klart står väktaren på tur som förut.
+- **Förskoleklassens väktare har 8 frågor** (6 rätt krävs) i stället för 14
+  (`guardianSize`). Alla sex moment täcks fortfarande.
 - **Världsbossarna blev troféer.** De vaknar när en HEL värld är klar (alla
   årskurser) — en sällsynt, frivillig klimax som inte grindar något. Så är
   ett återbesök i en värld aldrig "samma boss igen": världens boss möter man

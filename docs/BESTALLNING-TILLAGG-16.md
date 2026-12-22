@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 16 (dec 2026) — Årsväktarna och räknematerialet
 
-**Status: FÖRSLAG, väntar på förälderns ja.** Dokumentet är hela beställningen och går att läsa för sig.
+**Status: BESTÄLLD, bild 1–19.** Bild 20–24 (Hoppbäcken) målas INTE nu: de väntar på att barnen har provat leken. Dokumentet är hela beställningen och går att läsa för sig.
 
 ## Uppdraget i korthet
 
@@ -8,7 +8,7 @@ Två saker i appen är fortfarande ritade i kod och sticker ut bland målade bil
 
 **Del A: de sju årsväktarna** (14 bilder). Striden mot årets väktare är det största ett barn gör på ett läsår, men väktaren är en enkel figur med lysande ögon. Världsbossarna är målade.
 
-**Del B: räknematerialet** (10 bilder). Tiostavar och ental är kontorsblå och rosa rutor, och stenen i lägrets kurragömma är en ritad form.
+**Del B: räknematerialet** (5 bilder nu, 5 som väntar). Tiostavar och ental är kontorsblå och rosa rutor, och stenen i lägrets kurragömma är en ritad form.
 
 | # | Filnamn | Mått | Visas när |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Två saker i appen är fortfarande ritade i kod och sticker ut bland målade bil
 | 22 | `backen.png` | 2048×1400, täckande | Provet Hoppbäcken: vattnet stenarna ligger i |
 | 23–24 | `trollet-sover.png`, `trollet-vaknar.png` | 1000×1000, transparent | Provet Hoppbäcken |
 
-**Ordning:** börja med 5, 6 (Brovakten), 15 och 16 och visa dem för föräldern. Fungerar de målas resten. Bilderna 20–24 målas bara om föräldern vill gå vidare med Hoppbäcken.
+**Ordning:** börja med 5, 6 (Brovakten), 15 och 16 och visa dem för föräldern. Fungerar de målas de övriga väktarna och sedan 17–19. Bild 20–24 väntar.
 
 ## Regler
 
