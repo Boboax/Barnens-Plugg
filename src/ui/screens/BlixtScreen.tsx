@@ -8,6 +8,7 @@ import {
 } from '../../engine/blixt'
 import { sfx } from '../../sound'
 import { fireConfetti } from '../fx/confetti'
+import { JourneyStrip } from '../components/JourneyStrip'
 import { Keypad } from '../components/Keypad'
 import { Pi } from '../components/Pi'
 import { Icon } from '../components/Icon'
@@ -178,16 +179,20 @@ export function BlixtScreen() {
         <MissedList tasks={missed} />
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-quiet" onClick={() => store.go('home')}>Till kartan</button>
+          {/* Texten säger "träna lite till": då ska knappen finnas här. */}
+          {!cleared && <button className="btn btn-quiet" onClick={() => store.startSession(cfg.unlockMomentId, true)}>Träna lite till</button>}
           <button className="btn btn-primary" onClick={start}>{cleared ? 'En gång till!' : 'Försök igen!'}</button>
         </div>
       </Center>
     )
   }
 
+  const worldId = momentById(cfg.unlockMomentId).worldId
   const progress = timed ? secondsLeft / BLIXT_SECONDS : attempted / BLIXT_UNTIMED_COUNT
 
   return (
-    <div className="screen-fade" style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))', gap: 10 }}>
+    <div className="screen-fade" style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))', gap: 10,
+      background: `radial-gradient(ellipse 82% 78% at 50% 56%, rgba(245,238,222,.92) 0%, rgba(245,238,222,.86) 45%, rgba(245,238,222,.4) 85%, rgba(244,236,218,.12) 100%), url(${import.meta.env.BASE_URL}art/world/${worldId}.webp) center / cover no-repeat` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: 620 }}>
         {/* Avbryt måste alltid finnas — FK-läget har ingen klocka som tar slut,
             så utan den kunde en 6-åring fastna i rundan. Inget straff: rundan
@@ -201,7 +206,11 @@ export function BlixtScreen() {
           {timed ? `${secondsLeft}s` : `${attempted}/${BLIXT_UNTIMED_COUNT}`}
         </span>
       </div>
-      <div style={{ display: 'flex', gap: 14, fontWeight: 800, fontSize: 14, color: 'var(--muted)' }}>
+      {/* Sällskapet går mot målet: samma väg som i passen, inget nytt att vinna. */}
+      <div style={{ width: '100%', maxWidth: 620 }}>
+        <JourneyStrip child={child} worldId={worldId} progress={Math.min(1, timed ? correct / target : attempted / BLIXT_UNTIMED_COUNT)} cheer={correct} />
+      </div>
+      <div className="card" style={{ display: 'flex', gap: 14, fontWeight: 800, fontSize: 14, padding: '4px 14px' }}>
         <span>{correct} rätt</span>
         <span>{timed ? `mål ${target}` : `klara ${BLIXT_UNTIMED_PASS}`}</span>
         {previousBest > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="pokal" size={13} /> rekord {previousBest}</span>}
@@ -211,13 +220,16 @@ export function BlixtScreen() {
           Keypadens maxWidth (size="stor") nås aldrig (knapparna blir smala
           pelare). maxWidth håller den lagom bred och centrerad på iPad. */}
       <div style={{ flex: 1, width: '100%', maxWidth: 560, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0, letterSpacing: 1 }}>{task?.prompt.replace(' = ?', ' =')}</p>
+        {/* Tal och svar på samma rad: staplade sköt de ner ✓ under kanten. */}
+        <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '8px 20px' }}>
+        <p style={{ fontSize: 48, fontWeight: 900, margin: 0, letterSpacing: 1, whiteSpace: 'nowrap' }}>{task?.prompt.replace(' = ?', ' =')}</p>
         <div style={{
-          minWidth: 160, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          minWidth: 130, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: `3px dashed ${flash === 'ratt' ? 'var(--mint)' : flash === 'fel' ? 'var(--coral)' : 'var(--primary)'}`,
           borderRadius: 16, padding: '4px 20px', fontSize: 38, fontWeight: 900,
           color: 'var(--primary)', background: 'var(--card)', transition: 'border-color 0.15s',
         }}>{value || ' '}</div>
+        </div>
         <Keypad value={value} onChange={setValue} onSubmit={submit} size="stor" />
       </div>
     </div>

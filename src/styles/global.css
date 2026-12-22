@@ -650,7 +650,7 @@ button.chip { min-height: 44px; }
 }
 /* Smalt: ett högt diagram får inte tränga knappsatsen (cirka 470 px med
    fråga och svarsruta) under kanten. */
-@container (max-width: 749px) and (min-height: 701px) { .task-body > .task-visual > svg { max-height: max(110px, calc(100cqh - 505px)); } }
+@container (max-width: 749px) and (min-height: 701px) { .task-body > .task-visual > svg { max-height: max(110px, calc(100cqh - 530px)); } }
 /* Räkna med bilden efter ett fel: en sak i taget lyfter. */
 .count-item { animation: count-lift .45s ease-in-out both; }
 @keyframes count-lift { 0%, 100% { transform: none; filter: none; } 40% { transform: scale(1.28); filter: drop-shadow(0 0 7px #F3B52E); } }

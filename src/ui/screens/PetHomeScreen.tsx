@@ -314,7 +314,7 @@ function Camp({ child }: { child: ChildProfile }) {
           <footer className="camp-footer">
             <p role="status">{message || 'Vännerna har det bra här. Dina saker finns alltid kvar.'}</p>
             <span>{peek
-              ? `Snabbtitt: ${left} s — leka går efter dagens mattetid`
+              ? (left > 15 ? '⏳ Snabbtitt. Leka går efter dagens mattetid' : '⏳ Snart går vi tillbaka till kartan')
               : canInteract
                 ? `${Math.ceil(left / 60)} min lägertid kvar idag`
                 : 'Lägertiden är slut för idag.'}</span>

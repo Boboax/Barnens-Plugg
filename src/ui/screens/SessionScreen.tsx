@@ -23,7 +23,7 @@ import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { WorldGiftChest } from '../components/WorldGiftChest'
 import { todayISO, useStore } from '../store'
 import { practicedOnEarlierDay } from '../../engine/rating'
-import { campAccess } from '../../engine/pet-home'
+import { campAccess, canMeetFriend } from '../../engine/pet-home'
 import { detectStruggle, easierMomentFor, type RecentAnswer, type StruggleKind } from '../../engine/struggle'
 import { hasLesson } from '../components/lessons/LessonPlayer'
 import { speak } from '../../tts'
@@ -459,10 +459,10 @@ export function SessionScreen() {
         onDone={() => store.go(timeOut ? 'time-up' : 'home')}
         // En väntande vän är passets bästa ögonblick: huvudknappen, inte en blek
         // sidoknapp. store.go går själv förbi stenen på vägen till kartan.
-        buttonText={child.petProgress.encounter ? 'Det prasslar bakom en sten … ▶' : undefined}
+        buttonText={canMeetFriend(child, new Date()) ? 'Det prasslar bakom en sten … ▶' : undefined}
         // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
         // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
-        secondaryText={child.petProgress.encounter ? undefined
+        secondaryText={canMeetFriend(child, new Date()) ? undefined
           : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' && campAccess(child, new Date()) !== 'closed-work' ? 'Till Kvällslägret' : undefined}
         onSecondary={() => store.go('pet-home')}
         celebrate={strong}

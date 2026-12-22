@@ -19,7 +19,9 @@ import { EndCard } from './SessionScreen'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { useStore } from '../store'
 import { bossGiftForWorld } from '../../domain/world-gifts'
+import { canMeetFriend } from '../../engine/pet-home'
 import { MissedList, type MissedTask } from '../components/MissedList'
+import { battleLine } from '../../domain/battle-lines'
 import { BossSprite, type BossAction } from '../components/battle/BossSprite'
 import { HeroSprite, type HeroAction } from '../components/battle/HeroSprite'
 import { Projectile } from '../components/battle/Projectile'
@@ -51,7 +53,7 @@ function GuardianFigure({ guardian, state }: { guardian: YearGuardian; state: 'i
   const anim = state === 'traffad' ? 'shake-hard' : beaten ? 'pop-big' : 'float-soft'
   return (
     <svg
-      viewBox="0 0 200 240" width={190} className={anim} aria-hidden="true"
+      viewBox="0 0 200 240" className={`guardian-figure ${anim}`} aria-hidden="true"
       style={{
         display: 'block',
         transform: beaten ? 'rotate(6deg)' : undefined,
@@ -114,6 +116,11 @@ export function usePrefersReducedMotion(): boolean {
 /** Vad hjälten och bossen gör just nu i världsbosstriden. key ändras vid
     varje svar, så att samma anfall kan spelas flera gånger i rad. */
 interface Duel { hero: HeroAction; boss: BossAction; key: number }
+/** Diagram behöver bredd: hjälten kliver åt sidan så att bild och knappsats
+    ryms bredvid varandra i liggande läge. */
+const WIDE_VISUALS = new Set(['stapel', 'linje', 'koordinat', 'hundraruta', 'stapelmodell', 'tabell', 'vinkel'])
+const needsWidth = (v: Task['visual']): boolean => WIDE_VISUALS.has(v.kind) || (v.kind === 'grupper' && v.groupCount > 1)
+
 const DUEL_IDLE: Duel = { hero: 'idle', boss: 'idle', key: 0 }
 
 /* Pis varierade hejarop under kunskapskollen — samma rad varje gång blev platt. */
@@ -184,7 +191,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   const world = worldId ? worldById(worldId) : undefined
   const boss = world?.boss
   // "Fienden" i striden: väktaren eller bossen — samma replikmekanik.
-  const foe: Pick<Boss, 'name' | 'taunt' | 'defeatLine' | 'taunts'> | undefined = guardian ?? boss
+  const foe: Pick<Boss, 'name' | 'taunt' | 'defeatLine'> | undefined = guardian ?? boss
   const moment: Moment | undefined = (kind === 'check' || kind === 'star') && momentId ? momentById(momentId) : undefined
 
   // Diamantnivån förklaras en gång när den dyker upp.
@@ -199,6 +206,11 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   const total = epic ? WORLDBOSS_TASK_COUNT : kind === 'check' ? CHECK_TASK_COUNT : STAR_TASK_COUNT
   const needed = epic ? WORLDBOSS_SHIELDS_TO_WIN : kind === 'check' ? CHECK_CORRECT_TO_WIN : STAR_CORRECT_TO_WIN
   const won = correct >= needed
+  // Replikerna: öppningen, en egen rad per händelse, och det snälla avskedet
+  // när bossen faller (förr stod öppningsrepliken kvar i bubblan).
+  const speech = won ? foe?.defeatLine
+    : flash ? battleLine(guardian ? { year: guardian.year } : { boss: boss?.id }, flash, flash === 'hit' ? correct : index + 1 - correct, needed - correct, needed)
+      : foe?.taunt
 
   // Avslutar striden som om den spelats klart: samma finish-anrop som en
   // riktig vinst/förlust, så segerskärm, erövring och upplåsning prövas på
@@ -236,7 +248,8 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     }
     if (result.correct) friendly ? sfx.ratt() : sfx.skold()
     else friendly ? sfx.klick() : sfx.bossFniss()
-    const bossFight = kind === 'boss'
+    // Väktaren möts som bossen: hjälten anfaller och tar emot (dec 2026).
+    const bossFight = kind === 'boss' || kind === 'guardian'
     if (bossFight) {
       duelKey.current += 1
       setDuel(result.correct
@@ -271,7 +284,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       : { buttonText: 'Försök igen ▶', onDone: retry, exitText: 'Till kartan', onExit: () => store.go('home') }
     // En ny vän väntar: go('home') går förbi stenen först (store.go), så
     // knappen ska säga det i stället för "Till kartan".
-    const onward = child.petProgress.encounter ? 'Det prasslar bakom en sten … ▶' : 'Till kartan ▶'
+    const onward = canMeetFriend(child, new Date()) ? 'Det prasslar bakom en sten … ▶' : 'Till kartan ▶'
     if (kind === 'check') {
       return won
         ? <CheckWin moment={moment!} missed={missedTasks} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
@@ -311,10 +324,10 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
 
   const filled = Math.min(correct, needed)
   const theme = worldId ? worldTheme(worldId) : undefined
-  // Väktaren har ingen värld: en mörk valvsal i årets färgton i stället för
-  // målad arena (samma dramatiska stämning, ingen bild behövs).
+  // Väktaren har ingen egen värld men en plats som passar: Brovakten vid bron,
+  // Stigvakten på skogsstigen. Årets färgton ligger som en slöja över bilden.
   const guardianBg = guardian
-    ? `radial-gradient(ellipse 95% 80% at 50% 34%, hsl(${guardian.hue} 38% 26%) 0%, hsl(${guardian.hue} 34% 14%) 55%, #0D0B14 100%)`
+    ? `linear-gradient(hsl(${guardian.hue} 45% 18% / .3), hsl(${guardian.hue} 40% 10% / .45)), url(${import.meta.env.BASE_URL}art/arena/${guardian.arena}.webp) center / cover no-repeat, #0D0B14`
     : undefined
   const bgImg = worldId ? `${import.meta.env.BASE_URL}art/${friendly ? 'world' : 'arena'}/${worldId}.webp` : undefined
 
@@ -349,9 +362,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
                 : flash === 'miss' ? 'Nästan — fortsätt!' : 'Visa vad du lärt dig!')
             // Bossen/väktaren får personlighet: replikerna roteras efter
             // knäckta sköldar, så striden känns levande.
-            : (flash === 'hit'
-                ? <><Icon name="skold" size={15} style={{ marginRight: 5 }} />{correct > 0 && foe?.taunts?.length ? `"${foe.taunts[(correct - 1) % foe.taunts.length]}"` : 'En sköld knäcktes!'}</>
-                : flash === 'miss' ? '"Hihi! Inte den här gången!"' : `"${foe?.taunt ?? ''}"`)}
+            : <>"{foe ? speech : 'Kristallen är hård. Men inte hårdare än du.'}"</>}
         </div>
         <div className={friendly ? undefined : 'boss-enter'} style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {flash === 'hit' && !friendly && kind !== 'boss' && (
@@ -382,7 +393,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         </div>
         <div className="battle-note" style={{ maxWidth: 220, borderRadius: 12 }}>
           {friendly
-            ? `Samla ${needed} stjärnor så är noden klar!`
+            ? `Samla ${needed} stjärnor så är ${moment!.title} klart!`
             : `Varje rätt svar knäcker en sköld — knäck ${needed} så ${kind === 'boss' ? 'faller bossen' : kind === 'guardian' ? 'öppnar väktaren porten' : 'är diamanten din'}!`}
         </div>
       </div>
@@ -444,11 +455,11 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         <span className="chip" style={{ color: '#EADFC6' }}>{friendly ? 'Pi hejar på dig!' : 'Pi vilar under striden'}</span>
       </div>
 
-      {kind === 'boss' && boss ? (
-        // Världsbossen: hjälten till vänster, uppgiften i mitten, bossen till
+      {epic ? (
+        // Världsbossen och årsväktaren: hjälten till vänster, uppgiften i mitten, bossen till
         // höger. Anfallen flyger över hela scenen (pointer-events: none, så
         // de aldrig stör uppgiften de passerar).
-        <div className="battle-duel-layout">
+        <div className={`battle-duel-layout${needsWidth(tasks[index].visual) ? ' battle-duel-layout--wide' : ''}`}>
           <div className="battle-duel-side">
             <HeroSprite hero={child.hero} action={duel.hero} actionKey={duel.key} reducedMotion={reducedMotion} />
           </div>
@@ -456,11 +467,11 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
           {sidePanel}
           {!reducedMotion && duel.hero === 'attack' && (
             <>
-              <Projectile key={`hero-${duel.key}`} from="hero" hero={child.hero} bossId={boss.id} />
+              <Projectile key={`hero-${duel.key}`} from="hero" hero={child.hero} bossId={boss?.id ?? ''} />
               <span key={`impact-boss-${duel.key}`} className="battle-impact battle-impact--at-boss" aria-hidden="true" />
             </>
           )}
-          {!reducedMotion && duel.boss === 'attack' && (
+          {!reducedMotion && boss && duel.boss === 'attack' && (
             <>
               <Projectile key={`boss-${duel.key}`} from="boss" hero={child.hero} bossId={boss.id} />
               <span key={`impact-hero-${duel.key}`} className="battle-impact battle-impact--at-hero" aria-hidden="true" />
@@ -497,7 +508,7 @@ function CheckWin({ moment, missed, onDiamond, onHome }: { moment: Moment; misse
         {moment.title} är klart!
       </h2>
       <p style={{ color: 'var(--ink)', fontWeight: 700, margin: 0, maxWidth: 440, lineHeight: 1.5 }}>
-        Grymt jobbat — du klarade Pis koll! Noden lyser nu grön och nästa nod öppnas på kartan.
+        Grymt jobbat — du klarade Pis koll! Nu lyser det grönt på kartan, och vägen till nästa plats är öppen.
       </p>
       {/* Klarat med ett par missar: felen ska inte följa med hem oförklarade. */}
       <MissedList tasks={missed} />

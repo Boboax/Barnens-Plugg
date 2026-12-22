@@ -1767,6 +1767,12 @@ function Base10({ x, y, tens, ones, tenColor = PRIMARY, oneColor = SUN, labelsFr
   )
 }
 
+/** Appens målade föremål i filmen: berättar rösten om kottar ska det vara
+    samma kottar som i uppgifterna, inte en egen teckning. */
+function Sak({ name, x, y, size }: { name: string; x: number; y: number; size: number }) {
+  return <image href={`${import.meta.env.BASE_URL}art/objekt/${name}.webp`} x={x - size / 2} y={y - size / 2} width={size} height={size} />
+}
+
 /* ---------- Räkna antal ---------- */
 
 const ANTAL_X = [70, 115, 160, 205, 250]
@@ -1775,8 +1781,7 @@ const Antal: LessonVisual = ({ step }) => (
   <g>
     {ANTAL_X.map((x, i) => (
       <g key={i}>
-        <ellipse cx={x} cy={110} rx={15} ry={20} fill="#9C6B3E" stroke={INK} strokeWidth={2} />
-        <path d={`M${x - 10} ${100} L${x + 10} ${100} M${x - 12} ${110} L${x + 12} ${110} M${x - 10} ${120} L${x + 10} ${120}`} stroke="#6E4524" strokeWidth={2} />
+        <Sak name="kotte" x={x} y={110} size={44} />
         <circle className="ls" cx={x} cy={110} r={26} fill="none" stroke={SUN} strokeWidth={4} style={fade(step === 1 && i === 0)} />
         <text className="ls" x={x} y={74} textAnchor="middle" fontSize={22} fontWeight={900} fill={PRIMARY} style={fade(step >= 2, step === 2 ? i * 900 : 0)}>{i + 1}</text>
       </g>
@@ -2040,7 +2045,6 @@ const ITEMS: { kind: 0 | 1 | 2; x: number; y: number }[] = [
   { kind: 0, x: 40, y: 60 }, { kind: 1, x: 90, y: 110 }, { kind: 2, x: 140, y: 70 }, { kind: 0, x: 190, y: 120 }, { kind: 2, x: 240, y: 60 },
   { kind: 0, x: 280, y: 110 }, { kind: 1, x: 60, y: 150 }, { kind: 2, x: 170, y: 160 }, { kind: 0, x: 230, y: 165 },
 ]
-const KIND_COLOR = [CORAL, '#8BC34A', '#9C6B3E']
 const KIND_NAME = ['äpplen', 'päron', 'kottar']
 
 const Sortera: LessonVisual = ({ step }) => {
@@ -2051,7 +2055,12 @@ const Sortera: LessonVisual = ({ step }) => {
       {ITEMS.map((it, i) => {
         const k = seen[it.kind]++
         const [x, y] = sorted ? [30 + k * 24, 54 + it.kind * 46] : [it.x, it.y]
-        return <Ball key={i} x={x} y={y} r={10} fill={KIND_COLOR[it.kind]} ring={step === 3 && it.kind === 0} />
+        return (
+          <g key={i}>
+            {step === 3 && it.kind === 0 && <circle cx={x} cy={y} r={13} fill={SUN_SOFT} stroke={SUN} strokeWidth={2} />}
+            <Sak name={(['apple', 'paron', 'kotte'] as const)[it.kind]} x={x} y={y} size={23} />
+          </g>
+        )
       })}
       <g className="ls" style={fade(step >= 2)}>
         {KIND_NAME.map((n, r) => (

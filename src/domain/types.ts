@@ -75,9 +75,6 @@ export interface Boss {
   taunt: string
   /** Vad bossen säger när den besegras (växer alltid till något snällt). */
   defeatLine: string
-  /** Extra repliker som roteras under striden (efter knäckta sköldar) —
-      bossen får personlighet i stället för en enda fast rad. Valfria. */
-  taunts?: string[]
 }
 
 // ---------- Uppgifter ----------

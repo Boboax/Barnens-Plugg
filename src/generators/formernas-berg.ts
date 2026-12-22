@@ -443,6 +443,8 @@ const former3d = g('former-3d', (level, seed, rng) => {
     const [obj, k] = rng.pick(VARDAG)
     return choiceTask({
       generatorId: id, level, seed, rng,
+      // Bild i början: utan den gissade sexåringen på ordet (dec 2026).
+      ...(level <= 3 ? { visual: { kind: 'kropp' as const, body: k } } : {}),
       prompt: `Vilken form är ${obj}?`, correct: nameOf(k), distractors: nameChoices(k),
       explanation: `${obj[0].toUpperCase()}${obj.slice(1)} har formen av ${enOf(k)}.`,
     })

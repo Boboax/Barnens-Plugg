@@ -148,13 +148,16 @@ const taskFrame = (t: Task): string => {
 export function freshTaskForPart(
   profile: ChildProfile, momentId: string, kind: 'uppvarmning' | 'nytt' | 'blandat', calm: CalmMode, earlier: Task[],
 ): Task {
-  const seen = new Set(earlier.map(taskKey))
+  // Samma tal med och utan bild är samma uppgift för barnet. Frågor utan tal
+  // ("Vad är klockan?") skiljs däremot åt av bilden.
+  const same = (t: Task): string => (/\d/.test(t.prompt) ? t.prompt : taskKey(t))
+  const seen = new Set(earlier.map(same))
   const [a, b] = earlier.slice(-2).map(taskFrame)
   const worn = a !== undefined && a === b ? a : undefined
   let fallback: Task | undefined
   for (let i = 0; i < 12; i++) {
     const t = taskForPart(profile, momentId, kind, calm)
-    if (seen.has(taskKey(t))) continue
+    if (seen.has(same(t))) continue
     if (taskFrame(t) !== worn) return t
     fallback ??= t
   }

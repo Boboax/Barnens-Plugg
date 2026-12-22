@@ -1,7 +1,8 @@
 import { dayWorkCount, dayWorkGoal } from '../../engine/daywork'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Moment, SkillState, World } from '../../domain/types'
-import { MOMENTS, momentsInWorld, momentById } from '../../domain/curriculum'
+import { MOMENTS, YEAR_ORDER, momentsInWorld, momentById } from '../../domain/curriculum'
+import { sagaLine } from '../../domain/saga'
 import { WORLDS, worldById } from '../../domain/worlds'
 import { hasGenerator } from '../../generators'
 import { currentMomentId, pendingGuardianYear, genMomentIdsInYear, worldMomentsComplete, isDistantYear } from '../../engine/progress'
@@ -161,10 +162,6 @@ function HomeInner({ child }: { child: ChildProfile }) {
   const worldBg = `${import.meta.env.BASE_URL}art/world/${worldId}.webp`
   const moments = momentsInWorld(worldId)
 
-  const masteredInWorld = moments.filter((m) => {
-    const s = child.skills[m.id]
-    return s?.mastery === 'mastered' || s?.mastery === 'star'
-  }).length
   // Berättelseremsan: sista kapitlet ("… bossen besegrad, vägen öppnas") får
   // ENDAST visas när bossen faktiskt är erövrad. Är alla moment klara men bossen
   // kvar visar vi i stället en tydlig bossmaning (annars ljuger banderollen om
@@ -195,7 +192,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
     : checkIsNextStep && currentMoment
     ? `Du är redo! Visa vad du kan i ${currentMoment.title} — klarar du kollen blir momentet klart. Tryck så kör vi!`
     : currentMoment && traveling && currentWorld
-    ? `Expeditionen reser vidare till ${currentWorld.name}! 🧭 Där väntar: ${currentMoment.title}. Tryck på knappen så packar vi!`
+    ? `Vi är framme i ${currentWorld.name}! 🧭 Här väntar: ${currentMoment.title}. Tryck på knappen så börjar vi!`
     : currentMoment
     ? `${hasStarted ? 'Vi fortsätter med' : 'Nästa'}: ${currentMoment.title}${currentWorld ? ` i ${currentWorld.name}` : ''}. Tryck på knappen så tar jag dig dit!`
     : 'Tryck på knappen så börjar vi träna tillsammans!'
@@ -206,13 +203,16 @@ function HomeInner({ child }: { child: ChildProfile }) {
     : checkIsNextStep
     ? `Visa Pi vad du kan! ⭐ Tryck här!`
     : currentMoment && traveling && currentWorld
-    ? `Vi reser till ${currentWorld.name}! 🧭 Tryck här!`
+    ? `Framme i ${currentWorld.name}! 🧭 Tryck här!`
     : currentMoment
     ? `Nästa: ${currentMoment.title}! 🚩 Tryck här!`
     : `Tryck här så börjar vi! ▶`
   const guideSpoken = isFK ? guideShort : guideFull
   // Avbryt uppläsning när skärmen lämnas (mönster: TaskRunner).
   useEffect(() => () => stopSpeaking(), [])
+  // Sagan följer det senaste läsår barnet har öppnat i den här världen.
+  const sagaYear = [...YEAR_ORDER].reverse().find((y) =>
+    MOMENTS.some((m) => m.worldId === world.id && m.year === y && child.skills[m.id] && child.skills[m.id].mastery !== 'locked'))
   const lastChapter = world.chapters.length - 1
   // SISTA kapitlet ("… vägen öppnas") får bara visas när världen är erövrad OCH
   // alla moment klara. Har en erövrad värld fått NYA oklarade noder visar vi
@@ -223,7 +223,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
       : world.chapters[Math.max(0, lastChapter - 1)]
     : worldAllMomentsDone
       ? `Alla moment i ${world.name} är klara — ${world.boss.name} vaknar! Dags att möta bossen.`
-      : world.chapters[Math.min(masteredInWorld, lastChapter - 1)]
+      : sagaLine(world, sagaYear)
 
   // Räkna bara repetition som passet faktiskt tar upp — fjärranår filtreras
   // bort i composeSession och ska inte synas som "att repetera" här heller.
@@ -795,7 +795,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
                 : checkIsNextStep && currentMoment
                 ? <>Du är redo! Visa vad du kan i <b>{currentMoment.title}</b> — klarar du kollen blir momentet klart. Tryck så kör vi!</>
                 : currentMoment && traveling && currentWorld
-                ? <>Expeditionen reser vidare till <b>{currentWorld.name}</b>! 🧭 Där väntar: <b>{currentMoment.title}</b>. Tryck på knappen så packar vi!</>
+                ? <>Vi är framme i <b>{currentWorld.name}</b>! 🧭 Här väntar: <b>{currentMoment.title}</b>. Tryck på knappen så börjar vi!</>
                 : currentMoment
                 ? <>{hasStarted ? 'Vi fortsätter med' : 'Nästa'}: <b>{currentMoment.title}</b>{currentWorld ? <> i {currentWorld.name}</> : null}. Tryck på knappen så tar jag dig dit!</>
                 : <>Tryck på knappen så börjar vi träna tillsammans!</>}

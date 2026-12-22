@@ -19,7 +19,7 @@ import { keepDeviceSecrets, mergeHouseholds, pullRemote, pushRemote, remoteLacks
 import { hashPin, verifyPin } from '../storage/pin'
 import { clearResetState, hashRecoveryAnswer } from '../storage/pinReset'
 import { takeSelfExtra } from '../engine/selftime'
-import { adoptPet, completePetPractice, dismissFreshStart, homeSecondsLeft, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
+import { adoptPet, completePetPractice, canMeetFriend, dismissFreshStart, markPetGrowthSeen, releasePet, restartPetGrowth, settleMilestoneBase, spendHomeTime, spendPeekTime } from '../engine/pet-home'
 import { changeCamp, type CampAction } from '../engine/camp'
 import { practicedOnEarlierDay } from '../engine/rating'
 import { logStruggle, restMoment, type StruggleKind } from '../engine/struggle'
@@ -418,9 +418,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // på kartan märkte barnen inte. Gäller första vännen och milstolpe-
       // vännerna (etapp 2). En gång per app-session — väljer barnet
       // "Vi ses snart igen" studsar det inte tillbaka; knappen finns kvar.
-      const p = activeChild?.petProgress
-      if (activeChild && (next === 'home' || next === 'time-up') && p?.encounter
-        && homeSecondsLeft(activeChild, new Date()) > 0 && !firstFriendShown.current.has(activeChild.id)) {
+      if (activeChild && (next === 'home' || next === 'time-up') && canMeetFriend(activeChild, new Date())
+        && !firstFriendShown.current.has(activeChild.id)) {
         next = 'pet-home'
       }
       if (next === 'pet-home' && activeChild) firstFriendShown.current.add(activeChild.id)

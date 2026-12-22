@@ -6,7 +6,7 @@ import type { MisconceptionTag, Task } from '../../domain/types'
 import { columnarLayout, type ColumnarCheck } from '../../engine/columnar'
 import { matchMisconception } from '../../engine/progress'
 import { misconceptionInfo } from '../../engine/misconceptions'
-import { sfx } from '../../sound'
+import { isMuted, sfx } from '../../sound'
 import { prewarmSpeak, speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { Icon, isObjektIcon, ObjektIcon } from './Icon'
 import { Pi } from './Pi'
@@ -151,7 +151,15 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     scratchRef.current?.clear()
     stopSpeaking()
     prewarmSpeak(task.spokenPrompt ?? task.prompt) // molnrösten: ljudet klart innan knapptrycket
-  }, [task])
+    // Förskoleklassen läser inte: frågan läses upp av sig själv. Att behöva
+    // trycka Lyssna på varje uppgift gav gissningar på bilden (dec 2026).
+    if (!fk || !ttsAvailable() || isMuted()) return
+    const t = window.setTimeout(() => speak(task.spokenPrompt ?? task.prompt), 450)
+    return () => window.clearTimeout(t)
+  }, [task, fk])
+  useEffect(() => {
+    if (fk && hintLine && ttsAvailable() && !isMuted()) speak(hintLine)
+  }, [fk, hintLine])
 
   const needsNegative = task.answer.kind === 'numeric' && task.answer.value < 0
   const needsDecimal = task.answer.kind === 'numeric' && !Number.isInteger(task.answer.value)

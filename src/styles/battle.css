@@ -15,6 +15,10 @@
   min-height: 0;
   z-index: 2;
 }
+@media (orientation: landscape) and (max-width: 1100px) {
+  .battle-duel-layout--wide { grid-template-columns: minmax(0, 1fr) minmax(190px, 220px); }
+  .battle-duel-layout--wide > .battle-duel-side { display: none; }
+}
 .battle-duel-side {
   display: flex;
   flex-direction: column;
@@ -58,6 +62,8 @@
 .battle-boss--hit { animation: battle-recoil .5s ease-out .5s both; }
 .battle-boss--defeat { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)) saturate(.8); }
 .battle-boss--emoji { font-size: 96px; line-height: 1; height: auto; }
+
+.guardian-figure { width: 190px; height: 228px; }
 
 /* ---------- Anfallen över scenen ---------- */
 
@@ -190,6 +196,9 @@
   .battle-hero { height: 170px; }
   .battle-hero:not(.battle-hero--profile) { width: 180px; height: 180px; }
   .battle-boss { height: 150px; }
+  .guardian-figure { width: 125px; height: 150px; }
+  /* Regeln står i liggande läge; här behöver knappsatsen höjden. */
+  .battle-duel-layout .battle-side-panel > .battle-note { display: none; }
   /* Sidopanelen läggs på bredden så att den inte tar halva höjden. */
   .battle-solo-layout .battle-side-panel { flex-direction: row; flex-wrap: wrap; gap: 10px; }
   .battle-solo-layout .battle-side-panel svg.pi, .battle-solo-layout .battle-side-panel img { max-height: 120px; }
