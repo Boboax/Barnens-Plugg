@@ -40,6 +40,21 @@ const brakIntro = g('brak-intro', (level, seed, rng) => {
       misconceptions: { [whole / d]: 'fel-raknesatt', [whole - n]: 'fel-raknesatt' },
     })
   }
+  if (level >= 3 && rng.chance(0.4)) {
+    // Resten: helheten är lika viktig som delen.
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: 'Hur stor del av figuren är INTE målad?',
+      correct: frac(d - n, d),
+      distractors: [
+        [frac(n, d), null],
+        [frac(d - n, n), null],
+        [frac(d - n, d + 1), null],
+      ],
+      visual: { kind: 'brak', parts: d, filled: n },
+      explanation: `Figuren har ${d} lika delar. ${n} är ${n === 1 ? 'målad' : 'målade'}, så ${d - n} är kvar: ${frac(d - n, d)}. Tillsammans blir de en hel.`,
+    })
+  }
   return choiceTask({
     generatorId: id, level, seed, rng,
     prompt: `Hur stor del av figuren är målad?`,

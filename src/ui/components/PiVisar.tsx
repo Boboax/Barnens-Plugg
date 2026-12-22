@@ -172,7 +172,7 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
               <button className="chip" onClick={() => speak(`${task.spokenPrompt ?? task.prompt}. ${task.explanation}`)} aria-label="Läs upp"><Icon name="ljud" size={16} /></button>
             )}
           </div>
-          <TaskVisualView visual={task.visual} />
+          <TaskVisualView visual={task.visual} guide={task.visual.kind === 'tiobas' ? 'rakna' : undefined} />
           <div className="pop" style={{
             fontSize: 26, fontWeight: 900, color: 'var(--mint)',
             border: '3px solid var(--mint)', borderRadius: 14, padding: '4px 22px', background: 'var(--card)',

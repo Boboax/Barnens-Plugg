@@ -1,4 +1,4 @@
-import { givenHint, processHint } from '../../engine/hints'
+import { givenHint, processHint, tagHint } from '../../engine/hints'
 import { sv } from '../../generators/helpers'
 import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -110,7 +110,6 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   const [phase, setPhase] = useState<'svara' | 'retry' | 'feedback'>('svara')
   const [answered, setAnswered] = useState(false)
   /** Flervalsfrågans ledtråd visas ovanför alternativen, i svarsläget. */
-  const [inlineHint, setInlineHint] = useState(false)
   const [attempt, setAttempt] = useState(1)
   const [hintLine, setHintLine] = useState('')
   const [wrongChoice, setWrongChoice] = useState<string | null>(null)
@@ -178,7 +177,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       annars en processledtråd efter uppgiftstyp. Leder mot metoden — aldrig svaret. */
   const shownHint = useRef<string | undefined>(undefined)
   const buildHint = (given: number | string): string => {
-    const exact = givenHint(task.ref.generatorId, task.prompt, given, task.visual)
+    const facit = task.answer.kind === 'numeric' ? task.answer.value : task.answer.choices.find((c) => c.correct)?.text
+    const exact = givenHint(task.ref.generatorId, task.prompt, given, task.visual, facit)
     if (exact) return exact
     const tag = matchMisconception(task, given)
     // Momentets egen metodledtråd går före de allmänna raderna nedan —
@@ -187,7 +187,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     // Ett ifrån säger ATT det var nära, inte hur man kommer rätt: "Nästan!
     // Räkna en gång till" slog ut metodledtråden i 28 moment (dec 2026).
     if (tag === 'en-fel' && own) return `Nästan! ${own}`
-    if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
+    if (tag && tag !== 'okand') return tagHint(tag, task.ref.generatorId, task.prompt) ?? misconceptionInfo(tag).childHint
     if (own) return own
     // Inte "räkna en gång till" här: alla bilder går inte att räkna i
     // (en kropp att namnge, en klocka att läsa av).
@@ -238,7 +238,6 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
           // jämföra (granskning dec 2026). Nästa tryck är det obokförda
           // omförsöket.
           setWrongChoice(given)
-          setInlineHint(true)
           setAttempt(2)
           setAnswered(false)
           finishedRef.current = false
@@ -310,11 +309,13 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     const tag = matchMisconception(task, lastResult.given)
     // 'en-fel' säger "räkna en gång till" — det hör hemma i ledtråden före
     // omförsöket, inte här när försöken är slut.
-    const hint = tag && tag !== 'okand' && tag !== 'en-fel' ? misconceptionInfo(tag).childHint : undefined
+    const hint = tag && tag !== 'okand' && tag !== 'en-fel' ? tagHint(tag, task.ref.generatorId, task.prompt) ?? misconceptionInfo(tag).childHint : undefined
     // Barnet läste den nyss, före omförsöket. Samma mening igen hjälper inte.
     return hint === shownHint.current ? undefined : hint
   }
 
+  /** Utan bild har svaren hela ytan: då är de stora, inte små i ett hörn. */
+  const roomy = task.visual.kind === 'ingen'
   const inFeedback = phase === 'feedback' && lastResult !== undefined
   /** Felet händer i bilden: sakerna tänds en i taget, med siffror först i facit. */
   const guide = attempt === 1 && phase === 'svara' ? undefined
@@ -459,8 +460,10 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
           (
             <div style={{
               display: 'grid',
-              gridTemplateColumns: task.answer.choices.some((c) => c.text.length > 14) ? '1fr' : 'repeat(2, minmax(130px, 1fr))',
-              gap: 10, width: '100%', maxWidth: 480,
+              gridTemplateColumns: task.answer.choices.some((c) => c.text.length > (roomy ? 22 : 14)) ? '1fr'
+                : roomy && task.answer.choices.length === 3 && task.answer.choices.every((c) => c.text.length <= 14) ? 'repeat(3, minmax(130px, 1fr))'
+                : 'repeat(2, minmax(130px, 1fr))',
+              gap: roomy ? 14 : 10, width: '100%', maxWidth: roomy ? 660 : 480,
             }}>
               {task.answer.choices.map((choice) => {
                 // Vid omförsök: gråa den felknapp barnet redan valt.
@@ -475,7 +478,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
                     style={{
                       background: reveal ? 'color-mix(in srgb, var(--mint) 22%, var(--card))' : 'var(--card)',
                       border: `2.5px solid ${reveal ? 'var(--mint)' : 'var(--line)'}`, borderRadius: 14,
-                      padding: phase === 'svara' ? '13px 10px' : '8px 10px', fontSize: 18, fontWeight: 900, boxShadow: '0 3px 0 var(--line)',
+                      padding: phase !== 'svara' ? '8px 10px' : roomy ? '24px 12px' : '13px 10px', fontSize: roomy ? 23 : 18, fontWeight: 900, boxShadow: '0 3px 0 var(--line)',
                       fontFamily: 'inherit', color: ON_CARD_INK,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       opacity: spent ? 0.4 : phase === 'feedback' && !reveal ? 0.55 : 1,
@@ -498,7 +501,10 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         {/* Ledtrådssteget: Pi kliver in AUTOMATISKT med en metodledtråd (aldrig
             facit) och barnet får ett nytt försök. Uppläsning på tryck, aldrig
             autoplay. "Prata med Pi" bara för barn med chatten på (frivilligt). */}
-        {(phase === 'retry' || (inlineHint && phase === 'svara')) && (
+        {/* Ledtråden står KVAR under omförsöket även vid siffersvar: den som har
+            svårt att hålla flera saker i huvudet tappade annars strategin just
+            när den skulle användas (specialpedagogens granskning dec 2026). */}
+        {(phase === 'retry' || (attempt > 1 && phase === 'svara' && !!hintLine && !layout)) && (
           <div className="pop" style={{
             background: 'color-mix(in srgb, var(--sun) 18%, var(--card))',
             border: '2px solid var(--sun)', borderRadius: 16, padding: '12px 18px',
@@ -515,7 +521,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
               )}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-              {phase !== 'retry' && <span style={{ fontWeight: 800, fontSize: 14.5, alignSelf: 'center' }}>Välj en gång till!</span>}
+              {task.answer.kind === 'choice' && phase !== 'retry' && <span style={{ fontWeight: 800, fontSize: 14.5, alignSelf: 'center' }}>Välj en gång till!</span>}
               {onOpenChat && (
                 <button className="btn btn-quiet" onClick={onOpenChat}>Prata med Pi 💬</button>
               )}

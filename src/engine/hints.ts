@@ -12,7 +12,7 @@
    blev fel; den här vet bara VAD momentet handlar om.
    ============================================================ */
 
-import type { TaskVisual } from '../domain/types'
+import type { MisconceptionTag, TaskVisual } from '../domain/types'
 
 const HINTS: Record<string, string> = {
   // Urtalens dal
@@ -100,7 +100,35 @@ const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
   ],
   'positionssystem-100': [
     [/^Vilket tal är/, 'Ett tiotal är tio. Hur mycket är tiotalen värda tillsammans? Lägg till entalen sist.'],
+    [/byggs med/, 'Ett tiotal har växlats till ental. Hur många ental blir det, med dem som redan fanns?'],
     [/värd/, 'Var står siffran? Till vänster räknas den i tior, till höger i ettor.'],
+  ],
+  'talrad-0-20': [
+    [/störst/, 'Räkna uppåt i tanken. Vilket av talen säger du sist?'],
+  ],
+  'vaxling-0-100': [
+    [/\+|till|fler/, 'Blev entalen tio eller fler? Då blir tio av dem ett nytt tiotal.'],
+  ],
+  'talfoljder-1': [
+    [/fel/, 'Hur stort är hoppet mellan de första talen? Var blir hoppet ett annat?'],
+    [/fattas/, 'Hur stort är hoppet mellan två tal bredvid varandra? Gör samma hopp in i luckan.'],
+  ],
+  'monster-enkla': [
+    [/försvunnit/, 'Säg mönstret högt från början. Vad brukar komma där frågetecknet är?'],
+  ],
+  'brak-intro': [
+    [/INTE/, 'Räkna alla delar först. Hur många av dem är omålade?'],
+  ],
+  'omkrets': [
+    [/har omkretsen/, 'Omkretsen är alla sidor tillsammans. Hur många sidor ska dela på den?'],
+    [/staket/, 'Gå hela vägen runt hagen först. Vad ska bort där grinden är?'],
+  ],
+  'area': [
+    [/har arean/, 'Bredden gånger höjden blir arean. Vilket tal gånger bredden ger den?'],
+    [/två delar/, 'Räkna ut en del i taget. Vad gör du sedan med de två svaren?'],
+  ],
+  'medelvarde': [
+    [/^Medelvärdet/, 'Hur mycket blir alla talen tillsammans? Ta bort dem du redan känner.'],
   ],
   'stora-tal': [
     [/störst/, 'Räkna siffrorna först: flest siffror är störst. Är de lika många, jämför från vänster.'],
@@ -115,7 +143,7 @@ const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
  * barnet läste entalen och 86 att det läste hela talet, och samma mening
  * hjälper inte båda (granskning dec 2026). Går före den allmänna taggen.
  */
-export function givenHint(generatorId: string, prompt: string, given: number | string, visual?: TaskVisual): string | undefined {
+export function givenHint(generatorId: string, prompt: string, given: number | string, visual?: TaskVisual, correct?: number | string): string | undefined {
   if (visual?.kind === 'klocka' && prompt === 'Vad är klockan?' && typeof given === 'string') {
     const half = given.startsWith('halv ')
     if (visual.minutes === 0) {
@@ -124,6 +152,23 @@ export function givenHint(generatorId: string, prompt: string, given: number | s
         : 'Den långa pekar på tolvan, så det är en hel timme. Vilken siffra pekar den korta på?'
     }
     if (visual.minutes === 30 && !half) return 'Den långa visaren pekar rakt ner på sexan. Vad säger man när det har gått en halv timme?'
+  }
+  // Rätt sorts tid men fel timme: "kvart i nio" i stället för "kvart i åtta".
+  // Den långa visaren är redan rätt läst — hjälpen ska gälla den korta.
+  if (visual?.kind === 'klocka' && typeof given === 'string' && typeof correct === 'string') {
+    const cut = (s: string): string => s.split(' ').slice(0, -1).join(' ')
+    if (given !== correct && cut(given) === cut(correct)) {
+      return visual.minutes >= 25
+        ? 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme är den på väg MOT?'
+        : 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme har den nyss passerat?'
+    }
+  }
+  // Omkastade siffror (72 för 27) är inget räknefel. Förr fick barnet
+  // "räkna tiotalen för sig" fast det hade räknat rätt.
+  if (typeof given === 'number' && typeof correct === 'number' && generatorId !== 'gen.positionssystem-100'
+    && correct >= 12 && correct <= 98 && given >= 12 && given !== correct
+    && Math.floor(given / 10) === correct % 10 && given % 10 === Math.floor(correct / 10)) {
+    return 'Du är nära! Säg ditt svar högt. Kan siffrorna ha bytt plats?'
   }
   if (generatorId !== 'gen.positionssystem-100' || typeof given !== 'number') return undefined
   const how = /^Hur många tiotal finns i talet (\d+)/.exec(prompt)
@@ -149,4 +194,21 @@ export function processHint(generatorId: string, prompt = ''): string | undefine
   const byQuestion = BY_QUESTION[generatorId.replace(/^gen\./, '')]?.find(([re]) => re.test(prompt))
   if (byQuestion) return byQuestion[1]
   return HINTS[generatorId.replace(/^gen\./, '')]
+}
+
+/** Moment där "blir det fler eller färre?" verkligen är frågan. */
+const PLUS_MINUS = /^gen\.(antal|talrad|dela-upp|talkamrater|addition|subtraktion|add-sub|tiotalsovergang|vaxling|oppna-utsagor|kontroll)/
+
+/**
+ * Missuppfattningens rad, anpassad till momentet. "Fel räknesätt" sattes i ett
+ * fyrtiotal moment, och samma mening mötte 7 × 2 = 9, median och chans. Där är
+ * momentets egen metod en bättre tråd att dra i. Och den som räknat ut arean
+ * när omkretsen söktes ska inte skickas tillbaka in i rutorna.
+ */
+export function tagHint(tag: MisconceptionTag, generatorId: string, prompt: string): string | undefined {
+  if (tag === 'area-omkrets' && generatorId === 'gen.omkrets') {
+    return 'Du räknade ytan inuti. Gå runt kanten med fingret: vilka sidor passerar du?'
+  }
+  if (tag === 'fel-raknesatt' && !PLUS_MINUS.test(generatorId)) return processHint(generatorId, prompt)
+  return undefined
 }

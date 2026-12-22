@@ -5,7 +5,7 @@ import type { ChatMessage } from '../../chat/adapter'
 import { momentById } from '../../domain/curriculum'
 import { eligibleChestGifts, giftById, type WorldGift } from '../../domain/world-gifts'
 import { worldTheme } from '../worldThemes'
-import { composeSession, freshTaskForPart } from '../../engine/session'
+import { composeSession, freshTaskForPart, taskFrame } from '../../engine/session'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { chatReadyFor } from '../../chat'
 import { describeVisual, momentMethod } from '../../chat/context'
@@ -80,10 +80,10 @@ export function SessionScreen() {
 
   const [index, setIndex] = useState(0)
   // Passets uppgifter hittills: ingen kommer två gånger, och samma sorts
-  // fråga helst inte tre gånger i rad (freshTaskForPart).
+  // fråga helst inte två gånger i rad (freshTaskForPart).
   const drawn = useRef<Task[]>([])
-  const draw = (momentId: string, kind: Slot['kind'], calm?: 'lugn' | 'sank'): Task => {
-    const t = freshTaskForPart(child!, momentId, kind, calm, drawn.current)
+  const draw = (momentId: string, kind: Slot['kind'], calm?: 'lugn' | 'sank', twin?: string): Task => {
+    const t = freshTaskForPart(child!, momentId, kind, calm, drawn.current, twin)
     drawn.current = [...drawn.current, t]
     return t
   }
@@ -103,7 +103,17 @@ export function SessionScreen() {
   const coldStreak = useRef(0)
   const dropNext = useRef(false)
   const calmActive = useRef(false)
-  const [calmToast, setCalmToast] = useState(false)
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef(0)
+  const showToast = (text: string): void => {
+    window.clearTimeout(toastTimer.current)
+    setToast(text)
+    toastTimer.current = window.setTimeout(() => setToast(''), 4200)
+  }
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+  /** Sorten som gick fel två gånger, och passets plats där den kommer igen. */
+  const twin = useRef<{ at: number; momentId: string; frame: string } | undefined>(undefined)
+  const twinNow = useRef(false)
   const [chatOpen, setChatOpen] = useState(false)
   // Pi-samtal per uppgift: nyckel = uppgiftens identitet. Så överlever samtalet
   // att panelen stängs/öppnas för SAMMA uppgift, men börjar om vid ny uppgift.
@@ -240,6 +250,7 @@ export function SessionScreen() {
     if (result.correct) {
       setCheer((n) => n + 1)
       setCorrectCount((n) => n + 1)
+      if (twinNow.current) showToast('Den sorten sitter nu! Du gav inte upp. ⭐')
       coldStreak.current = 0
       const next = combo + 1
       setCombo(next)
@@ -276,7 +287,13 @@ export function SessionScreen() {
   const handleRetryResult = (correct: boolean): void => {
     grantWork(WORK_ANSWER_S) // omförsök efter ledtråd är också arbete
     if (correct) { coldStreak.current = 0; setCheer((n) => n + 1); setSelfFixed((n) => n + 1) }
-    else dropNext.current = true
+    else {
+      dropNext.current = true
+      // Facit visades. Två uppgifter senare får barnet samma sort igen med nya
+      // tal, så att det får VISA att det förstod i stället för att gå vidare
+      // med ett fel som sista minne (granskning dec 2026).
+      if (task && !twin.current) twin.current = { at: index + 2, momentId: slot.momentId, frame: taskFrame(task) }
+    }
   }
 
   const advance = (): void => {
@@ -353,13 +370,19 @@ export function SessionScreen() {
     if (calm === 'sank' && !calmActive.current) {
       // Visas en gång per aktivering — varm, aldrig skuldbeläggande.
       calmActive.current = true
-      setCalmToast(true)
-      window.setTimeout(() => setCalmToast(false), 4200)
+      showToast('Vi tar det lite lugnare — du bestämmer takten! 💛')
     }
     if (calm !== 'sank') calmActive.current = false
     setIndex(next)
     const low = keepLow.current.has(slots[next].momentId) ? 'sank' as const : calm
-    setTask(draw(slots[next].momentId, slots[next].kind, low))
+    const t = twin.current
+    const again = !!t && next >= t.at && slots[next].momentId === t.momentId
+    if (again) twin.current = undefined
+    const drawnTask = draw(slots[next].momentId, slots[next].kind, low, again ? t.frame : undefined)
+    setTask(drawnTask)
+    // Skylten bara när det verkligen blev samma sort.
+    twinNow.current = again && taskFrame(drawnTask) === t.frame
+    if (twinNow.current) showToast('Den här sorten var klurig nyss. Nu kan du mer, prova igen!')
   }
 
   const closeChest = (): void => {
@@ -555,11 +578,11 @@ export function SessionScreen() {
 
       {/* Kalla handen-skylten: nästa uppgift lades ett steg ner. Varm och kort —
           barnet ska känna omsorg, aldrig "du misslyckades". */}
-      {calmToast && (
+      {toast && (
         <div className="pop-big" style={{
-          // Överst och genomsläpplig: nere täckte den "Nästa" i flera sekunder.
-          // translate, inte transform: pop-big animerar transform.
-          position: 'absolute', left: '50%', top: 62, translate: '-50% 0', zIndex: 30, pointerEvents: 'none',
+          // Nere till höger, bredvid vandringen: överst täckte den frågan just
+          // för barnet som kämpar, och längst ner i mitten täckte den "Nästa".
+          position: 'absolute', right: 16, bottom: 86, zIndex: 30, pointerEvents: 'none',
           display: 'flex', alignItems: 'center', gap: 8, maxWidth: 340,
           background: 'linear-gradient(rgba(246,236,212,.97), rgba(230,213,176,.97))',
           border: '2px solid #7A6544', borderRadius: 14, padding: '8px 14px',
@@ -567,7 +590,7 @@ export function SessionScreen() {
           boxShadow: '0 4px 14px rgba(0,0,0,.35)',
         }}>
           <Pi mood="glad" size={34} />
-          <span>Vi tar det lite lugnare — du bestämmer takten! 💛</span>
+          <span>{toast}</span>
         </div>
       )}
 

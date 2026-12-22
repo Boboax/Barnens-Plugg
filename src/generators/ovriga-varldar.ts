@@ -1,4 +1,4 @@
-import type { DifficultyLevel, TaskGenerator } from '../domain/types'
+import type { DifficultyLevel, MisconceptionTag, TaskGenerator } from '../domain/types'
 import { createRng, type Rng } from './rng'
 import { choiceTask, lerpInt, numericTask, pickName } from './helpers'
 
@@ -46,8 +46,28 @@ const medelvarde = g('medelvarde', (level, seed, rng) => {
       misconceptions: { [mean]: 'fel-raknesatt' },
     })
   }
+  // Medelvärde är att JÄMNA UT, inte bara "lägg ihop och dela": staplarna visar
+  // det på de lägre nivåerna, och de jämna staplarna är facit.
+  const staplar = (values: number[]) => ({
+    kind: 'stapel' as const, yStep: mean + 3 > 10 ? 5 : 1, showValues: true,
+    categories: values.map((v, i) => ({ label: `Spel ${i + 1}`, value: v })),
+  })
+  if (level >= 5 && rng.chance(0.4)) {
+    const missing = numbers[count - 1]
+    const rest = numbers.slice(0, count - 1)
+    const restSum = rest.reduce((a, b) => a + b, 0)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Medelvärdet av ${count} tal är ${mean}. ${rest.length} av dem är ${rest.join(', ')}. Vilket är det sista?`,
+      value: missing,
+      explanation: `Alla ${count} tal är tillsammans ${count} × ${mean} = ${count * mean}. De du känner är ${restSum}. Det sista: ${count * mean} − ${restSum} = ${missing}.`,
+      misconceptions: { [mean]: 'halvvags', [count * mean]: 'halvvags' },
+    })
+  }
   return numericTask({
     generatorId: id, level, seed,
+    visual: level <= 4 ? staplar(numbers) : { kind: 'ingen' },
+    solution: count <= 4 ? staplar(numbers.map(() => mean)) : undefined,
     prompt: `${pickName(rng)} fick ${numbers.join(', ')} poäng i ${count} spel. Vad är medelvärdet?`,
     value: mean,
     explanation: `Lägg ihop allt: ${numbers.join(' + ')} = ${numbers.reduce((a, b) => a + b, 0)}. Dela med ${count}: ${mean}.`,
@@ -91,6 +111,27 @@ const sannolikhet = g('sannolikhet-intro', (level, seed, rng) => {
   const red = rng.int(1, 5)
   const blue = rng.int(1, 5)
   const total = red + blue
+  if (level >= 8) {
+    // Stjärnnivå: komplementet, eller tre färger. Större tal i påsen räcker inte.
+    const green = rng.int(1, 4)
+    const all = total + green
+    const inte = rng.chance(0.5)
+    const good = inte ? blue + green : red + green
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: `I en påse ligger ${red} röda, ${blue} blå och ${green} gröna kulor. Hur stor är chansen att dra en kula som ${inte ? 'INTE är röd' : 'är röd eller grön'}?`,
+      correct: `${good}/${all}`,
+      distractors: [
+        [`${red}/${all}`, 'halvvags'],
+        [`${good}/${all - good}`, null],
+        [`${blue}/${all}`, 'halvvags'],
+        [`1/${all}`, null],
+      ],
+      explanation: inte
+        ? `Räkna dem som duger: ${blue} blå och ${green} gröna är ${good} av ${all} kulor: ${good}/${all}.`
+        : `Räkna dem som duger: ${red} röda och ${green} gröna är ${good} av ${all} kulor: ${good}/${all}.`,
+    })
+  }
   const askRed = rng.chance(0.5)
   const want = askRed ? red : blue
   return choiceTask({
@@ -102,7 +143,10 @@ const sannolikhet = g('sannolikhet-intro', (level, seed, rng) => {
       [`${want}/${askRed ? blue : red}`, 'fel-raknesatt'],
       [`1/${total}`, null],
       [`${askRed ? blue : red}/${total}`, null],
-    ],
+      // Vid 1 röd och 1 blå sammanfaller de andra: det ska alltid finnas tre fel.
+      [`${want}/${total + 1}`, null],
+      [`${want + 1}/${total + 1}`, null],
+    ].slice(0, red === blue || want === 1 ? 5 : 3) as [string, MisconceptionTag | null][],
     explanation: `Det finns ${total} kulor totalt och ${want} är ${askRed ? (want === 1 ? 'röd' : 'röda') : 'blå'}: chansen är ${want}/${total}. Nämnaren är alltid ALLA möjligheter.`,
   })
 })
@@ -142,14 +186,62 @@ const proportionalitet = g('proportionalitet', (level, seed, rng) => {
   const unitPrice = rng.int(3, lerpInt(level, 10, 25))
   const factor = rng.int(2, level >= 6 ? 5 : 3)
   const targetCount = unitCount * factor
-  const [, plural] = ['bulle', 'bullar'] as const
+  const [singular, plural] = rng.pick([['bulle', 'bullar'], ['penna', 'pennor'], ['biljett', 'biljetter'], ['kaka', 'kakor']] as const)
   const baseCost = unitCount * unitPrice
+  const targetCost = targetCount * unitPrice
+  // Förr fanns bara "N bullar kostar …". Samma tanke i fyra dräkter: framåt,
+  // recept, bakåt och jämförpris (granskning dec 2026).
+  const kind = rng.pick(level <= 2 ? (['pris', 'recept'] as const) : (['pris', 'recept', 'bakat', 'billigast'] as const))
+  if (level >= 8 && rng.chance(0.6)) {
+    // Stjärnnivå: inget jämnt "gånger så många". Vägen går via EN.
+    const have = rng.int(3, 6)
+    const want = have + rng.int(1, have - 1)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `${have} ${plural} kostar ${have * unitPrice} kr. Vad kostar ${want} ${plural}?`,
+      value: want * unitPrice, unit: 'kr',
+      explanation: `Ta reda på vad en kostar: ${have * unitPrice} / ${have} = ${unitPrice} kr. Sedan ${want} × ${unitPrice} = ${want * unitPrice} kr.`,
+      misconceptions: { [have * unitPrice + (want - have)]: 'additivt-tank', [unitPrice]: 'halvvags' },
+    })
+  }
+  if (kind === 'recept') {
+    const [vad, enhet] = rng.pick([['mjölk', 'dl'], ['mjöl', 'dl'], ['havregryn', 'dl'], ['smör', 'msk']] as const)
+    const per = rng.int(2, lerpInt(level, 5, 12))
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Till ${unitCount} personer behövs ${per} ${enhet} ${vad}. Hur mycket behövs till ${targetCount} personer?`,
+      value: per * factor, unit: enhet,
+      explanation: `${targetCount} personer är ${factor} gånger så många som ${unitCount}. Då behövs ${factor} gånger så mycket: ${per} × ${factor} = ${per * factor} ${enhet}.`,
+      misconceptions: { [per + (targetCount - unitCount)]: 'additivt-tank', [per + factor]: 'additivt-tank' },
+    })
+  }
+  if (kind === 'bakat') return numericTask({
+    generatorId: id, level, seed,
+    prompt: `${unitCount} ${plural} kostar ${baseCost} kr. Hur många ${plural} får du för ${targetCost} kr?`,
+    value: targetCount,
+    explanation: `En ${singular} kostar ${baseCost} / ${unitCount} = ${unitPrice} kr. För ${targetCost} kr får du ${targetCost} / ${unitPrice} = ${targetCount}.`,
+    misconceptions: { [factor]: 'halvvags', [unitPrice]: 'halvvags' },
+  })
+  if (kind === 'billigast') {
+    // Tre paket med olika styckpris. Störst paket är aldrig säkert billigast.
+    const counts = rng.shuffle([2, 3, 4, 5]).slice(0, 3)
+    const prices = rng.shuffle([unitPrice, unitPrice + 1, unitPrice + 2])
+    const pack = counts.map((c, i) => ({ text: `${c} för ${c * prices[i]} kr`, each: prices[i], c }))
+    const best = pack.find((p) => p.each === unitPrice)!
+    return choiceTask({
+      generatorId: id, level, seed, rng,
+      prompt: `Tre paket med ${plural}. Vilket är billigast för varje ${singular}?`,
+      correct: best.text,
+      distractors: pack.filter((p) => p !== best).map((p) => [p.text, null] as [string, null]),
+      explanation: `Räkna ut vad en kostar: ${pack.map((p) => `${p.each * p.c} / ${p.c} = ${p.each} kr`).join(', ')}. Billigast är ${best.text}.`,
+    })
+  }
   return numericTask({
     generatorId: id, level, seed,
     prompt: `${unitCount} ${plural} kostar ${baseCost} kr. Vad kostar ${targetCount} ${plural}?`,
-    value: targetCount * unitPrice,
+    value: targetCost,
     unit: 'kr',
-    explanation: `${targetCount} är ${factor} gånger så många som ${unitCount} — då blir priset ${factor} gånger så stort: ${baseCost} × ${factor} = ${targetCount * unitPrice} kr. (En ${['bulle'][0]} kostar ${unitPrice} kr.)`,
+    explanation: `${targetCount} är ${factor} gånger så många som ${unitCount} — då blir priset ${factor} gånger så stort: ${baseCost} × ${factor} = ${targetCost} kr. (En ${singular} kostar ${unitPrice} kr.)`,
     misconceptions: {
       [baseCost + (targetCount - unitCount)]: 'additivt-tank',
       [baseCost + factor]: 'additivt-tank',
@@ -345,9 +437,10 @@ const diagramLasa = g('diagram-lasa', (level, seed, rng) => {
     return numericTask({
       generatorId: id, level, seed,
       visual: { kind: 'brak', parts: d, filled: 1 },
-      prompt: `Cirkeldiagrammet visar klassens val. ${ord} av ${base} elever valde ${val}. Hur många är det?`,
+      // Andelen står INTE i texten: då behövde barnet aldrig titta på bilden.
+      prompt: `Cirkeldiagrammet visar vad ${base} elever valde. Den färgade delen valde ${val}. Hur många elever är det?`,
       value: base / d,
-      explanation: `${ord} betyder 1 av ${d} lika delar: ${base} / ${d} = ${base / d}.`,
+      explanation: `${ord} av cirkeln är färgad, 1 av ${d} lika delar: ${base} / ${d} = ${base / d}.`,
       misconceptions: { [base]: 'fel-raknesatt' },
     })
   }
@@ -410,7 +503,9 @@ const diagramLasa = g('diagram-lasa', (level, seed, rng) => {
     const grew = b.value >= a.value
     return numericTask({
       generatorId: id, level, seed, visual,
-      prompt: `Hur mycket ${grew ? 'ökade' : 'minskade'} ${scen.what} mellan ${a.label} och ${b.label}?`,
+      // "Minskade mellan feb och apr" blev fel när kurvan först gick upp.
+      prompt: vaxer ? `Hur mycket växte plantan från ${a.label} till ${b.label}?`
+        : `Hur mycket ${grew ? 'varmare' : 'kallare'} var det i ${b.label} än i ${a.label}?`,
       value: diff,
       explanation: `${a.label}: ${a.value}, ${b.label}: ${b.value}. Skillnaden är ${diff} ${scen.unit}.`,
       misconceptions: { [a.value + b.value]: 'fel-raknesatt' },
@@ -519,8 +614,8 @@ const koordinatsystem = g('koordinatsystem', (level, seed, rng) => {
       prompt: `Vad är ${askX ? 'x' : 'y'}-koordinaten för punkt ${L.label}?`,
       value: askX ? L.x : L.y,
       explanation: askX
-        ? `Från mitten ligger punkt ${L.label} ${sidled(L.x)} — x = ${fmtN(L.x)}.`
-        : `Från mitten ligger punkt ${L.label} ${hojdled(L.y)} — y = ${fmtN(L.y)}.`,
+        ? `Från origo (0, 0) ligger punkt ${L.label} ${sidled(L.x)} — x = ${fmtN(L.x)}.`
+        : `Från origo (0, 0) ligger punkt ${L.label} ${hojdled(L.y)} — y = ${fmtN(L.y)}.`,
       // Att svara med den ANDRA koordinaten = x/y-förväxling.
       misconceptions: { [askX ? L.y : L.x]: 'byter-x-y' },
     })

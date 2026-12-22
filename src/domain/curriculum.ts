@@ -125,8 +125,8 @@ export const MOMENTS: Moment[] = [
   def({
     id: 'vaxling-0-100', world: 'talens-dal', area: 'taluppfattning', term: t('2', 'VT', 1), gen: true,
     prereq: ['add-sub-0-100'],
-    title: 'Subtraktion med växling',
-    description: 'Växlingens hemlighet: låna ett tiotal när entalen inte räcker.',
+    title: 'Räkna med växling',
+    description: 'Växla ett tiotal när entalen inte räcker, eller blir för många.',
   }),
   def({
     id: 'add-sub-0-1000', world: 'talens-dal', area: 'taluppfattning', term: t('3', 'HT', 2), gen: true,

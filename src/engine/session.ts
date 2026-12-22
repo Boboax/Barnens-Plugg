@@ -135,34 +135,42 @@ export function taskForPart(profile: ChildProfile, momentId: string, kind: 'uppv
 
 /** Frågans "sort": första och sista ordet och sättet att svara. Två
     räkneuppgifter med olika tal är samma sort. */
-const taskFrame = (t: Task): string => {
+export const taskFrame = (t: Task): string => {
   const words = t.prompt.replace(/[\d\s,.]+/g, ' ').trim().split(' ')
   return [words[0], words.at(-1), words.length, t.answer.kind, t.plate ? 'platta' : ''].join('|')
 }
 
 /**
  * Som taskForPart, men aldrig samma uppgift två gånger i ett pass och helst
- * inte samma SORTS fråga en tredje gång i rad. Fem "Hur många tiotal finns i
+ * inte samma SORTS fråga två gånger i rad. Fem "Hur många tiotal finns i
  * talet …?" efter varandra var där åttaåringen la ifrån sig plattan
  * (granskning dec 2026). Moment med en enda sort får förstås fortsätta.
  */
 export function freshTaskForPart(
   profile: ChildProfile, momentId: string, kind: 'uppvarmning' | 'nytt' | 'blandat', calm: CalmMode, earlier: Task[],
+  /** Tvillinguppgiften: helst just den här sorten (se SessionScreen). */
+  twin?: string,
 ): Task {
   // Samma tal med och utan bild är samma uppgift för barnet. Frågor utan tal
   // ("Vad är klockan?") skiljs däremot åt av bilden.
   const same = (t: Task): string => (/\d/.test(t.prompt) ? t.prompt : taskKey(t))
   const seen = new Set(earlier.map(same))
-  const [a, b] = earlier.slice(-2).map(taskFrame)
-  const worn = a !== undefined && a === b ? a : undefined
-  let fallback: Task | undefined
-  for (let i = 0; i < 12; i++) {
+  // Den sort som förekommit minst, och aldrig samma sort två gånger i rad så
+  // länge momentet har fler sorter att välja på.
+  const frames = earlier.map(taskFrame)
+  const wear = (t: Task): number => {
+    const f = taskFrame(t)
+    if (twin) return f === twin ? 0 : 1
+    return frames.filter((x) => x === f).length + (frames.at(-1) === f ? 100 : 0)
+  }
+  let best: Task | undefined
+  for (let i = 0; i < (twin ? 30 : 10); i++) {
     const t = taskForPart(profile, momentId, kind, calm)
     if (seen.has(same(t))) continue
-    if (taskFrame(t) !== worn) return t
-    fallback ??= t
+    if (!best || wear(t) < wear(best)) best = t
+    if (wear(best) === 0) break
   }
-  return fallback ?? taskForPart(profile, momentId, kind, calm)
+  return best ?? taskForPart(profile, momentId, kind, calm)
 }
 
 /* ============================================================
