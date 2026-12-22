@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { speak, ttsAvailable } from '../../tts'
 import type { Boss, Moment, Task } from '../../domain/types'
 import { MOMENTS, momentById } from '../../domain/curriculum'
 import { beaten, worldById } from '../../domain/worlds'
@@ -359,14 +360,18 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     <>
       {/* Höger: Pi (kollen) eller bossen/kristallen. */}
       <div className="battle-side-panel">
-        <div className="card" style={{ fontSize: 12.5, fontWeight: 800, textAlign: 'center', padding: '8px 12px', color: '#3A302A' }}>
+        <div className="card" style={{ fontSize: 12.5, fontWeight: 800, textAlign: 'center', padding: '6px 12px', color: '#3A302A', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           {friendly
             ? (flash === 'hit'
                 ? <><Icon name="stjarna" size={15} style={{ marginRight: 5 }} />{PI_CHECK_CHEERS[correct % PI_CHECK_CHEERS.length]}</>
                 : flash === 'miss' ? 'Nästan — fortsätt!' : 'Visa vad du lärt dig!')
             // Bossen/väktaren får personlighet: replikerna roteras efter
             // knäckta sköldar, så striden känns levande.
-            : <>"{foe ? speech : 'Kristallen är hård. Men inte hårdare än du.'}"</>}
+            : <span>"{foe ? speech : 'Kristallen är hård. Men inte hårdare än du.'}"</span>}
+          {foe && speech && ttsAvailable() && (
+            // På samma rad: en egen rad sköt svarsknapparna under kanten på stående iPad.
+            <button className="chip" aria-label="Lyssna" style={{ flexShrink: 0, width: 36, height: 36, minHeight: 36, minWidth: 36, margin: '-3px -6px -3px 0', padding: 0, display: 'grid', placeItems: 'center' }} onClick={() => speak(`${foe.name} säger: ${speech}`)}><Icon name="ljud" size={16} /></button>
+          )}
         </div>
         <div className={friendly ? undefined : 'boss-enter'} style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {flash === 'hit' && !friendly && kind !== 'boss' && (

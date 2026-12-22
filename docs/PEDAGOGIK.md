@@ -422,3 +422,26 @@ föräldern beslutade om varje:
   stänger senare årskurser (årets väktare möts på nytt) och låser osäkert
   stoff där; säkra moment behålls. Föräldern ser listan och bekräftar
   innan något ändras.
+
+
+## Bossens tur, köksbordet och avbrutna pass (dec 2026)
+
+Sju varv med nya granskare varje gång (barnspelsdesigner, lärare, specialpedagog,
+föräldrar) bedömde appen. Det som ändrade pedagogiken:
+
+- **Barnet är den som kan (`engine/boss-turn.ts`).** Fyra granskare föreslog
+  oberoende av varandra samma sak: låt barnet rätta trollet. Att förklara och
+  rätta någon annans fel kräver att man förstår metoden, och tar udden av att
+  själv ha fel. Barnet får veta ATT svaret är fel: "stämmer det?" vore femtio
+  procent gissning. Bossens tur är en vanlig uppgift och ger inget extra.
+- **Köksbordsfrågan (`domain/boss-blunders.ts`).** Passet slutar med något att
+  berätta, och föräldern har samma fråga och svaret i Översikt.
+- **Samma sort igen.** En uppgift som blev fel två gånger återkommer två
+  uppgifter senare i samma sort med nya tal, så att barnet får visa att det
+  förstod.
+- **Svårt pass, ingen siffra.** Under hälften rätt säger slutkortet inte hur
+  många. Föräldern ser siffran, barnet hör att det inte gav upp.
+- **Kollens urval.** Högst två tvåvalsfrågor, ingen fråga två gånger och helst
+  högst två av samma sort.
+- **"Det här är nytt för mig"** i diagnosen räknas som fel utan att det sägs.
+  Ett barn som slipper gissa hamnar rätt fortare.

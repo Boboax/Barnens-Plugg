@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ChildProfile } from '../../domain/types'
+import { knownHero } from '../../domain/heroes'
 import { displayStage } from '../../engine/pet-home'
 import { petStageImage } from './camp/campArt'
 import { HeroImg } from './Icon'
@@ -22,10 +23,14 @@ const GROUND: Record<string, number> = {
 /** Hjälten och senaste vännen, på väg från vänster till höger. */
 function Party({ child, progress, cheer }: { child: ChildProfile; progress: number; cheer: number }) {
   const [hop, setHop] = useState(false)
+  // Stridens målade segerpose vid varje rätt svar: förr gled hjälten fram i
+  // samma stela pose hela passet (granskning dec 2026).
+  const cheerPose = child.hero && `${import.meta.env.BASE_URL}art/hero/poses/${knownHero(child.hero)}-victory.webp`
+  useEffect(() => { if (cheerPose) new Image().src = cheerPose }, [cheerPose])
   useEffect(() => {
     if (cheer === 0) return
     setHop(true)
-    const id = window.setTimeout(() => setHop(false), 700)
+    const id = window.setTimeout(() => setHop(false), 1300)
     return () => window.clearTimeout(id)
   }, [cheer])
   const pet = child.petProgress.pets.at(-1)
@@ -36,7 +41,8 @@ function Party({ child, progress, cheer }: { child: ChildProfile; progress: numb
         <img className="journey__pet" alt="" src={petStageImage(pet.species, displayStage(child, pet))}
           onError={(e) => { e.currentTarget.style.display = 'none' }} />
       )}
-      {child.hero ? <HeroImg kind={child.hero} variant="figur" className="journey__hero" /> : <Pi mood="glad" size={56} />}
+      {hop && cheerPose ? <img className="journey__hero journey__hero--cheer" src={cheerPose} alt="" />
+        : child.hero ? <HeroImg kind={child.hero} variant="figur" className="journey__hero" /> : <Pi mood="glad" size={56} />}
     </span>
   )
 }

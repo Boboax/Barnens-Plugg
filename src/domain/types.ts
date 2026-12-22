@@ -123,7 +123,9 @@ export type TaskVisual =
           t.ex. [8, 10, 13] för 8 + 5 via tian. Ritas som animerade bågar. */
       hops?: number[]
     }
-  | { kind: 'grupper'; groupCount: number; itemsPerGroup: number; emoji: string }
+  // change: en till kommer in, eller en försvinner, medan barnet ser på.
+  // later: händelsen visas först med ledtråden (högre nivåer räknar i huvudet).
+  | { kind: 'grupper'; groupCount: number; itemsPerGroup: number; emoji: string; change?: 1 | -1; later?: boolean }
   | { kind: 'foljd'; items: string[] } // mönsterföljd (objekt-nycklar) + '?' på slutet
   | { kind: 'brak'; parts: number; filled: number; secondary?: { parts: number; filled: number } }
   | { kind: 'klocka'; hours: number; minutes: number }
@@ -163,6 +165,8 @@ export type TaskVisual =
   // som visas som "?" (det barnet ska komma fram till). rows begränsar till
   // de rader som behövs (t.ex. [2, 3] = 21–40) så rutan inte blir plottrig.
   | { kind: 'hundraruta'; highlight: number[]; hidden?: number[]; rows?: [number, number] }
+  // Platstabellen: talets siffror under sina talsorter, med en plats utpekad.
+  | { kind: 'platser'; value: number; place: number }
   | { kind: 'ingen' }
 
 export interface BarModelRow {

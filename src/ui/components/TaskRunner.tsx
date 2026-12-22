@@ -1,4 +1,5 @@
 import { givenHint, processHint, tagHint } from '../../engine/hints'
+import { BossTurn, bossTurnSpeech, type BossTurnInfo } from './BossTurn'
 import { sv } from '../../generators/helpers'
 import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -59,6 +60,8 @@ interface TaskRunnerProps {
   /** Barnet börjar rita på kladdytan — passet kan stänga sådant som skymmer
       den (Pi-panelen ligger annars kvar över kladdytan). */
   onScratchDraw?(): void
+  /** Bossens tur: han har redan svarat fel på uppgiften, och barnet rättar. */
+  bossTurn?: BossTurnInfo
 }
 
 const parseNumeric = (raw: string): number => Number(raw.replace('−', '-').replace(',', '.'))
@@ -100,10 +103,11 @@ const AUTO_NEXT_JOKE_MS = 3600
 /** Liggande: hade barnet kladdytan öppen på förra uppgiften? (Lever tills appen laddas om.) */
 let scratchWanted = false
 
-export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext, onScratchHandle, firstTask = false, onOpenChat, onRetryResult, onScratchDraw }: TaskRunnerProps) {
+export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext, onScratchHandle, firstTask = false, onOpenChat, onRetryResult, onScratchDraw, bossTurn }: TaskRunnerProps) {
   // FK (~6 år) läser inte flytande → stor, tydlig uppläsningsknapp med etikett.
   const { activeChild } = useStore()
   const fk = activeChild?.schoolYear === 'F'
+  const spoken = `${bossTurn ? `${bossTurnSpeech(bossTurn)} ` : ''}${task.spokenPrompt ?? task.prompt}`
   const [value, setValue] = useState('')
   // 'retry' = ledtrådssteget efter första felsvaret (bara övningsläget). Barnet
   // får hjälp att komma rätt och ETT nytt försök innan facit visas.
@@ -153,7 +157,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     // Förskoleklassen läser inte: frågan läses upp av sig själv. Att behöva
     // trycka Lyssna på varje uppgift gav gissningar på bilden (dec 2026).
     if (!fk || !ttsAvailable() || isMuted()) return
-    const t = window.setTimeout(() => speak(task.spokenPrompt ?? task.prompt), 450)
+    const t = window.setTimeout(() => speak(spoken), 450)
     return () => window.clearTimeout(t)
   }, [task, fk])
   useEffect(() => {
@@ -373,6 +377,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       <div className="task-scroll" style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {/* Tätare på låga skärmar (under ~720 px): där avgör några pixlar om ✓ syns utan att rulla. */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(6px, calc((100vh - 600px) / 10), 12px)', alignItems: 'center', margin: '0 auto auto', paddingTop: mode === 'prov' ? 0 : portrait ? '3vh' : 'clamp(0px, calc((100vh - 700px) / 5), 28px)', width: '100%' }}>
+        {bossTurn && <BossTurn turn={bossTurn} outcome={inFeedback ? (lastResult.correct ? 'right' : 'shown') : undefined} />}
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', maxWidth: 560 }}>
           {/* Frågan sitter ALLTID på en egen ljus pergamentplatta med mörk text.
               Läsbarheten får aldrig bero på bakgrunden bakom (arena, sol, natt) —
@@ -390,14 +395,14 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
               // Stor tryckyta + synlig etikett för den som inte läser flytande.
               <button
                 className="chip"
-                onClick={() => speak(task.spokenPrompt ?? task.prompt)}
+                onClick={() => speak(spoken)}
                 aria-label="Läs upp uppgiften"
                 style={{ flexShrink: 0, minHeight: 44, padding: '0 14px', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 15 }}
               ><Icon name="ljud" size={24} /> Lyssna</button>
             ) : (
               <button
                 className="chip"
-                onClick={() => speak(task.spokenPrompt ?? task.prompt)}
+                onClick={() => speak(spoken)}
                 aria-label="Läs upp uppgiften"
                 style={{ flexShrink: 0 }}
               ><Icon name="ljud" size={17} /></button>
@@ -409,7 +414,11 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
             hamnade ✓ upp till 228 px under kanten vid diagram och grafer.
             Får de inte plats bredvid varandra radbryts de som förut. */}
         <div className={`task-body${layout ? ' task-body--stack' : ''}`}>
-        <TaskVisualView visual={task.visual} guide={guide} />
+        {/* Rätt svar: bilden visar det som hände. "En till kommer" och så
+            kommer den, i stället för att stå kvar med det gamla antalet. */}
+        {inFeedback && lastResult.correct && task.visual.kind === 'grupper' && task.solution?.kind === 'grupper'
+          ? <TaskVisualView visual={task.solution} was={task.visual.groupCount * task.visual.itemsPerGroup} />
+          : <TaskVisualView visual={task.visual} guide={guide} />}
         <div className="task-answer">
         {layout ? (
           // key: nytt rutnät per uppgift, men SAMMA genom omförsöken.
@@ -556,7 +565,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
                 )}
                 {/* Lösningsbilden (t.ex. tallinjehopp via tian) visar vägen — först nu,
                     efter svaret, så den aldrig ger bort svaret medan barnet räknar. */}
-                {task.solution && !layout && <TaskVisualView key={`sol-${task.ref.seed}`} visual={task.solution} />}
+                {task.solution && !layout && <div><TaskVisualView key={`sol-${task.ref.seed}`} visual={task.solution} /></div>}
                 {/* Uppställningen ovanför ÄR facit (hela uträkningen). En rad "Rätt
                     svar: 2" vore dessutom förvirrande när resten var rätt men kvoten fel. */}
                 <p style={{ margin: '4px 0 0', fontSize: 14, fontWeight: 800, color: ON_CARD_MUTED, display: layout ? 'none' : 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>

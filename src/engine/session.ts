@@ -151,10 +151,7 @@ export function freshTaskForPart(
   /** Tvillinguppgiften: helst just den här sorten (se SessionScreen). */
   twin?: string,
 ): Task {
-  // Samma tal med och utan bild är samma uppgift för barnet. Frågor utan tal
-  // ("Vad är klockan?") skiljs däremot åt av bilden.
-  const same = (t: Task): string => (/\d/.test(t.prompt) ? t.prompt : taskKey(t))
-  const seen = new Set(earlier.map(same))
+  const seen = new Set(earlier.map(sameQuestion))
   // Den sort som förekommit minst, och aldrig samma sort två gånger i rad så
   // länge momentet har fler sorter att välja på.
   const frames = earlier.map(taskFrame)
@@ -166,7 +163,7 @@ export function freshTaskForPart(
   let best: Task | undefined
   for (let i = 0; i < (twin ? 30 : 10); i++) {
     const t = taskForPart(profile, momentId, kind, calm)
-    if (seen.has(same(t))) continue
+    if (seen.has(sameQuestion(t))) continue
     if (!best || wear(t) < wear(best)) best = t
     if (wear(best) === 0) break
   }
@@ -208,32 +205,38 @@ export function composeCheckTasks(momentId: string, rating?: number): Task[] {
   const lo = Math.max(1, base - 1) as DifficultyLevel
   const hi = Math.min(10, base + 1) as DifficultyLevel
   const levels: DifficultyLevel[] = [lo, base, base, hi, base]
-  // Ingen fråga två gånger, och högst två tvåvalsfrågor (50 % gissning):
-  // i moment med få varianter kom samma uppgift förr tillbaka i tre av fyra
-  // kollar, och kravet 6 av 8 gick att nå på Ja/Nej-gissningar. Några nya
-  // försök per plats; finns det verkligen inte fler varianter tas dubbletten.
+  // Ingen fråga två gånger, högst två tvåvalsfrågor (50 % gissning) och
+  // helst högst två av samma sort: i moment med få varianter kom samma uppgift
+  // förr tillbaka, kravet 6 av 8 gick att nå på Ja/Nej-gissningar, och en
+  // sexårings koll var "Lägg N på plattan" sex gånger av sju (dec 2026).
+  // Några försök per plats; finns inget bättre tas det minst dåliga.
   const tasks: Task[] = []
   const seen = new Set<string>()
-  let twoChoice = 0
+  const cost = (t: Task): number => {
+    const two = t.answer.kind === 'choice' && t.answer.choices.length === 2
+    const twos = tasks.filter((x) => x.answer.kind === 'choice' && x.answer.choices.length === 2).length
+    const alike = tasks.filter((x) => taskFrame(x) === taskFrame(t)).length
+    return (two && twos >= 2 ? 1000 : 0) + (seen.has(sameQuestion(t)) ? 100 : 0) + Math.max(0, alike - 1)
+  }
   for (let i = 0; i < CHECK_TASK_COUNT; i++) {
     let pick: Task | undefined
-    for (let attempt = 0; attempt < 12; attempt++) {
+    let best = Infinity
+    for (let attempt = 0; attempt < 20 && best > 0; attempt++) {
       const t = generateTask(moment.generatorId, rng.pick(levels), freshSeed())
-      const isTwo = t.answer.kind === 'choice' && t.answer.choices.length === 2
-      const overTwo = isTwo && twoChoice >= 2
-      // Reserv om inget nytt finns: hellre en dubblett än en tredje gissningsfråga.
-      if (!pick || (!overTwo && pick.answer.kind === 'choice' && pick.answer.choices.length === 2)) pick = t
-      if (seen.has(taskKey(t)) || overTwo) continue
-      pick = t
-      break
+      const c = cost(t)
+      if (c < best) { pick = t; best = c }
     }
-    const chosen = pick!
-    seen.add(taskKey(chosen))
-    if (chosen.answer.kind === 'choice' && chosen.answer.choices.length === 2) twoChoice++
-    tasks.push(chosen)
+    seen.add(sameQuestion(pick!))
+    tasks.push(pick!)
   }
   return tasks
 }
+
+/** Samma tal med och utan bild är samma uppgift för barnet. Frågor utan tal
+    ("Vad är klockan?") skiljs däremot åt av bilden, och det gör också frågor
+    om en graf eller ett diagram: där bär bilden talen. */
+const sameQuestion = (t: Task): string =>
+  /\d/.test(t.prompt) && ['ingen', 'tiobas', 'tallinje', 'grupper', 'hundraruta'].includes(t.visual.kind) ? t.prompt : taskKey(t)
 
 /** Samma uppgift = samma fråga, bild och facit (fröet får skilja). */
 export const taskKey = (t: Task): string => {
@@ -256,7 +259,9 @@ export function composeWorldBossTasks(worldId: string): Task[] {
   const yearOf = (m: Moment): number => YEAR_ORDER.indexOf(m.year)
   const lateYears = [...new Set(moments.map(yearOf))].sort((a, b) => a - b).slice(-2)
   const late = moments.filter((m) => lateYears.includes(yearOf(m)))
-  const early = moments.filter((m) => !lateYears.includes(yearOf(m)))
+  // Uppvärmarna från de två åren närmast under: "Vilket tal är störst, 4, 9
+  // eller 12?" i sagans klimax kändes inte som en uppvärmning för en tioåring.
+  const early = moments.filter((m) => yearOf(m) < lateYears[0] && yearOf(m) >= lateYears[0] - 2)
   // Täckning först, som hos väktaren: varje sent moment en gång innan slumpen.
   // Bossens eget område får fem platser, annars stämmer inte sagan: trollet
   // som vaktar växlingsbron frågade om negativa tal och överslag.

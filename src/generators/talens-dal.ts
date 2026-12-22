@@ -63,7 +63,7 @@ const antal010 = g('antal-0-10', (level, seed, rng) => {
       generatorId: id, level, seed,
       prompt: more ? `En till kommer. Hur många ${plural} blir det?` : `En försvinner. Hur många ${plural} blir kvar?`,
       value,
-      visual: { kind: 'grupper', groupCount: 1, itemsPerGroup: have, emoji },
+      visual: { kind: 'grupper', groupCount: 1, itemsPerGroup: have, emoji, change: more ? 1 : -1, ...(level > 3 ? { later: true } : {}) },
       // Den som kom till ska SYNAS i facit, inte bara nämnas.
       solution: { kind: 'grupper', groupCount: 1, itemsPerGroup: value, emoji },
       explanation: more ? `Först är det ${have}. En till: det blir ${value}.` : `Först är det ${have}. En mindre: det blir ${value}.`,
@@ -804,6 +804,9 @@ const storaTal = g('stora-tal', (level, seed, rng) => {
     generatorId: id, level, seed,
     prompt: `Vilken siffra står på ${places[pi]}splatsen i ${a.toLocaleString('sv-SE')}?`,
     value: digit,
+    solution: { kind: 'platser', value: a, place: pi },
+    // Grannplatsens siffra: barnet räknade platserna från fel håll eller en för långt.
+    misconceptions: Object.fromEntries([...String(a)].map(Number).filter((d) => d !== digit).map((d) => [d, 'positionsfel' as const])),
     explanation: `Räkna platserna från höger: ental, tiotal, hundratal … ${places[pi]}splatsen har siffran ${digit}.`,
   })
 })

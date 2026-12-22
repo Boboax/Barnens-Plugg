@@ -5,6 +5,7 @@ import { misconceptionInfo } from './misconceptions'
 import { guardianForYear, yearLabel } from '../domain/guardians'
 import { currentMomentId, pendingGuardianYear, trophyBossWorldId } from './progress'
 import { pendingBlixtKind, blixtConfig } from './blixt'
+import { CHECK_TASK_COUNT } from './session'
 
 /* ============================================================
    Föräldrarapporten — veckan i klarspråk.
@@ -210,6 +211,22 @@ export function tonight(profile: ChildProfile, now: string): Tonight | undefined
 }
 
 /** Momentet som köksbordsfrågan handlar om: det barnet övade senast. */
+/** Veckans senaste koll som inte räckte hela vägen: vad barnet provade och
+    hur många rätt. Förr stod "Inget hakar" efter 5 av 8 (granskning dec 2026). */
+export function missedCheck(profile: ChildProfile, now: string): { title: string; correct: number; total: number } | undefined {
+  const from = new Date(Date.parse(now) - 7 * 86_400_000).toISOString()
+  const checks = profile.answers.filter((a) => a.context === 'koll' && a.at >= from)
+  const last = checks.at(-1)
+  if (!last) return undefined
+  const moment = findMoment(last.momentId)
+  const mastery = profile.skills[last.momentId]?.mastery
+  if (!moment || mastery === 'mastered' || mastery === 'star') return undefined
+  // Den senaste omgången: svaren i följd på samma moment, högst en kolls antal.
+  const round = checks.slice(-CHECK_TASK_COUNT).filter((a) => a.momentId === last.momentId)
+  if (round.length < CHECK_TASK_COUNT) return undefined
+  return { title: moment.title, correct: round.filter((a) => a.correct).length, total: round.length }
+}
+
 export function lastPracticed(profile: ChildProfile): string | undefined {
   return profile.answers.filter((a) => a.context !== 'diagnos' && a.context !== 'blixt' && findMoment(a.momentId)).at(-1)?.momentId
 }

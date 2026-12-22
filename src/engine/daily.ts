@@ -138,7 +138,9 @@ export function dayStats(profile: ChildProfile, date: string): DayStats {
     signals.push({ tone: 'obs', text: `Kämpigt: ${titles} (${tooHard.length} ${tooHard.length === 1 ? 'gång' : 'gånger'} — själv sagt "för svårt" eller nästan inget rätt i följd). Bra att barnet säger till; prata gärna om momentet eller titta på filmen tillsammans.` })
   }
   const warnings = signals.length
-  if (warnings === 0 && trained.length >= 8) {
+  // Berömmet kräver att det är sant: två snabba gissningar på åtta svar stod
+  // förr bredvid "få gissningar … koncentrerat arbete" (granskning dec 2026).
+  if (warnings === 0 && trained.length >= 8 && guesses / trained.length <= 0.1) {
     signals.push({ tone: 'bra', text: 'Jämnt tempo, få gissningar och inga långa pauser — koncentrerat arbete.' })
   }
   if (accuracy !== null && trained.length >= 8 && accuracy >= 0.85) {

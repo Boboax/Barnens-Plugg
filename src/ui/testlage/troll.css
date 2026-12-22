@@ -2,7 +2,7 @@
 .troll { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden;
   padding: calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
 .troll__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.troll__scene { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) minmax(190px, 260px); gap: 14px; align-items: center; }
+.troll__scene { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) minmax(190px, 260px); gap: 14px; align-items: center; }
 .troll__mid { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
 .troll__say, .troll__ask, .troll__board {
   background: linear-gradient(#FBF4E2, #F0E6CD); color: #35302E; border: 2px solid #A97C2E; border-radius: 16px; }

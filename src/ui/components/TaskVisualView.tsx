@@ -12,13 +12,17 @@ import { isObjektIcon, ObjektIcon } from './Icon'
     rakna: samma sak med siffror — bara i facit. */
 export type VisualGuide = 'peka' | 'rakna'
 
-export function TaskVisualView({ visual, guide }: { visual: TaskVisual; guide?: VisualGuide }) {
+export function TaskVisualView({ visual, guide, was }: {
+  visual: TaskVisual; guide?: VisualGuide
+  /** Så många låg där förut: de som kommit till hoppar in. */
+  was?: number
+}) {
   if (visual.kind === 'ingen') return null
   const inner = (() => {
     switch (visual.kind) {
       case 'tiobas': return <Tiobas groups={visual.groups} op={visual.op} solved={guide === 'rakna'} />
       case 'tallinje': return <Tallinje min={visual.min} max={visual.max} marks={visual.marks} highlight={visual.highlight} hops={visual.hops} />
-      case 'grupper': return <Grupper count={visual.groupCount} per={visual.itemsPerGroup} emoji={visual.emoji} guide={guide} />
+      case 'grupper': return <Grupper count={visual.groupCount} per={visual.itemsPerGroup} emoji={visual.emoji} guide={guide} was={was} change={visual.later && !guide ? undefined : visual.change} />
       case 'foljd': return <Foljd items={visual.items} />
       case 'brak': return <Brak parts={visual.parts} filled={visual.filled} secondary={visual.secondary} />
       case 'klocka': return <Klocka hours={visual.hours} minutes={visual.minutes} />
@@ -31,6 +35,7 @@ export function TaskVisualView({ visual, guide }: { visual: TaskVisual; guide?: 
       case 'kropp': return <Kropp body={visual.body} />
       case 'spegel': return <Spegel shape={visual.shape} axis={visual.axis} />
       case 'stapelmodell': return <Stapelmodell rows={visual.rows} total={visual.total} diff={visual.diff} />
+      case 'platser': return <Platser value={visual.value} place={visual.place} />
       case 'hundraruta': return <Hundraruta highlight={visual.highlight} hidden={visual.hidden} rows={visual.rows} />
     }
   })()
@@ -251,8 +256,26 @@ const Lucka = () => (
   }}>?</span>
 )
 
-function Grupper({ count, per, emoji, guide }: { count: number; per: number; emoji: string; guide?: VisualGuide }) {
-  const items = Array.from({ length: per })
+/** Platstabellen i facit: samma tabell som i genomgången, med platsen utpekad. */
+function Platser({ value, place }: { value: number; place: number }) {
+  const names = ['Ental', 'Tiotal', 'Hundratal', 'Tusental', 'Tiotusental', 'Hundratusental']
+  const digits = [...String(value)]
+  return (
+    <table className="places">
+      <thead><tr>{digits.map((_, i) => {
+        const at = digits.length - 1 - i
+        return <th key={i} className={at === place ? 'is-it' : ''}>{names[at] ?? ''}</th>
+      })}</tr></thead>
+      <tbody><tr>{digits.map((d, i) => <td key={i} className={digits.length - 1 - i === place ? 'is-it' : ''}>{d}</td>)}</tr></tbody>
+    </table>
+  )
+}
+
+function Grupper({ count, per, emoji, guide, was, change }: { count: number; per: number; emoji: string; guide?: VisualGuide; was?: number; change?: 1 | -1 }) {
+  // Den som kommer rullar in, den som försvinner bleknar bort: förr stod
+  // bilden still, och barnet skrev antalet det såg (granskning dec 2026).
+  const items = Array.from({ length: per + (change === 1 ? 1 : 0) })
+  const mover = change === 1 ? per : change === -1 ? per - 1 : -1
   // Få föremål = stora föremål: yngsta barnet pekar och räknar på skärmen,
   // och 24 px var för smått för ett sexårsfinger (granskning dec 2026).
   const total = count * per
@@ -269,11 +292,11 @@ function Grupper({ count, per, emoji, guide }: { count: number; per: number; emo
             return (
               <span
                 key={guide ? `${guide}-${i}` : i}
-                className={guide && total <= 20 ? 'count-item' : undefined}
-                style={{ position: 'relative', display: 'block', fontSize: size - 4, animationDelay: `${n * 0.45}s` }}
+                className={i === mover ? (change === 1 ? 'item-comes' : 'item-goes') : guide && total <= 20 ? 'count-item' : was !== undefined && n >= was ? 'pop-big' : undefined}
+                style={{ position: 'relative', display: 'block', fontSize: size - 4, animationDelay: i === mover ? undefined : `${n * 0.45}s` }}
               >
                 {isObjektIcon(emoji) ? <ObjektIcon name={emoji} size={size} /> : emoji}
-                {guide === 'rakna' && total <= 20 && <b className="count-badge" style={{ animationDelay: `${n * 0.45}s` }}>{n + 1}</b>}
+                {guide === 'rakna' && total <= 20 && !(change === -1 && i === mover) && <b className="count-badge" style={{ animationDelay: `${n * 0.45}s` }}>{n + 1}</b>}
               </span>
             )
           })}

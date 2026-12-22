@@ -14,6 +14,8 @@
 
 import type { MisconceptionTag, TaskVisual } from '../domain/types'
 
+const PLACE_NAMES = ['ental', 'tiotal', 'hundratal', 'tusental', 'tiotusental', 'hundratusental']
+
 const HINTS: Record<string, string> = {
   // Urtalens dal
   'antal-0-10': 'Peka på en sak i taget och räkna högt. Det sista talet du säger är svaret.',
@@ -166,6 +168,21 @@ export function givenHint(generatorId: string, prompt: string, given: number | s
         ? 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme är den på väg MOT?'
         : 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme har den nyss passerat?'
     }
+  }
+  // "Vilken siffra står på tiotalsplatsen i 5 354?": säg var barnets siffra står.
+  const place = /^Vilken siffra står på (\S+)splatsen i (.+)\?$/.exec(prompt)
+  if (place && typeof given === 'number') {
+    const digits = [...place[2].replace(/\D/g, '')].reverse().map(Number)
+    const at = digits.indexOf(given)
+    if (at >= 0 && at === digits.lastIndexOf(given)) return `${given} står på ${PLACE_NAMES[at]}splatsen. Börja längst till höger och säg platserna: ental, tiotal … Var står ${place[1]}en?`
+  }
+  // "1 706 + 100" → 1 716: barnet lade till på fel plats. Säg vilken det blev.
+  const step = /^Vad är ([\d\s]+) \+ (100|1\s?000|10\s?000)\?$/.exec(prompt)
+  if (step && typeof given === 'number') {
+    const added = given - Number(step[1].replace(/\D/g, ''))
+    const wanted = Number(step[2].replace(/\D/g, ''))
+    const at = added > 0 && added !== wanted ? Math.log10(added) : -1
+    if (Number.isInteger(at) && PLACE_NAMES[at]) return `Du lade till ett ${PLACE_NAMES[at]}. Var i talet står ${PLACE_NAMES[Math.log10(wanted)]}en?`
   }
   // Omkastade siffror (72 för 27) är inget räknefel. Förr fick barnet
   // "räkna tiotalen för sig" fast det hade räknat rätt.

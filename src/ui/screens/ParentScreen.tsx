@@ -2,7 +2,8 @@ import { suggestedBirthYear } from '../../engine/onboarding'
 import { SELF_EXTRA_CHOICES, selfExtraLimitMinutes } from '../../engine/selftime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
-import { areaName, lastPracticed, supportNeeds, tonight, weeklyReport } from '../../engine/report'
+import { areaName, lastPracticed, missedCheck, supportNeeds, tonight, weeklyReport } from '../../engine/report'
+import { CHECK_CORRECT_TO_WIN } from '../../engine/session'
 import { DailyReport } from './DailyReport'
 import { petSpecies } from '../../domain/pet-home'
 import { LESSONS, sceneSpoken } from '../../domain/lessons'
@@ -331,6 +332,7 @@ function ChildReport({ child }: { child: ChildProfile }) {
   const store = useStore()
   const now = nowISO()
   const report = weeklyReport(child, now)
+  const check = missedCheck(child, now)
   const scratches = child.answers.filter((a) => a.scratchPng).slice(-4).reverse()
   const [film, setFilm] = useState<string>()
   const { stuck, others, tableTalk } = useMemo(() => {
@@ -383,7 +385,10 @@ function ChildReport({ child }: { child: ChildProfile }) {
               {others.length > 0 && <p style={{ ...line, color: '#5E6070', fontSize: 13 }}>Också svårt: {others.map((n) => `${n.title} (${n.correct} av ${n.answers} rätt)`).join(', ')}.</p>}
             </div>
           ) : report.answers > 0 && (
-            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}><strong>Inget hakar just nu.</strong></p>
+            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}><strong>Inget moment hakar just nu.</strong></p>
+          )}
+          {check && (
+            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}><strong>Provade kollen i {check.title}:</strong> {check.correct} av {check.total} rätt, {CHECK_CORRECT_TO_WIN} behövs. Den går att göra om hur många gånger som helst.</p>
           )}
           {report.newlyDone.length > 0 && (
             <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}><strong>Klart den här veckan:</strong> {report.newlyDone.join(', ')}.</p>

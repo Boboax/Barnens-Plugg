@@ -1207,3 +1207,15 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 
 /* Tomtens himmel: hela flygbanan en bit under knappraden. */
 .camp-santa-sky { position: absolute; inset: 0; transform: translateY(12%); pointer-events: none; }
+
+/* Mötet: något rör sig bakom stenen, och vännen hoppar fram innan namnkortet. */
+.camp-find-scene { cursor: pointer; }
+.camp-find-scene:not(.is-met) .camp-moss-stone { animation: stone-rustle 2.6s ease-in-out infinite; }
+.camp-find-scene.is-met { cursor: default; }
+.camp-find-scene.is-met .camp-found { animation: friend-leap .9s ease-out; }
+/* Kortet håller sin plats men väntar, så att stenen inte flyttar sig. */
+.camp-story { transition: opacity .45s ease-out; }
+.camp-story--wait { opacity: 0; visibility: hidden; }
+@keyframes stone-rustle { 0%, 62%, 100% { transform: none; } 68%, 80% { transform: rotate(-1.6deg); } 74%, 86% { transform: rotate(1.6deg); } }
+@keyframes friend-leap { 0% { transform: translateY(40px); } 45% { transform: translateY(-85px); } 100% { transform: translateY(-15px); } }
+@media (prefers-reduced-motion: reduce) { .camp-find-scene .camp-moss-stone, .camp-find-scene.is-met .camp-found { animation: none !important; } }

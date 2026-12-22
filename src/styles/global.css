@@ -691,3 +691,29 @@ button.chip { min-height: 44px; }
 .blunder__home { font-size: 14.5px; font-weight: 800; color: #5B4A25; }
 @keyframes blunder-puzzled { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-4deg); } 82% { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .blunder__boss { animation: none; } }
+
+/* Bossens tur mitt i passet (components/BossTurn.tsx). */
+.boss-turn { display: flex; align-items: center; gap: 0; max-width: 560px; animation: boss-in .5s ease-out; }
+.boss-turn__boss { width: clamp(78px, 13vh, 116px); height: clamp(78px, 13vh, 116px); object-fit: contain; flex-shrink: 0; margin: -6px -6px -10px 0; z-index: 1; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)); }
+.boss-turn__talk {
+  margin: 0; padding: 9px 16px; border-radius: 14px; border: 2px solid #8a5a2b; background: #fff8e8; color: #35302e;
+  font-size: 16.5px; line-height: 1.35; font-weight: 700;
+}
+.boss-turn__talk b { font-weight: 900; }
+@keyframes boss-in { from { opacity: 0; transform: translateX(60px); } }
+
+.places { border-collapse: separate; border-spacing: 4px 0; text-align: center; color: #35302e; }
+.places th { font-size: 11.5px; font-weight: 700; padding: 3px 4px; }
+.places td { font-size: 28px; font-weight: 900; background: #fffaf0; border: 2px solid #c9b489; border-radius: 8px; }
+.places th.is-it { font-weight: 900; }
+.places td.is-it { background: #ffe39a; border-color: #8a5a00; }
+
+.journey__hero--cheer { height: 104%; margin: 0 -10px; }
+@media (prefers-reduced-motion: reduce) { .boss-turn { animation: none; } }
+
+/* "En till kommer" / "En försvinner" (TaskVisualView → Grupper). */
+.item-comes { animation: item-comes .8s .9s ease-out both; }
+.item-goes { animation: item-goes .9s .9s ease-in both; }
+@keyframes item-comes { from { opacity: 0; transform: translateX(120px) rotate(200deg); } }
+@keyframes item-goes { 40% { transform: translateY(-10px); } to { opacity: 0; transform: translateY(-46px) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .item-comes { animation: none; } .item-goes { animation: none; opacity: 0; } }

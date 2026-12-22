@@ -391,6 +391,9 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
   onLater(): void
 }) {
   const [revealed, setRevealed] = useState(false)
+  // Vännen får hoppa fram och synas innan namnkortet kommer.
+  const [met, setMet] = useState(false)
+  const lift = (): void => { if (revealed) return; sfx.tittut(); setRevealed(true); window.setTimeout(() => setMet(true), 1500) }
   const [name, setName] = useState('')
   const species = petSpecies(speciesId)
   const world = worldById(worldId)
@@ -401,18 +404,18 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
 
   return (
     <section className="camp-discovery" style={{ backgroundImage: `url(${worldImage(world.id)})` }}>
-      <div className="camp-find-scene" aria-hidden="true">
+      <div className={`camp-find-scene${revealed ? ' is-met' : ''}`} onClick={lift} aria-hidden="true">
         <div className="camp-moss-stone" />
         {/* En ny vän är alltid en unge — den växer med barnets lärande. */}
         <img className={revealed ? 'camp-found' : 'camp-peeking'} src={petStageImage(species.id, 1)} alt="" />
       </div>
-      <div className="camp-story">
+      <div className={`camp-story${revealed && !met ? ' camp-story--wait' : ''}`}>
         <span className="camp-eyebrow">En ny vän från {world.name}</span>
         <h2 className="display">{revealed ? 'Vill du följa med?' : 'Vem gömmer sig där?'}</h2>
         <p>{story}</p>
         <button className="chip" onClick={() => speak(story)}>Lyssna</button>
         {!revealed ? (
-          <button className="btn btn-primary" onClick={() => { sfx.tittut(); setRevealed(true) }}>Titta bakom stenen</button>
+          <button className="btn btn-primary" onClick={lift}>Titta bakom stenen</button>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); onAdopt(name) }}>
             <label htmlFor="pet-name">Vad heter din nya vän?</label>

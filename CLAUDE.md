@@ -279,6 +279,29 @@ publikt för Pages på gratisplanen.
   tre kolumner i bredd klämde ihop knappsatsen till oanvändbar.
   Kladda-knappen har en egen rad under uppgiften (`SCRATCH_ROW_PX`): inget
   får flyta ovanpå knappsatsen, den täckte raderaknappen på telefon.
+- **Bossens tur** (dec 2026, `engine/boss-turn.ts`): en eller två gånger per
+  övningspass har världens boss redan svarat fel på barnets nästa uppgift, och
+  barnet rättar. Det är en vanlig uppgift (samma facit, ledtrådar och
+  bokföring); felet kommer ur uppgiftens egna missuppfattningar. Aldrig i
+  koll, blixt, diagnos eller strid, aldrig när barnet just kämpat, aldrig vid
+  höga diagram (svaret hamnar under kanten på stående iPad) och aldrig en
+  egen belöning. Repliker per boss i `LINES`: vresig, aldrig elak.
+- **Bossens räknefel på slutkortet** (`domain/boss-blunders.ts`) är samma
+  fråga som "Fråga vid köksbordet" i Översikt — ändra dem ihop.
+- **Avbrutna pass** fortsätter samma dag (`engine/open-session.ts`,
+  `child.openSession`). Nytt tillstånd i passet som ska överleva ett avbrott
+  måste med i `keepSessionPlace`.
+- **Räkneplattan och händelser i bilden** (dec 2026): `Task.plate` = barnet
+  LÄGGER svaret; `visual.change` = en till kommer/en försvinner medan barnet
+  ser på (`later` = först med ledtråden, nivå 4+). Minus med klossar visar
+  bara det första talet — barnet tar bort själv.
+- **Ledtråden ska utgå från barnets svar** när det går: exakta rader i
+  `givenHint` (`engine/hints.ts`) går före missuppfattningens allmänna rad.
+- **Slutkortet säger aldrig siffran under hälften rätt** ("0 av 8 rätt!" till
+  en sexåring), och läses upp av sig självt för förskoleklass.
+- **Uppgiftens layout** styrs av container queries (`.task-scroll` i
+  `global.css`). Ändras något ovanför svarsknapparna: mät att de syns utan
+  att rulla i 768×1024, 1024×768 och 1180×820 för ALLA generatorer.
 - **Kladdbilder är stora**: ringbuffert på 20 per barn (`store.tsx`). Öka inte
   utan att tänka på iPadens lagringskvot.
 - **Animationer**: respektera `prefers-reduced-motion` (konfetti och CSS gör

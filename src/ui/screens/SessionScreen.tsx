@@ -5,12 +5,14 @@ import type { ChatMessage } from '../../chat/adapter'
 import { momentById } from '../../domain/curriculum'
 import { eligibleChestGifts, giftById, type WorldGift } from '../../domain/world-gifts'
 import { worldTheme } from '../worldThemes'
+import { bossAnswer, bossTurnPlaces } from '../../engine/boss-turn'
+import type { BossTurnInfo } from '../components/BossTurn'
 import { composeSession, freshTaskForPart, taskFrame } from '../../engine/session'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { chatReadyFor } from '../../chat'
 import { describeVisual, momentMethod } from '../../chat/context'
 import type { ScratchPadHandle } from '../components/ScratchPad'
-import { sfx } from '../../sound'
+import { isMuted, sfx } from '../../sound'
 import { fireConfetti } from '../fx/confetti'
 import { ChatPanel } from '../components/ChatPanel'
 import { SoundToggle } from '../components/SoundToggle'
@@ -28,7 +30,7 @@ import { resumable } from '../../engine/open-session'
 import { campAccess, canMeetFriend } from '../../engine/pet-home'
 import { detectStruggle, easierMomentFor, type RecentAnswer, type StruggleKind } from '../../engine/struggle'
 import { hasLesson } from '../components/lessons/LessonPlayer'
-import { speak } from '../../tts'
+import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 
 /* ============================================================
    Dagens pass: uppvärmning (repetition) → nytt → blandat.
@@ -95,6 +97,10 @@ export function SessionScreen() {
   const [task, setTask] = useState<Task | null>(() =>
     child && slots.length > 0 ? draw(slots[index].momentId, slots[index].kind) : null,
   )
+  // Bossens tur (engine/boss-turn.ts): en eller två gånger per pass står
+  // världens boss där och har räknat fel på just den här uppgiften.
+  const bossPlaces = useRef(bossTurnPlaces(slots.length).filter((p) => p > index))
+  const [bossTurn, setBossTurn] = useState<BossTurnInfo>()
   const [correctCount, setCorrectCount] = useState(resumed?.correct ?? 0)
   const [combo, setCombo] = useState(0)
   /** Fel som barnet själv rättade efter ledtråden. */
@@ -358,6 +364,7 @@ export function SessionScreen() {
     if (choice === 'lattare') {
       const list = easier(index)
       setTask(draw(list[index].momentId, list[index].kind, 'sank'))
+      setBossTurn(undefined)
     }
   }
 
@@ -396,6 +403,10 @@ export function SessionScreen() {
     if (again) twin.current = undefined
     const drawnTask = draw(slots[next].momentId, slots[next].kind, low, again ? t.frame : undefined)
     setTask(drawnTask)
+    // Aldrig när barnet just har kämpat: då är det barnets tur, inte bossens.
+    const said = bossPlaces.current[0] <= next && !again && low !== 'sank' ? bossAnswer(drawnTask) : undefined
+    if (said) bossPlaces.current = bossPlaces.current.slice(1)
+    setBossTurn(said ? { worldId: momentById(slots[next].momentId).worldId, said, turn: child.answers.length } : undefined)
     // Skylten bara när det verkligen blev samma sort.
     twinNow.current = again && taskFrame(drawnTask) === t.frame
     if (twinNow.current) showToast('Den här sorten var klurig nyss. Nu kan du mer, prova igen!')
@@ -409,6 +420,9 @@ export function SessionScreen() {
   if (done) {
     const ratio = correctCount / slots.length
     const strong = ratio >= 0.8
+    // Under hälften rätt säger vi inte siffran: "0 av 8 rätt!" till en
+    // sexåring är inget beröm (lärarens granskning dec 2026).
+    const score = ratio >= 0.5 ? `${correctCount} av ${slots.length} rätt` : ''
     // Felfritt pass (minst 6 uppgifter) firas särskilt — noggrannhet, inte fart.
     const flawless = correctCount === slots.length && slots.length >= 6
     // Mjuk återkomstkrok: lågan växer i morgon (vana — aldrig fart/jämförelse).
@@ -492,8 +506,9 @@ export function SessionScreen() {
         title={flawless ? 'Felfritt! ⭐' : strong ? 'Superjobbat!' : ratio >= 0.6 ? 'Bra jobbat!' : 'Bra kämpat!'}
         // FK: kort och varmt utan den längre streak-meningen.
         text={isFK
-          ? `${chestPrefix}${correctCount} av ${slots.length} rätt! ${nextStep}${timeNote}`
-          : `${chestPrefix}${correctCount} av ${slots.length} rätt${flawless ? ' — varenda en!' : '.'} ${nextStep}${streakHook}${timeNote}`}
+          ? `${chestPrefix}${score ? `${score}! ` : ''}${nextStep}${timeNote}`
+          : !score ? `${chestPrefix}Det där var svårt, och du gav inte upp. Pi tar fram lättare uppgifter nästa gång.${timeNote}`
+          : `${chestPrefix}${score}${flawless ? ' — varenda en!' : '.'} ${nextStep}${streakHook}${timeNote}`}
         onDone={() => store.go(canMeetFriend(child, new Date()) ? 'pet-home' : timeOut ? 'time-up' : 'home')}
         // En väntande vän är passets bästa ögonblick: huvudknappen, inte en blek
         // sidoknapp. Säger knappen sten så går den till stenen, alltid.
@@ -578,6 +593,7 @@ export function SessionScreen() {
         firstTask={index === 0}
         onComplete={handleComplete}
         onRetryResult={handleRetryResult}
+        bossTurn={bossTurn}
         onNext={advance}
         onScratchHandle={(h) => { scratchHandle.current = h }}
         onScratchDraw={() => setChatOpen(false)}
@@ -666,6 +682,14 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
   // iPad-remsan bakom home-indikatorn målas med dokumentets bakgrund — den
   // måste följa firandescenens varma mörkbruna kant (se useDocumentBackground).
   useDocumentBackground(celebrate ? '#1D1307' : undefined)
+  // Yngsta barnet läser inte: slutkortet säger sig självt, efter fanfaren.
+  const readAloud = store.activeChild?.schoolYear === 'F'
+  useEffect(() => {
+    if (!readAloud || !ttsAvailable() || isMuted()) return
+    const t = window.setTimeout(() => speak(`${title} ${text}`), 900)
+    return () => { window.clearTimeout(t); stopSpeaking() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // Firandet (fanfar + fyrverkeri) avfyras exakt en gång när kortet visas.
   // En andra, lättare våg strax efter så segern känns rejält episk.
   useEffect(() => {

@@ -464,6 +464,9 @@ function HomeInner({ child }: { child: ChildProfile }) {
             // upplåsningsmoment. Blixt är valfria (aldrig grind) men syns på vägen.
             const worldBlixt = unlockedBlixtTests(child).filter((b) => momentById(b.unlockMomentId).worldId === worldId)
             const pathItems: PathItem[] = []
+            // Uppmaningen står på EN nod, den senast klarade: på varje blev
+            // äventyret en lista med saker kvar att göra (granskning dec 2026).
+            const diamondId = moments.filter((m) => nodeState(m, child.skills[m.id], m.id === currentId) === 'done').at(-1)?.id
             for (const m of moments) {
               pathItems.push({ type: 'moment', moment: m, state: nodeState(m, child.skills[m.id], m.id === currentId) })
               for (const b of worldBlixt) if (b.unlockMomentId === m.id) pathItems.push({ type: 'blixt', cfg: b })
@@ -672,7 +675,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
                           <span style={{ display: 'block', fontWeight: 600, fontSize: 11, color: 'var(--muted)' }}>
                             {state === 'coming' ? 'kommer snart'
                               : state === 'redo' ? 'visa vad du kan!'
-                              : state === 'done' ? 'prova diamanten!'
+                              : state === 'done' ? (moment.id === diamondId ? 'prova diamanten!' : 'klart!')
                               : isStar ? 'stjärnnivå klarad!'
                               : state === 'locked' ? 'låst'
                               : state === 'now' ? 'börja här!'
