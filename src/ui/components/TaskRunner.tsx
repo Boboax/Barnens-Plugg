@@ -1,4 +1,4 @@
-import { processHint } from '../../engine/hints'
+import { givenHint, processHint } from '../../engine/hints'
 import { sv } from '../../generators/helpers'
 import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -11,6 +11,7 @@ import { prewarmSpeak, speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { Icon, isObjektIcon, ObjektIcon } from './Icon'
 import { Pi } from './Pi'
 import { Keypad } from './Keypad'
+import { RaknePlatta } from './RaknePlatta'
 import { ScratchPad, type ScratchPadHandle } from './ScratchPad'
 import { TaskVisualView } from './TaskVisualView'
 import { Uppstallning } from './Uppstallning'
@@ -92,6 +93,8 @@ const pick = (pool: string[]): string => pool[Math.floor(Math.random() * pool.le
 
 /** Kladda-knappens höjd (44) plus luft ovanför och under. */
 const SCRATCH_ROW_PX = 48
+/** Liggande: hade barnet kladdytan öppen på förra uppgiften? (Lever tills appen laddas om.) */
+let scratchWanted = false
 
 export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext, onScratchHandle, firstTask = false, onOpenChat, onRetryResult, onScratchDraw }: TaskRunnerProps) {
   // FK (~6 år) läser inte flytande → stor, tydlig uppläsningsknapp med etikett.
@@ -156,6 +159,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   /** Ledtråd FÖRE facit: missuppfattningsspecifik om motorn känner igen felet,
       annars en processledtråd efter uppgiftstyp. Leder mot metoden — aldrig svaret. */
   const buildHint = (given: number | string): string => {
+    const exact = givenHint(task.ref.generatorId, task.prompt, given)
+    if (exact) return exact
     const tag = matchMisconception(task, given)
     if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
     // Momentets egen metodledtråd går före de allmänna raderna nedan —
@@ -299,13 +304,19 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
   }, [])
-  const [scratchOpen, setScratchOpen] = useState(false)
-  const drawer = withScratch && portrait
+  // Liggande är kladdytan också stängd från början: den tog 40 % av skärmen
+  // även när sexåringen räknade fem kottar (tre av tre granskare, dec 2026).
+  // Valet följer med till nästa uppgift, så den som kladdar slipper öppna om.
+  const [scratchOpen, setScratchOpen] = useState(() => !portrait && scratchWanted)
+  const toggleScratch = (): void => setScratchOpen((o) => { scratchWanted = !o; return !o })
+  // I strid delar uppgiften bredden med figurerna: där fälls den upp nerifrån.
+  const drawer = withScratch && (portrait || mode === 'prov')
+  const side = withScratch && !drawer
 
   return (
     <div style={{
       display: 'grid',
-      gridTemplateColumns: withScratch && !portrait ? 'minmax(0, 1.3fr) minmax(220px, 1fr)' : '1fr',
+      gridTemplateColumns: 'minmax(0, 1fr)',
       position: 'relative',
       // Raden får ALDRIG växa förbi ytan (auto-rader gör det) — annars kan
       // uppgiftskolumnens scroll aldrig greppa och knappsatsen hamnar utanför.
@@ -314,7 +325,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       // Kladda-knappen har en egen rad under uppgiften. Förr flöt den ovanpå
       // och täckte raderaknappen på små telefoner. Rullytan slutar ovanför
       // raden, så inget kan hamna under knappen hur man än rullar.
-      ...(drawer ? { paddingBottom: SCRATCH_ROW_PX } : {}),
+      ...(withScratch ? { paddingBottom: SCRATCH_ROW_PX } : {}),
+      ...(side && scratchOpen ? { paddingRight: 'calc(42% + 14px)' } : {}),
     }}>
       {/* Kolumnen äger sin egen scroll: höga uppgifter (stort diagram + knapp-
           sats på iPad) ska kunna rullas ner till svarsknappen — body scrollar
@@ -370,6 +382,16 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
             bigListen={fk}
             onOpenChat={onOpenChat}
             onCheck={submitColumnar}
+          />
+        ) : task.plate ? (
+          // Plattan står kvar genom ledtråd och omförsök: barnet rättar det
+          // som ligger där i stället för att börja om.
+          <RaknePlatta
+            key={`platta-${task.ref.seed}`}
+            icon={task.plate.icon}
+            start={task.plate.start}
+            disabled={answered || phase !== 'svara'}
+            onSubmit={(n) => finish(task.answer.kind === 'numeric' && n === task.answer.value, n)}
           />
         ) : task.answer.kind === 'numeric' ? (
           <>
@@ -429,7 +451,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         {mode === 'ovning' && firstTask && phase === 'svara' && !answered && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: ON_CARD_INK, fontWeight: 700, fontSize: 13.5 }}>
             <Pi mood="glad" size={40} />
-            <span>{layout ? 'Räkna en talsort i taget. Tryck på ✓ när alla rutor är ifyllda.' : task.answer.kind === 'numeric' ? 'Skriv talet och tryck på ✓' : 'Tryck på svaret du tror är rätt!'}</span>
+            <span>{layout ? 'Räkna en talsort i taget. Tryck på ✓ när alla rutor är ifyllda.' : task.plate ? 'Tryck i rutorna för att lägga. Tryck på Klar när du är nöjd!' : task.answer.kind === 'numeric' ? 'Skriv talet och tryck på ✓' : 'Tryck på svaret du tror är rätt!'}</span>
           </div>
         )}
 
@@ -518,16 +540,20 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
               visibility: scratchOpen ? 'visible' : 'hidden', pointerEvents: scratchOpen ? 'auto' : 'none',
               boxShadow: '0 -6px 18px rgba(0,0,0,.35)', borderRadius: 14,
             }
-          : { minHeight: 220 }}>
+          // Samma storlek öppen som stängd: en ändrad yta ritar om kladden.
+          : {
+              position: 'absolute', right: 0, top: 0, bottom: SCRATCH_ROW_PX, width: '42%',
+              visibility: scratchOpen ? 'visible' : 'hidden', pointerEvents: scratchOpen ? 'auto' : 'none',
+            }}>
           <ScratchPad onReady={(h) => { scratchRef.current = h; onScratchHandle?.(h) }} onDraw={onScratchDraw} />
         </div>
       )}
-      {drawer && (
+      {withScratch && (
         <button
           className="chip"
-          onClick={() => setScratchOpen((o) => !o)}
+          onClick={toggleScratch}
           aria-expanded={scratchOpen}
-          style={{ position: 'absolute', left: 6, bottom: scratchOpen ? 'calc(46% + 8px)' : 2, zIndex: 21, minHeight: 44, padding: '0 16px', fontWeight: 800 }}
+          style={{ position: 'absolute', left: 6, bottom: drawer && scratchOpen ? 'calc(46% + 8px)' : 2, zIndex: 21, minHeight: 44, padding: '0 16px', fontWeight: 800 }}
         >{scratchOpen ? '✕ Stäng kladdytan' : '✏️ Kladda'}</button>
       )}
     </div>

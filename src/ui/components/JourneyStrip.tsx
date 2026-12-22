@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react'
+import type { ChildProfile } from '../../domain/types'
+import { displayStage } from '../../engine/pet-home'
+import { petStageImage } from './camp/campArt'
+import { HeroImg } from './Icon'
+import { Pi } from './Pi'
+
+/* Vägen genom världen (dec 2026): passet kändes som ett arbetsblad — hjälten
+   och vännen fanns överallt utom där barnet är mest. Nu går de genom världen
+   som tränas, ett steg per avslutad uppgift.
+
+   Steget kommer när uppgiften är KLAR, rätt eller fel: vägen visar arbetet,
+   aldrig poängen (princip 3 och 4). Efter ett rätt svar, också på andra
+   försöket, gör sällskapet ett glädjeskutt. */
+
+/** Var marken ligger i världsbilden (andel uppifrån) — där går sällskapet. */
+const GROUND: Record<string, number> = {
+  'talens-dal': 0.5, 'multiplikationsskogen': 0.72, 'brakberget': 0.57, 'monsterskogen': 0.56,
+  'formernas-berg': 0.4, 'diagramoarna': 0.95, 'sambandsgrottan': 0.88,
+}
+
+export function JourneyStrip({ child, worldId, progress, cheer }: {
+  child: ChildProfile
+  worldId: string
+  /** 0–1: avslutade uppgifter av passets alla. */
+  progress: number
+  /** Ändras vid varje rätt svar → skutt. */
+  cheer: number
+}) {
+  const [hop, setHop] = useState(false)
+  useEffect(() => {
+    if (cheer === 0) return
+    setHop(true)
+    const id = window.setTimeout(() => setHop(false), 700)
+    return () => window.clearTimeout(id)
+  }, [cheer])
+
+  const pet = child.petProgress.pets.at(-1)
+  const at = `${8 + progress * 84}%`
+  return (
+    <div className="journey" role="img" aria-label={`${Math.round(progress * 100)} procent av vägen`}>
+      <img
+        className="journey__world" alt=""
+        src={`${import.meta.env.BASE_URL}art/world/${worldId}.webp`}
+        style={{ transform: `translateY(${(1 - (GROUND[worldId] ?? 0.6)) * 100}%)` }}
+      />
+      <span className={`journey__party${hop ? ' journey__party--hop' : ''}`} style={{ left: at }}>
+        {pet && (
+          <img className="journey__pet" alt="" src={petStageImage(pet.species, displayStage(child, pet))}
+            onError={(e) => { e.currentTarget.style.display = 'none' }} />
+        )}
+        {child.hero ? <HeroImg kind={child.hero} variant="figur" className="journey__hero" /> : <Pi mood="glad" size={56} />}
+      </span>
+    </div>
+  )
+}

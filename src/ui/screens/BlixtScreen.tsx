@@ -1,3 +1,4 @@
+import { MissedList } from '../components/MissedList'
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../domain/types'
 import { momentById } from '../../domain/curriculum'
@@ -32,6 +33,7 @@ export function BlixtScreen() {
   const [value, setValue] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(BLIXT_SECONDS)
   const [correct, setCorrect] = useState(0)
+  const [missed, setMissed] = useState<Task[]>([])
   const [attempted, setAttempted] = useState(0)
   const [flash, setFlash] = useState<'ratt' | 'fel' | null>(null)
   const taskStartedAt = useRef(Date.now())
@@ -98,6 +100,7 @@ export function BlixtScreen() {
     setPhase('running')
     setCorrect(0)
     setAttempted(0)
+    setMissed([])
     setSecondsLeft(BLIXT_SECONDS)
     setValue('')
     setTask(blixtTask(kind, child))
@@ -117,6 +120,7 @@ export function BlixtScreen() {
     store.recordAnswer(task, isCorrect, Date.now() - taskStartedAt.current, 'blixt', given)
     const nextAttempted = attempted + 1
     setCorrect((n) => n + (isCorrect ? 1 : 0))
+    if (!isCorrect) setMissed((l) => [...l, task])
     setAttempted(nextAttempted)
     setFlash(isCorrect ? 'ratt' : 'fel')
     window.setTimeout(() => setFlash(null), 250)
@@ -171,6 +175,7 @@ export function BlixtScreen() {
               ? `${Math.max(0, target - correct)} kvar till målet (${target}). Träna lite till och försök igen — du är på väg!`
               : `Nästan! Klara ${BLIXT_UNTIMED_PASS} rätt så öppnas vägen. Försök igen när du vill — det gör inget att det tar tid.`}
         </p>
+        <MissedList tasks={missed} />
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-quiet" onClick={() => store.go('home')}>Till kartan</button>
           <button className="btn btn-primary" onClick={start}>{cleared ? 'En gång till!' : 'Försök igen!'}</button>

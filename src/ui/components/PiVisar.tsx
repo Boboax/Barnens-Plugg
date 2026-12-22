@@ -132,13 +132,14 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
     // knappen vidare — barnet kom inte vidare (förälderns foto, okt 2026).
     // margin:auto på innerdiven centrerar kort innehåll; justifyContent:center
     // hade gjort toppen oåtkomlig vid overflow.
-    <div className="screen-fade" style={{
+    <div className="screen-fade" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{
       flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch',
       display: 'flex', flexDirection: 'column',
     }}>
     <div style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center',
-      gap: 14, padding: '10px 20px 24px', margin: 'auto', width: '100%',
+      gap: 'clamp(6px, 1.6vh, 14px)', padding: '4px 20px 8px', margin: 'auto', width: '100%',
     }}>
       <PiBubble>{bubble}</PiBubble>
 
@@ -185,11 +186,14 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
         </div>
       )}
 
-      {/* Knapparna står alltid kvar i nederkant (sticky): på en liggande iPad
-          hamnade "Visa ett exempel" annars under skärmkanten när filmen var hög. */}
+    </div>
+    </div>
+
+      {/* Egen rad under rullytan: alltid synlig, och aldrig ovanpå filmens
+          egna knappar (de täcktes på liggande iPad, granskning dec 2026). */}
       <div style={{
         display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center',
-        position: 'sticky', bottom: 0, zIndex: 5, padding: '8px 14px', borderRadius: 16,
+        flexShrink: 0, alignSelf: 'center', padding: '8px 14px', borderRadius: 16,
         background: 'rgba(251, 244, 226, .92)', boxShadow: '0 -2px 10px rgba(0,0,0,.12)',
       }}>
         {stage === 'idea' ? (
@@ -203,7 +207,6 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
         )}
         {skip}
       </div>
-    </div>
     </div>
   )
 }

@@ -38,6 +38,36 @@ const antal010 = g('antal-0-10', (level, seed, rng) => {
     })
   }
   const n = level <= 3 ? rng.int(1, 5) : rng.int(3, 10)
+  // Tre sorters fråga om samma mål: från mängd till siffra (hur många?), från
+  // siffra till mängd (lägg så många) och en till eller en färre. Förr var
+  // hela passet "Hur många … ser du?" (granskning dec 2026).
+  const kind = rng.pick(['ser', 'lagg', 'lagg', 'grann'] as const)
+  if (kind === 'lagg') {
+    // Aldrig 1 eller 10: en ensam sak och en full platta räknar man inte.
+    const lay = level <= 3 ? rng.int(2, 6) : rng.int(4, 9)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Lägg ${lay} ${plural} på plattan!`,
+      value: lay,
+      plate: { icon: emoji, start: 0 },
+      explanation: `Räkna högt medan du lägger, en i taget, och stanna vid ${lay}.`,
+      solution: { kind: 'grupper', groupCount: 1, itemsPerGroup: lay, emoji },
+      misconceptions: { [lay - 1]: 'en-fel', [lay + 1]: 'en-fel' },
+    })
+  }
+  if (kind === 'grann') {
+    const more = rng.chance(0.6)
+    const have = level <= 3 ? rng.int(2, 5) : rng.int(4, 9)
+    const value = more ? have + 1 : have - 1
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: more ? `En till kommer. Hur många ${plural} blir det?` : `En försvinner. Hur många ${plural} blir kvar?`,
+      value,
+      visual: { kind: 'grupper', groupCount: 1, itemsPerGroup: have, emoji },
+      explanation: more ? `Först är det ${have}. En till: det blir ${value}.` : `Först är det ${have}. En mindre: det blir ${value}.`,
+      misconceptions: { [have]: 'fel-raknesatt', [more ? have - 1 : have + 1]: 'fel-raknesatt' },
+    })
+  }
   return numericTask({
     generatorId: id, level, seed,
     prompt: `Hur många ${plural} ser du?`,
@@ -129,6 +159,21 @@ const delaUppTal = g('dela-upp-tal', (level, seed, rng) => {
       visual: { kind: 'grupper', groupCount: 1, itemsPerGroup: total, emoji },
       explanation: `${total} kan delas i ${part} och ${total - part}.`,
       misconceptions: { [total - part + 1]: 'en-fel', [total - part - 1]: 'en-fel' },
+    })
+  }
+  // Samma uppdelning med händerna: en del ligger där, barnet lägger resten.
+  // Högst 9 — tio fyller plattan, och då behöver man inte räkna.
+  if (total <= 9 && rng.chance(0.4)) {
+    const [, plural, emoji] = pickThing(rng)
+    return numericTask({
+      generatorId: id, level, seed,
+      prompt: `Det ska ligga ${total} ${plural} på plattan. Lägg dit resten!`,
+      value: total - part,
+      plate: { icon: emoji, start: part },
+      explanation: `${part} låg där redan. Räkna vidare till ${total}: det är ${total - part} till.`,
+      solution: { kind: 'grupper', groupCount: 1, itemsPerGroup: total, emoji },
+      // La lika många som talet i frågan, i stället för resten.
+      misconceptions: { [total]: 'likhetstecken-resultat', [total - part + 1]: 'en-fel', [total - part - 1]: 'en-fel' },
     })
   }
   // Uppdelning skriven som öppen likhet — "7 är 6 och …?" förstod ingen.

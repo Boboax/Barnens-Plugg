@@ -165,7 +165,7 @@ const TABELL_SAKER: [string, string][] = [
   // OBS: ikonnyckel = bildfil i public/art/objekt/. Citronerna utgick när det
   // visade sig att "citron"-bilden föreställde ett päron (och päron-bilden ett
   // äpple) — barnen fick räkna "citroner" som såg ut som päron (aug 2026).
-  ['äpplen', 'apple'], ['kulor', 'kula'], ['kottar', 'kotte'], ['bollar', 'boll'],
+  ['äpplen', 'apple'], ['kulor', 'kula'], ['kottar', 'kotte'],
   ['snäckor', 'snacka'], ['bullar', 'bulle'], ['päron', 'paron'],
 ]
 

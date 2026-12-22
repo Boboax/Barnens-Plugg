@@ -88,11 +88,43 @@ const HINTS: Record<string, string> = {
     ställdes. "Läs tre siffror i taget" hjälper inte den som räknade fel på
     2 673 + 1 000 (granskning dec 2026). */
 const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
+  'antal-0-10': [
+    [/^Lägg/, 'Räkna det som ligger på plattan. Behöver du lägga dit fler, eller ta bort någon?'],
+    [/^En till/, 'Räkna dem först. Säg sedan nästa tal, ett steg till.'],
+    [/^En försvinner/, 'Räkna dem först. Håll för en med fingret. Hur många ser du nu?'],
+  ],
+  'dela-upp-tal': [
+    [/^Det ska ligga/, 'Räkna allt som ligger på plattan nu. Är det lika många som det ska vara?'],
+  ],
   'stora-tal': [
     [/störst/, 'Räkna siffrorna först: flest siffror är störst. Är de lika många, jämför från vänster.'],
     [/\+/, 'Vilken plats ändras när du lägger till? Räkna platserna från höger: ental, tiotal, hundratal, tusental.'],
     [/Vilken siffra/, 'Räkna platserna från höger: ental, tiotal, hundratal, tusental, tiotusental.'],
   ],
+}
+
+/**
+ * Ledtråd som svarar på just DET fel barnet gjorde. "Positionsfel" är en
+ * tagg för flera olika fel: på "hur många tiotal finns i 86" betyder 6 att
+ * barnet läste entalen och 86 att det läste hela talet, och samma mening
+ * hjälper inte båda (granskning dec 2026). Går före den allmänna taggen.
+ */
+export function givenHint(generatorId: string, prompt: string, given: number | string): string | undefined {
+  if (generatorId !== 'gen.positionssystem-100' || typeof given !== 'number') return undefined
+  const how = /^Hur många tiotal finns i talet (\d+)/.exec(prompt)
+  if (how) {
+    const n = Number(how[1])
+    if (given === n) return 'Du skrev hela talet. Frågan är bara: hur många hela tior ryms i det?'
+    if (given === n % 10) return 'Det där är entalen, de lösa. Vilken siffra säger hur många tior det är?'
+  }
+  const build = /^Vilket tal är (\d+) tiotal och (\d+) ental/.exec(prompt)
+  if (build) {
+    const [tens, ones] = [Number(build[1]), Number(build[2])]
+    if (given === ones * 10 + tens && tens !== ones) return 'Rätt siffror, men de har bytt plats. Var ska tiotalen stå?'
+    if (given === tens + ones) return 'Du la ihop siffrorna. Varje tiotal är värt tio, hur mycket är de värda tillsammans?'
+    if (given === tens || given === ones) return 'En bra början! Nu ska både tiotalen och entalen vara med i talet.'
+  }
+  return undefined
 }
 
 /** Momentets egen metodledtråd, eller undefined om momentet saknar en. */

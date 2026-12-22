@@ -104,5 +104,7 @@ export function testFamily(now: Date): ChildProfile[] {
       { id: 'test-lantern', itemId: 'camp-lantern', boughtAt: now.toISOString() },
     ],
   }
+  // Hjältar valda: riktiga barn väljer alltid en före diagnosen.
+  ;[fk.hero, ak2.hero, ak4.hero] = ['trollkarl', 'riddare', 'spejare']
   return [fk, withHistory(ak2, 'mult-intro', now), withHistory(ak4, 'stora-tal', now)]
 }

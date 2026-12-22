@@ -19,6 +19,8 @@ export interface NumericSpec {
   misconceptions?: Record<number, MisconceptionTag>
   /** Räknas i uppställning i övningspass (se ColumnarSpec). */
   columnar?: ColumnarSpec
+  /** Läggs på räkneplattan (se Task.plate). */
+  plate?: Task['plate']
 }
 
 /** Från den här nivån räknas rena sifferuppgifter i uppställning (beslut med
@@ -54,6 +56,7 @@ export function numericTask(spec: NumericSpec): Task {
     misconceptionMap,
     ...(spec.solution ? { solution: spec.solution } : {}),
     ...(spec.columnar ? { columnar: spec.columnar } : {}),
+    ...(spec.plate ? { plate: spec.plate } : {}),
   }
 }
 
@@ -183,7 +186,8 @@ const THINGS: [string, string, string][] = [
   ['klistermärke', 'klistermärken', 'klistermarke'],
   ['snäcka', 'snäckor', 'snacka'],
   ['kotte', 'kottar', 'kotte'],
-  ['boll', 'bollar', 'boll'],
+  // Bollen är ur bruk: bilden har genomskinliga hål där de svarta fälten
+  // skulle sitta (friläggningen tog dem). Tillbaka när en ny är levererad.
   ['bulle', 'bullar', 'bulle'],
 ]
 export const pickThing = (rng: Rng): [string, string, string] => rng.pick(THINGS)

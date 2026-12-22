@@ -379,7 +379,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
         {/* Milstolpe-skylt: visas några sekunder när en ny milstolpe firas. */}
         {streakParty !== null && (
           <div className="pop-big display" style={{
-            position: 'absolute', top: 'calc(100% + 8px)', right: 14, zIndex: 30,
+            position: 'absolute', top: 'calc(100% + 8px)', left: 14, zIndex: 30,
             background: 'linear-gradient(180deg, #FFE7A8, #F3C24A)', color: '#3A2E14',
             border: '2px solid #A97C2E', borderRadius: 12, padding: '8px 14px',
             fontWeight: 900, fontSize: 14, boxShadow: '0 4px 14px rgba(0,0,0,.4)',
@@ -388,7 +388,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
         {/* Frysdags-skylt: kedjan räddad, eller ny frysdag tjänad. */}
         {freezeToast !== null && (
           <div className="pop-big display" style={{
-            position: 'absolute', top: streakParty !== null ? 'calc(100% + 52px)' : 'calc(100% + 8px)', right: 14, zIndex: 30,
+            position: 'absolute', top: streakParty !== null ? 'calc(100% + 52px)' : 'calc(100% + 8px)', left: 14, zIndex: 30,
             background: 'linear-gradient(180deg, #E8F4FF, #B9DCF5)', color: '#1E3A52',
             border: '2px solid #6FA8D6', borderRadius: 12, padding: '8px 14px', maxWidth: 260,
             fontWeight: 900, fontSize: 13.5, lineHeight: 1.3, boxShadow: '0 4px 14px rgba(0,0,0,.4)',

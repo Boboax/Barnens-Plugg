@@ -19,6 +19,7 @@ import { EndCard } from './SessionScreen'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { useStore } from '../store'
 import { bossGiftForWorld } from '../../domain/world-gifts'
+import { MissedList } from '../components/MissedList'
 import { BossSprite, type BossAction } from '../components/battle/BossSprite'
 import { HeroSprite, type HeroAction } from '../components/battle/HeroSprite'
 import { Projectile } from '../components/battle/Projectile'
@@ -142,6 +143,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   // Momenten barnet missade i striden: en förlust ska peka ut något att träna
   // på. Kartan erbjöd annars bara samma strid igen (granskning dec 2026).
   const [missed, setMissed] = useState<string[]>([])
+  const [missedTasks, setMissedTasks] = useState<Task[]>([])
   const [flash, setFlash] = useState<'hit' | 'miss' | null>(null)
   const [finished, setFinished] = useState(false)
   const [introDone, setIntroDone] = useState(false)
@@ -154,7 +156,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   // Direkt omförsök (obegränsade försök är kollens princip — som väktaren).
   const retry = (): void => {
     if (store.outOfTime()) return // inget nytt startas när dagens tid är slut
-    setIndex(0); setMissed([]); setCorrect(0); setFlash(null); setFinished(false); setDuel(DUEL_IDLE)
+    setIndex(0); setMissed([]); setMissedTasks([]); setCorrect(0); setFlash(null); setFinished(false); setDuel(DUEL_IDLE)
     setRound((r) => r + 1)
   }
 
@@ -230,6 +232,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     if (!result.correct) {
       const id = MOMENTS.find((m) => m.generatorId === tasks[index].ref.generatorId)?.id
       if (id) setMissed((l) => [...l, id])
+      setMissedTasks((l) => [...l, tasks[index]])
     }
     if (result.correct) friendly ? sfx.ratt() : sfx.skold()
     else friendly ? sfx.klick() : sfx.bossFniss()
@@ -263,6 +266,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       ? {
           buttonText: `Träna ${momentById(weakest).title} ▶`, onDone: () => store.startSession(weakest, true),
           secondaryText: 'Försök igen', onSecondary: retry, exitText: 'Till kartan', onExit: () => store.go('home'),
+          extra: <MissedList tasks={missedTasks} />,
         }
       : { buttonText: 'Försök igen ▶', onDone: retry, exitText: 'Till kartan', onExit: () => store.go('home') }
     // En ny vän väntar: go('home') går förbi stenen först (store.go), så
@@ -273,7 +277,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         ? <CheckWin moment={moment!} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
         // Två vägar efter förlust — barnet väljer själv (och orden krockar
         // aldrig med knapparna): direkt omförsök eller ett fokuserat pass.
-        : <EndCard title={correct * 2 >= needed ? 'Nästan!' : 'Bra kämpat!'} text={`${correct} av ${total} rätt — du behövde ${needed}. Försök igen direkt, eller träna lite till först — du väljer!`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} />
+        : <EndCard title={correct * 2 >= needed ? 'Nästan!' : 'Bra kämpat!'} text={`${correct} av ${total} rätt — du behövde ${needed}. Försök igen direkt, eller träna lite till först — du väljer!`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} extra={<MissedList tasks={missedTasks} />} />
     }
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
@@ -302,7 +306,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     }
     return won
       ? <EndCard title="Diamantnivån klarad!" text={`Du klarade de allra svåraste uppgifterna i ${moment!.title}. Diamanten är din!`} onDone={() => store.go('home')} celebrate />
-      : <EndCard title="Nästan vid diamanten!" text={`${correct} av ${total} rätt — du behövde ${needed}. Diamanten väntar — prova igen när du vill!`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" />
+      : <EndCard title="Nästan vid diamanten!" text={`${correct} av ${total} rätt — du behövde ${needed}. Diamanten väntar — prova igen när du vill!`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" extra={<MissedList tasks={missedTasks} />} />
   }
 
   const filled = Math.min(correct, needed)

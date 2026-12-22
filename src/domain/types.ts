@@ -221,6 +221,9 @@ export interface Task {
   misconceptionMap?: Record<number, MisconceptionTag>
   /** Räknas i uppställning i övningspass (se ColumnarSpec). */
   columnar?: ColumnarSpec
+  /** Svaret LÄGGS på räkneplattan i stället för att skrivas: antalet saker
+      barnet lagt dit är det numeriska svaret (start ligger där redan). */
+  plate?: { icon: string; start: number }
 }
 
 /** Svårighetsnivå 1–10. 1–7 ≈ årskursnivå, 8–10 = stjärnnivån (över årskursnivå). */

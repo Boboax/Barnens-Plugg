@@ -23,7 +23,7 @@
   width: 100%;
   height: auto;
   /* iPad på tvären: bild + undertext + knappar + Pi ska rymmas utan scroll. */
-  max-height: 46vh;
+  max-height: 38vh;
   font-family: var(--font);
 }
 

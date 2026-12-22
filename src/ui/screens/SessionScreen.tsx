@@ -15,6 +15,7 @@ import { fireConfetti } from '../fx/confetti'
 import { ChatPanel } from '../components/ChatPanel'
 import { SoundToggle } from '../components/SoundToggle'
 import { Icon, HeroImg } from '../components/Icon'
+import { JourneyStrip } from '../components/JourneyStrip'
 import { Pi } from '../components/Pi'
 import { PiVisar } from '../components/PiVisar'
 import { momentIntro } from '../../domain/intros'
@@ -83,6 +84,8 @@ export function SessionScreen() {
   )
   const [correctCount, setCorrectCount] = useState(0)
   const [combo, setCombo] = useState(0)
+  /** Räknas upp vid varje rätt svar, även omförsök: sällskapet på vägen skuttar. */
+  const [cheer, setCheer] = useState(0)
   // "Kalla handen": felsvit i följd (första försök; +1 om även omförsöket
   // missas). 2 i rad → ingen +1-krydda; 3 i rad eller dubbelmiss → nästa
   // uppgift ett steg NER, med en varm rad från Pi. Rätt svar nollställer.
@@ -224,6 +227,7 @@ export function SessionScreen() {
     const streak = result.correct ? combo + 1 : 0
     store.recordAnswer(task, result.correct, result.elapsedMs, CONTEXT[slot.kind], result.given, result.scratchPng, streak, result.misconception)
     if (result.correct) {
+      setCheer((n) => n + 1)
       setCorrectCount((n) => n + 1)
       coldStreak.current = 0
       const next = combo + 1
@@ -260,7 +264,7 @@ export function SessionScreen() {
   // nästa uppgift läggs ett steg lägre (bottenledtrådens fortsättning).
   const handleRetryResult = (correct: boolean): void => {
     grantWork(WORK_ANSWER_S) // omförsök efter ledtråd är också arbete
-    if (correct) coldStreak.current = 0
+    if (correct) { coldStreak.current = 0; setCheer((n) => n + 1) }
     else dropNext.current = true
   }
 
@@ -489,9 +493,7 @@ export function SessionScreen() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
         <button className="chip" onClick={() => store.go('home')}>✕ Avsluta</button>
         <SoundToggle />
-        <div className="pbar" style={{ flex: 1 }}>
-          <i style={{ width: `${(index / slots.length) * 100}%` }} />
-        </div>
+        <span style={{ flex: 1 }} />
         {combo >= 3 && !showIntro && (
           <span key={combo} className="chip pop-big" style={{ borderColor: 'var(--sun)', color: 'var(--sun-ink)', background: '#FFF1D6', display: 'flex', alignItems: 'center', gap: 5 }}>
             <Icon name="eld" size={14} /> {combo} i rad!
@@ -509,6 +511,9 @@ export function SessionScreen() {
           <button className="chip" onClick={() => { store.logStruggle(slot.momentId, 'for-svart'); openStop('for-svart', false) }}>😟 För svårt?</button>
         )}
       </div>
+      {!showIntro && (
+        <JourneyStrip child={child} worldId={moment.worldId} progress={(index + (answeredNow ? 1 : 0)) / slots.length} cheer={cheer} />
+      )}
       {showIntro ? (
         <PiVisar key={`${slot.momentId}-${replayFor ?? ''}`} momentId={replayFor ?? slot.momentId} onDone={() => { setIntroDone(true); setReplayFor(undefined) }} />
       ) : (
@@ -587,7 +592,7 @@ export function SessionScreen() {
   )
 }
 
-export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit }: {
+export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit, extra }: {
   title: string; text: string; onDone(): void; buttonText?: string; celebrate?: boolean
   /** grand = spelets KLIMAX (världsboss): större fanfar, guldband, tredje
       konfettivåg — klimax ska kännas skilt från en bra vardagsdag. */
@@ -597,6 +602,8 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
   secondaryText?: string; onSecondary?(): void
   /** Diskret utväg (chip) under knapparna — inget kort får sakna väg ut. */
   exitText?: string; onExit?(): void
+  /** Visas mellan texten och knapparna (t.ex. missade frågor). */
+  extra?: React.ReactNode
 }) {
   const store = useStore()
   const hero = store.activeChild?.hero
@@ -682,6 +689,7 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
         }}>{title}</h2>
         <p style={{ color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, ...(grand ? { fontSize: 16, fontStyle: 'italic' } : {}) }}>{text}</p>
         {grand && grandSub && <p style={{ color: 'var(--ink)', fontWeight: 800, maxWidth: 440, margin: 0 }}>{grandSub}</p>}
+        {extra}
         <div style={{ display: 'flex', gap: 10, marginTop: 4, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button className="btn btn-primary" onClick={onDone}>{buttonText}</button>
           {secondaryText && onSecondary && (
