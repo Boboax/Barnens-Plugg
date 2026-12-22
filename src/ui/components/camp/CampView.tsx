@@ -255,7 +255,8 @@ export function CampView(props: Props) {
   useEffect(() => () => window.clearTimeout(actTimer.current), [])
   const playWith = (kind: 'toy' | 'rug', pointId: string, itemName: string, itemId?: string): void => {
     const point = campPoint(pointId)
-    const awake = pets.slice(0, 4).filter((p) => !p.care?.resting)
+    // Den som gömt sig leker inte: "Mossa dansar till trumman!" utan Mossa.
+    const awake = pets.slice(0, 4).filter((p) => !p.care?.resting && p.id !== live.current.hidingId)
     if (!point || awake.length === 0) { props.onMessage('Vännerna sover. Lek en annan gång!'); return }
     window.clearTimeout(actTimer.current)
     if (kind === 'toy') {
@@ -445,6 +446,7 @@ export function CampView(props: Props) {
                 return
               }
               FOUND.add(hiding.key)
+              sfx.tittut()
               setFoundToday(true)
               if (pet) { props.onGreet(pet); props.onMessage(`Tittut! ${pet.name} hade gömt sig bakom ${hiding.spot.name}!`) }
             }}

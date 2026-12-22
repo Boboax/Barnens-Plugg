@@ -15,7 +15,7 @@ import { fireConfetti } from '../fx/confetti'
 import { ChatPanel } from '../components/ChatPanel'
 import { SoundToggle } from '../components/SoundToggle'
 import { Icon, HeroImg } from '../components/Icon'
-import { JourneyEnd, JourneyStrip } from '../components/JourneyStrip'
+import { JourneyEnd, JourneyWalk } from '../components/JourneyStrip'
 import { Pi } from '../components/Pi'
 import { PiVisar } from '../components/PiVisar'
 import { momentIntro } from '../../domain/intros'
@@ -364,7 +364,6 @@ export function SessionScreen() {
 
   const closeChest = (): void => {
     setChestPhase('closed')
-    sfx.skatt()
     fireConfetti({ count: 45, power: 0.85 })
   }
 
@@ -524,7 +523,7 @@ export function SessionScreen() {
         )}
       </div>
       {!showIntro && (
-        <JourneyStrip child={child} worldId={moment.worldId} progress={(index + (answeredNow ? 1 : 0)) / slots.length} cheer={cheer} />
+        <JourneyWalk child={child} progress={(index + (answeredNow ? 1 : 0)) / slots.length} cheer={cheer} />
       )}
       {showIntro ? (
         <PiVisar key={`${slot.momentId}-${replayFor ?? ''}`} momentId={replayFor ?? slot.momentId} onDone={() => { setIntroDone(true); setReplayFor(undefined) }} />
@@ -558,7 +557,9 @@ export function SessionScreen() {
           barnet ska känna omsorg, aldrig "du misslyckades". */}
       {calmToast && (
         <div className="pop-big" style={{
-          position: 'absolute', left: '50%', bottom: 18, transform: 'translateX(-50%)', zIndex: 30,
+          // Överst och genomsläpplig: nere täckte den "Nästa" i flera sekunder.
+          // translate, inte transform: pop-big animerar transform.
+          position: 'absolute', left: '50%', top: 62, translate: '-50% 0', zIndex: 30, pointerEvents: 'none',
           display: 'flex', alignItems: 'center', gap: 8, maxWidth: 340,
           background: 'linear-gradient(rgba(246,236,212,.97), rgba(230,213,176,.97))',
           border: '2px solid #7A6544', borderRadius: 14, padding: '8px 14px',

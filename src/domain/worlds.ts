@@ -17,6 +17,7 @@ export const WORLDS: World[] = [
       emoji: '🧌',
       taunt: 'Grrr! Ingen räknar sig över MIN bro!',
       defeatLine: 'Hmpf … du kan ju växla bättre än jag. Bron är din!',
+      theme: ['vaxling-0-100', 'add-sub-0-1000', 'positionssystem-100'],
     },
     chapters: [
       'Pi landar i Urtalens dal, där talen växer på träden.',
@@ -36,6 +37,7 @@ export const WORLDS: World[] = [
       emoji: '🐉',
       taunt: 'Mina tabeller kan ingen! Kom, om du vågar!',
       defeatLine: 'Rätt igen … Du kan tabellerna bättre än en drake.',
+      theme: ['tabeller-alla', 'mult-div-samband'],
     },
     chapters: [
       'I Tabellernas djupa skog växer kottarna i lika stora högar.',
@@ -93,6 +95,7 @@ export const WORLDS: World[] = [
       emoji: '🗿',
       taunt: 'Ingen passerar utan att kunna mina hörn och kanter!',
       defeatLine: 'Rätt igen … du kan formerna bättre än berget självt.',
+      theme: ['former-3d', 'symmetri', 'omkrets'],
     },
     chapters: [
       'Pyramidernas öken är byggd av trianglar, kvadrater och cirklar.',
@@ -112,6 +115,7 @@ export const WORLDS: World[] = [
       emoji: '🐙',
       taunt: 'Åtta armar, åtta diagram — vad säger de? Ingen aning? Hihi!',
       defeatLine: 'Du läste alla mina diagram … jag plottrar iväg nu.',
+      theme: ['diagram-lasa', 'stapeldiagram'],
     },
     chapters: [
       'På Diagramöarna sorterar papegojorna allt i tabeller.',

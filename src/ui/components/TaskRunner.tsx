@@ -160,6 +160,12 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   useEffect(() => {
     if (fk && hintLine && ttsAvailable() && !isMuted()) speak(hintLine)
   }, [fk, hintLine])
+  // Samma sak med facit: förr visades "Först är det 4. En till: det blir 5."
+  // tyst för den som inte läser.
+  const missedIt = phase === 'feedback' && lastResult?.correct === false
+  useEffect(() => {
+    if (fk && missedIt && mode === 'ovning' && ttsAvailable() && !isMuted()) speak(task.explanation)
+  }, [fk, missedIt, mode, task])
 
   const needsNegative = task.answer.kind === 'numeric' && task.answer.value < 0
   const needsDecimal = task.answer.kind === 'numeric' && !Number.isInteger(task.answer.value)
@@ -483,7 +489,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
 
         {/* Första uppgiften: en liten Pi visar VAR man svarar (försvinner sen). */}
         {mode === 'ovning' && firstTask && phase === 'svara' && !answered && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: ON_CARD_INK, fontWeight: 700, fontSize: 13.5 }}>
+          <div className="card" style={{ padding: '4px 14px', display: 'flex', alignItems: 'center', gap: 8, color: ON_CARD_INK, fontWeight: 700, fontSize: 13.5 }}>
             <Pi mood="glad" size={40} />
             <span>{layout ? 'Räkna en talsort i taget. Tryck på ✓ när alla rutor är ifyllda.' : task.plate ? 'Tryck i rutorna för att lägga. Tryck på Klar när du är nöjd!' : task.answer.kind === 'numeric' ? 'Skriv talet och tryck på ✓' : 'Tryck på svaret du tror är rätt!'}</span>
           </div>

@@ -1598,7 +1598,8 @@ const DiagramLasa: LessonVisual = ({ step }) => {
 
 const Proportionalitet: LessonVisual = ({ step }) => (
   <g>
-    <text x={58} y={88} textAnchor="middle" fontSize={16} fontWeight={900} fill={MUTED}>bullar</text>
+    <Sak name="bulle" x={58} y={70} size={36} />
+    <text x={58} y={104} textAnchor="middle" fontSize={16} fontWeight={900} fill={MUTED}>bullar</text>
     <text x={58} y={148} textAnchor="middle" fontSize={16} fontWeight={900} fill={MUTED}>kronor</text>
     {[[150, '3'], [250, '9']].map(([x, v]) => (
       <g key={String(x)}>

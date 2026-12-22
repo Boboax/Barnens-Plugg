@@ -86,6 +86,7 @@ export function BlixtScreen() {
 
   if (!child || !kind) return null
   const cfg = blixtConfig(kind)
+  const worldId = momentById(cfg.unlockMomentId).worldId
   const target = blixtTarget(kind, store.household.blixtTargets)
   const previousBest = child.blixt?.[kind]?.best ?? 0
   const alreadyCleared = child.blixt?.[kind]?.cleared ?? false
@@ -124,6 +125,7 @@ export function BlixtScreen() {
     if (!isCorrect) setMissed((l) => [...l, { ...task, given }])
     setAttempted(nextAttempted)
     setFlash(isCorrect ? 'ratt' : 'fel')
+    if (isCorrect) sfx.blixtRatt()
     window.setTimeout(() => setFlash(null), 250)
     setValue('')
     // FK: rundan tar slut efter ett fast antal frågor (ingen klocka).
@@ -134,7 +136,7 @@ export function BlixtScreen() {
 
   if (phase === 'intro') {
     return (
-      <Center>
+      <Center worldId={worldId}>
         <Icon name="blixt" size={54} />
         <h2 style={h2}>Blixtpass: {cfg.title}</h2>
         <p style={pStyle}>
@@ -159,7 +161,7 @@ export function BlixtScreen() {
     const cleared = timed ? correct >= target : correct >= BLIXT_UNTIMED_PASS
     const newlyOpened = cleared && !clearedBefore.current
     return (
-      <Center>
+      <Center worldId={worldId}>
         <Pi mood="hejar" size={100} />
         <h2 style={h2}>
           {timed
@@ -187,7 +189,6 @@ export function BlixtScreen() {
     )
   }
 
-  const worldId = momentById(cfg.unlockMomentId).worldId
   const progress = timed ? secondsLeft / BLIXT_SECONDS : attempted / BLIXT_UNTIMED_COUNT
 
   return (
@@ -239,12 +240,14 @@ export function BlixtScreen() {
 const h2: React.CSSProperties = { fontSize: 26, fontWeight: 900, margin: 0, textAlign: 'center' }
 const pStyle: React.CSSProperties = { color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, textAlign: 'center' }
 
-function Center({ children }: { children: React.ReactNode }) {
+function Center({ children, worldId }: { children: React.ReactNode; worldId: string }) {
   return (
     <div className="screen-fade" style={{
-      minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center',
-      justifyContent: 'center', gap: 14, padding: 30,
-      background: 'radial-gradient(ellipse 120% 60% at 50% 8%, #FFEFC9 0%, var(--bg) 58%)',
-    }}>{children}</div>
+      minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+      background: `linear-gradient(rgba(60,34,10,.12), rgba(60,34,10,.3)), url(${import.meta.env.BASE_URL}art/world/${worldId}.webp) center / cover no-repeat`,
+    }}>
+      {/* Texten på en egen platta: världsbilden är både ljus och mörk. */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '24px 30px', maxWidth: 600 }}>{children}</div>
+    </div>
   )
 }

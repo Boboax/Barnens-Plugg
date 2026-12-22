@@ -19,6 +19,39 @@ const GROUND: Record<string, number> = {
   'formernas-berg': 0.4, 'diagramoarna': 0.95, 'sambandsgrottan': 0.88,
 }
 
+/** Hjälten och senaste vännen, på väg från vänster till höger. */
+function Party({ child, progress, cheer }: { child: ChildProfile; progress: number; cheer: number }) {
+  const [hop, setHop] = useState(false)
+  useEffect(() => {
+    if (cheer === 0) return
+    setHop(true)
+    const id = window.setTimeout(() => setHop(false), 700)
+    return () => window.clearTimeout(id)
+  }, [cheer])
+  const pet = child.petProgress.pets.at(-1)
+  const at = `${8 + progress * 84}%`
+  return (
+    <span className={`journey__party${hop ? ' journey__party--hop' : ''}`} style={{ left: at }}>
+      {pet && (
+        <img className="journey__pet" alt="" src={petStageImage(pet.species, displayStage(child, pet))}
+          onError={(e) => { e.currentTarget.style.display = 'none' }} />
+      )}
+      {child.hero ? <HeroImg kind={child.hero} variant="figur" className="journey__hero" /> : <Pi mood="glad" size={56} />}
+    </span>
+  )
+}
+
+/** Samma vandring utan ram, längs marken i passets egen världsbild: förr
+    syntes världen två gånger, som bakgrund och som en smal remsa (dec 2026).
+    Ligger bakom uppgiften och tar aldrig tryck. */
+export function JourneyWalk({ child, progress, cheer }: { child: ChildProfile; progress: number; cheer: number }) {
+  return (
+    <div className="journey-walk" role="img" aria-label={`${Math.round(progress * 100)} procent av vägen`}>
+      <Party child={child} progress={progress} cheer={cheer} />
+    </div>
+  )
+}
+
 export function JourneyStrip({ child, worldId, progress, cheer }: {
   child: ChildProfile
   worldId: string
@@ -27,16 +60,6 @@ export function JourneyStrip({ child, worldId, progress, cheer }: {
   /** Ändras vid varje rätt svar → skutt. */
   cheer: number
 }) {
-  const [hop, setHop] = useState(false)
-  useEffect(() => {
-    if (cheer === 0) return
-    setHop(true)
-    const id = window.setTimeout(() => setHop(false), 700)
-    return () => window.clearTimeout(id)
-  }, [cheer])
-
-  const pet = child.petProgress.pets.at(-1)
-  const at = `${8 + progress * 84}%`
   return (
     <div className="journey" role="img" aria-label={`${Math.round(progress * 100)} procent av vägen`}>
       <img
@@ -44,13 +67,7 @@ export function JourneyStrip({ child, worldId, progress, cheer }: {
         src={`${import.meta.env.BASE_URL}art/world/${worldId}.webp`}
         style={{ transform: `translateY(${(1 - (GROUND[worldId] ?? 0.6)) * 100}%)` }}
       />
-      <span className={`journey__party${hop ? ' journey__party--hop' : ''}`} style={{ left: at }}>
-        {pet && (
-          <img className="journey__pet" alt="" src={petStageImage(pet.species, displayStage(child, pet))}
-            onError={(e) => { e.currentTarget.style.display = 'none' }} />
-        )}
-        {child.hero ? <HeroImg kind={child.hero} variant="figur" className="journey__hero" /> : <Pi mood="glad" size={56} />}
-      </span>
+      <Party child={child} progress={progress} cheer={cheer} />
     </div>
   )
 }

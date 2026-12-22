@@ -417,6 +417,37 @@ export const sfx = {
     const c = ensure(); if (!c) return
     for (const [i, s] of [0, 4, 7, 12, 9].entries()) tone(freq(C5, s), { at: c.currentTime + i * 0.13, dur: 0.1, type: 'sine', gain: 0.35, slideTo: freq(C5, s + 5) })
   },
+  /** Rätt i blixten: kort och ljust, skilt från knappsatsens klick — barnet
+      tittar på knapparna och behöver HÖRA kvittensen. */
+  blixtRatt(): void {
+    tone(freq(C5, 12), { dur: 0.09, type: 'triangle', gain: 0.75, slideTo: freq(C5, 16) })
+  },
+  /** Inte rätt i kollen: mjukt och neutralt, inte samma ljud som en knapp. */
+  nastan(): void {
+    tone(freq(C5, -5), { dur: 0.2, type: 'sine', gain: 0.5 })
+  },
+  /** Något rör sig bakom stenen eller busken — torra små raspar. */
+  prassel(): void {
+    const c = ensure(); if (!c) return
+    for (const [i, f] of [190, 240, 170, 260].entries()) tone(f, { at: c.currentTime + i * 0.07, dur: 0.05, type: 'square', gain: 0.18, slideTo: f * 0.7 })
+  },
+  /** En ny vän eller en som gömt sig: två hopp och ett litet läte. */
+  tittut(): void {
+    const c = ensure(); if (!c) return
+    for (const [i, s] of [0, 5].entries()) tone(freq(C5, s), { at: c.currentTime + i * 0.13, dur: 0.12, type: 'sine', gain: 0.6, slideTo: freq(C5, s + 7) })
+    for (const [i, s] of [12, 16, 19].entries()) tone(freq(C5, s), { at: c.currentTime + 0.32 + i * 0.08, dur: 0.22, type: 'triangle', gain: 0.6 })
+  },
+  /** Köp i handelsboden — två mynt mot varandra. */
+  mynt(): void {
+    const c = ensure(); if (!c) return
+    for (const [i, s] of [19, 24].entries()) tone(freq(C5, s), { at: c.currentTime + i * 0.08, dur: 0.25, type: 'triangle', gain: 0.5 })
+  },
+  /** Bossen sätter sig: en djup duns och en suck av lättnad. */
+  duns(): void {
+    const c = ensure(); if (!c) return
+    tone(130, { dur: 0.3, type: 'sine', gain: 1, slideTo: 48 })
+    tone(freq(C5, -5), { at: c.currentTime + 0.35, dur: 0.5, type: 'triangle', gain: 0.45, slideTo: freq(C5, -12) })
+  },
   /** Tick — sista sekunderna i blixtpasset. */
   tick(): void {
     tone(freq(C5, 12), { dur: 0.04, type: 'square', gain: 0.35 })

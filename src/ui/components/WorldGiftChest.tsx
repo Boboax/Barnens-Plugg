@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
+import { sfx } from '../../sound'
 import type { WorldGift } from '../../domain/world-gifts'
 import { worldById } from '../../domain/worlds'
+import { giftImage } from './camp/campArt'
 import { useDocumentBackground } from '../useDocumentBackground'
 import '../../styles/world-gifts.css'
 
@@ -22,6 +25,8 @@ export function WorldGiftChest({ gift, title, subtitle, onClose }: {
 }) {
   useDocumentBackground('#171321') // iPad-remsan följer kistscenens nattkant
   const world = worldById(gift.worldId)
+  // Ljudet hör till ögonblicket kistan öppnas (förr kom det när den stängdes).
+  useEffect(() => { sfx.skatt() }, [])
   return (
     <main className="world-gift-screen screen-fade">
       <section className="world-gift-chest bounce-in" aria-labelledby="world-gift-title">
@@ -31,7 +36,9 @@ export function WorldGiftChest({ gift, title, subtitle, onClose }: {
         <p>{subtitle}</p>
         <button className="world-gift-card" onClick={onClose}>
           <span className="world-gift-card__kind">{KIND_LABEL[gift.kind]}</span>
-          <span className="world-gift-card__emoji" aria-hidden="true">{gift.emoji}</span>
+          {giftImage(gift)
+            ? <img className="world-gift-card__img" src={giftImage(gift)} alt="" />
+            : <span className="world-gift-card__emoji" aria-hidden="true">{gift.emoji}</span>}
           <strong className="display">{gift.name}</strong>
           <span>{gift.description}</span>
           <small>{gift.effect}</small>

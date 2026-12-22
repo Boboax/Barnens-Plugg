@@ -560,6 +560,20 @@ describe('världsgruppering i årets resa (färre hopp)', () => {
 })
 
 describe('prov: kunskapskoll, världsboss, diamant', () => {
+  it('bossen frågar om sitt eget område minst fem gånger', () => {
+    for (const w of WORLDS.filter((x) => x.boss.theme)) {
+      const gens = w.boss.theme!.map((id) => {
+        const m = momentById(id)
+        expect(m.worldId, id).toBe(w.id) // ett stavfel gav annars en tyst tom lista
+        return m.generatorId
+      })
+      for (let i = 0; i < 20; i++) {
+        const tasks = composeWorldBossTasks(w.id)
+        expect(tasks).toHaveLength(14)
+        expect(tasks.filter((t) => gens.includes(t.ref.generatorId)).length, w.id).toBeGreaterThanOrEqual(5)
+      }
+    }
+  })
   it('nodens kunskapskoll bygger rätt antal frågor med nya frön varje gång', () => {
     const a = composeCheckTasks('vaxling-0-100')
     const b = composeCheckTasks('vaxling-0-100')
@@ -587,13 +601,14 @@ describe('prov: kunskapskoll, världsboss, diamant', () => {
     expect(worn).toBeLessThanOrEqual(2)
   })
 
-  it('världsbossen trappar upp: högst tre uppvärmare, sedan världens två sista årskurser', () => {
+  it('världsbossen trappar upp: högst två uppvärmare utöver bossens eget område, sedan världens två sista årskurser', () => {
     for (let i = 0; i < 20; i++) {
-      const years = composeWorldBossTasks('talens-dal')
-        .map((t) => YEAR_ORDER.indexOf(MOMENTS.find((m) => m.generatorId === t.ref.generatorId)!.year))
+      const moments = composeWorldBossTasks('talens-dal').map((t) => MOMENTS.find((m) => m.generatorId === t.ref.generatorId)!)
+      const years = moments.map((m) => YEAR_ORDER.indexOf(m.year))
+      const theme = WORLDS.find((w) => w.id === 'talens-dal')!.boss.theme!
       expect([...years].sort((a, b) => a - b)).toEqual(years)
       const top = [...new Set(MOMENTS.filter((m) => m.worldId === 'talens-dal').map((m) => YEAR_ORDER.indexOf(m.year)))].sort((a, b) => a - b).slice(-2)
-      expect(years.filter((y) => !top.includes(y)).length).toBeLessThanOrEqual(3)
+      expect(moments.filter((m, k) => !top.includes(years[k]) && !theme.includes(m.id)).length).toBeLessThanOrEqual(2)
     }
   })
 

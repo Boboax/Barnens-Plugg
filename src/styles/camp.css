@@ -364,10 +364,7 @@ button.gift-shelter__gift { cursor: pointer; }
 }
 .camp-outfit-option[aria-pressed=true] { border: 2px solid #e4bd72; background: #3c4b3c; }
 .camp-outfit-option small { font-size: 12px; }
-.camp-fabric {
-  display: block; width: 50px; height: 70px; transform: rotate(-6deg);
-  border: 3px solid; border-radius: 16px 16px 5px 5px; box-shadow: inset 6px 0 8px #0003;
-}
+.camp-outfit-option__img { display: block; width: 84px; height: 118px; object-fit: contain; }
 
 .camp-library h3 { color: #ffe3ab; }
 .camp-book-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 18px; }
@@ -955,6 +952,24 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
   .camp-page--fill .camp-footer > p { top: 68px; left: 50%; max-width: 60%; width: max-content; transform: translateX(-50%); text-align: center; }
   .camp-page--fill .camp-discovery-call ~ .camp-footer > p { top: 124px; }
   .camp-page--fill .camp-footer > span { right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+/* Boden i liggande läge: lägret till vänster, hyllorna till höger. Förr
+   låg varorna under skärmkanten och fliken såg ut att inte göra något. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .camp-page--shop .camp-workspace {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 18px; align-items: start; padding-bottom: 14px;
+  }
+  .camp-page--shop .camp-navigation, .camp-page--shop .camp-view-heading, .camp-page--shop .camp-discovery-call { grid-column: 1 / -1; }
+  .camp-page--shop .camp-view-heading {
+    position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .camp-page--shop .camp-to-shelves { display: none; }
+  .camp-page--shop .camp-scene-slot { grid-column: 1; position: sticky; top: 12px; }
+  .camp-page--shop .camp-shop-slot { grid-column: 2; max-height: calc(100dvh - 212px - env(safe-area-inset-top)); overflow-y: auto; border-radius: 16px; }
+  .camp-page--shop .camp-shop-slot .camp-panel { margin: 0; padding: 16px; }
+  .camp-page--shop .camp-shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .camp-page--shop .camp-buy-confirm > img { height: 110px; width: 110px; object-fit: contain; }
+  .camp-page--shop .camp-footer { grid-column: 1 / -1; width: 100%; }
 }
 @media (orientation: portrait) {
   .camp-page--fill .camp-navigation { padding: 14px 14px 0; }

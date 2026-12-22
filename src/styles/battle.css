@@ -15,10 +15,6 @@
   min-height: 0;
   z-index: 2;
 }
-@media (orientation: landscape) and (max-width: 1100px) {
-  .battle-duel-layout--wide { grid-template-columns: minmax(0, 1fr) minmax(190px, 220px); }
-  .battle-duel-layout--wide > .battle-duel-side { display: none; }
-}
 .battle-duel-side {
   display: flex;
   flex-direction: column;
@@ -178,12 +174,17 @@
 @media (orientation: portrait) and (max-width: 900px) {
   .battle-duel-layout {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
     grid-auto-rows: auto;
   }
-  .battle-duel-layout > :nth-child(1) { grid-column: 1; grid-row: 1; }
-  .battle-duel-layout > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-  .battle-duel-layout > :nth-child(3) { grid-column: 2; grid-row: 1; }
+  /* Uppgiften överst, figurerna på marken längst ner: förr slogs de i
+     himlen medan marken i bilden stod tom (granskning dec 2026). */
+  .battle-duel-layout > :nth-child(1) { grid-column: 1; grid-row: 2; justify-content: flex-end; }
+  .battle-duel-layout > :nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+  .battle-duel-layout > :nth-child(3) { grid-column: 2; grid-row: 2; }
+  .battle-duel-layout .battle-side-panel { justify-content: flex-end; }
+  .battle-duel-layout .battle-side-panel > .boss-enter { order: 3; }
+  .battle-boss--idle { animation: battle-breathe 3.6s ease-in-out infinite; transform-origin: center bottom; }
   .battle-solo-layout {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
@@ -191,12 +192,12 @@
   }
   .battle-solo-layout > :nth-child(1) { grid-row: 2; }
   .battle-solo-layout > :nth-child(2) { grid-row: 1; }
-  /* Figurerna står överst: anfallen flyger mellan dem, inte över frågan. */
-  .battle-projectile, .battle-impact { top: 105px; }
+  /* Anfallen flyger mellan figurerna, inte över frågan. */
+  .battle-duel-layout .battle-projectile, .battle-duel-layout .battle-impact { top: calc(100% - 100px); }
   .battle-hero { height: 170px; }
-  .battle-hero:not(.battle-hero--profile) { width: 180px; height: 180px; }
-  .battle-boss { height: 150px; }
-  .guardian-figure { width: 125px; height: 150px; }
+  .battle-hero:not(.battle-hero--profile) { width: 190px; height: 190px; }
+  .battle-boss { height: 205px; }
+  .guardian-figure { width: 158px; height: 190px; }
   /* Regeln står i liggande läge; här behöver knappsatsen höjden. */
   .battle-duel-layout .battle-side-panel > .battle-note { display: none; }
   /* Sidopanelen läggs på bredden så att den inte tar halva höjden. */
@@ -216,7 +217,42 @@
   .battle-solo-layout .battle-side-panel > .battle-shields { max-width: 170px !important; }
 }
 
+/* LIGGANDE: en scen, inte tre spalter (dec 2026). Hjälten och bossen står på
+   samma mark med skugga under fötterna, bossen är störst, och repliken och
+   sköldarna hänger ovanför den. Anfallen flyger nere vid marken, under
+   knappsatsen, så att de aldrig korsar det barnet räknar på. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .battle-duel-layout { grid-template-columns: minmax(120px, 160px) minmax(0, 1fr) minmax(230px, 300px); }
+  .battle-duel-side, .battle-duel-layout .battle-side-panel { justify-content: flex-end; padding-bottom: 26px; }
+  .battle-duel-layout .battle-side-panel > .boss-enter { order: 3; }
+  .battle-duel-layout .battle-side-panel > .battle-note { order: 2; }
+  .battle-hero:not(.battle-hero--profile) { width: 250px; height: 250px; margin-inline: -48px; }
+  .battle-boss { height: min(300px, 42vh); }
+  .battle-boss--idle { animation: battle-breathe 3.6s ease-in-out infinite; transform-origin: center bottom; }
+  .battle-boss[src*='procentspoket'] { animation: float-soft 3s ease-in-out infinite; }
+  .guardian-figure { width: 225px; height: 270px; }
+  .battle-duel-side, .battle-duel-layout .boss-enter { position: relative; }
+  .battle-duel-side::after, .battle-duel-layout .boss-enter::after {
+    content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 12px; height: 30px;
+    background: radial-gradient(ellipse 50% 50%, rgba(8, 6, 12, .62), rgba(8, 6, 12, 0) 100%);
+  }
+  .battle-duel-layout .boss-enter::after { bottom: -14px; }
+  .battle-duel-layout .battle-projectile { top: calc(100% - 150px); }
+  .battle-duel-layout .battle-impact { top: calc(100% - 150px); }
+  /* Diagram behöver bredd: hjälten kliver ner i hörnet, mindre och bakom. */
+  .battle-duel-layout--wide { grid-template-columns: minmax(0, 1fr) minmax(200px, 230px); }
+  .battle-duel-layout--wide > .battle-duel-side { position: absolute; left: 0; bottom: 0; z-index: -1; padding-bottom: 46px; }
+  .battle-duel-layout--wide .battle-hero:not(.battle-hero--profile) { width: 170px; height: 170px; margin-inline: -20px; }
+  .battle-duel-layout--wide .battle-boss { height: min(230px, 34vh); }
+  .battle-duel-layout--wide .guardian-figure { width: 175px; height: 210px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .battle-hero, .battle-boss { animation: none !important; }
   .battle-projectile, .battle-impact { display: none; }
 }
+
+/* "Momentet är klart" (CheckWin): sällskapet i världen. */
+.check-win__party { position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.check-win__party img:first-child:not(.battle-hero) { height: clamp(90px, 15vh, 130px); width: auto; margin-right: -24px; z-index: 1; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .4)); }
+.check-win__party .battle-hero:not(.battle-hero--profile) { width: clamp(170px, 30vh, 260px); height: clamp(170px, 30vh, 260px); margin-inline: 0; }

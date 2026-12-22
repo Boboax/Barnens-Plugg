@@ -799,9 +799,11 @@ const negativaTal = g('negativa-tal', (level, seed, rng) => {
     prompt: `Vad är ${a} − ${b}?`,
     spokenPrompt: `Vad är ${a} minus ${b}?`,
     value: a - b,
-    visual: { kind: 'tallinje', min: -span, max: span, highlight: a },
+    // Linjen måste nå ända till svaret: 0 − 12 på en linje till −10 gick inte
+    // att räkna fram (granskning dec 2026).
+    visual: { kind: 'tallinje', min: Math.min(-span, a - b), max: span, highlight: a },
     // Först ner till nollan, sedan vidare under den: där blir talen negativa.
-    solution: { kind: 'tallinje', min: -span, max: span, hops: a === 0 ? [a, a - b] : [a, 0, a - b] },
+    solution: { kind: 'tallinje', min: Math.min(-span, a - b), max: span, hops: a === 0 ? [a, a - b] : [a, 0, a - b] },
     explanation: `Gå ${b} steg åt vänster från ${a} — du hamnar under nollan, på ${a - b}.`,
     misconceptions: { [b - a]: 'fel-raknesatt' },
   })

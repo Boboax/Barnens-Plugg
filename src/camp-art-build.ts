@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { WORLD_GIFTS } from './domain/world-gifts'
 
 /* ============================================================
    Lägrets bilder laddas vid behov (dec 2026).
@@ -17,9 +18,13 @@ import { join } from 'node:path'
    bilder som hör till vilken hög.
    ============================================================ */
 
-/** Lägerbilder som ändå följer med installationen: de visas på KARTAN
-    (tältet på lägerknappen), där ingen väntan får finnas. */
-export const CAMP_ART_PRECACHED = ['items/pet-tent.webp']
+/** Lägerbilder som ändå följer med installationen: de visas UTANFÖR lägret
+    (tältet på kartans lägerknapp, gåvan när världskistan öppnas), där ingen
+    väntan får finnas. */
+export const CAMP_ART_PRECACHED = [
+  'items/pet-tent.webp',
+  ...WORLD_GIFTS.filter((g) => g.kind === 'camp' || g.kind === 'pet').map((g) => `gifts/gift-${g.id}.webp`),
+]
 
 /** Mönster för workbox globIgnores: allt under art/camp utom undantagen. */
 export const CAMP_ART_GLOB_IGNORES = [
@@ -27,10 +32,10 @@ export const CAMP_ART_GLOB_IGNORES = [
   '**/art/camp/anim/**',
   '**/art/camp/icons/**',
   '**/art/camp/season/**',
-  // Mantlar och gåvor visas bara i lägret (saknades här till dec 2026 och
-  // följde därför med installationen i onödan).
+  // Mantlarna visas bara i lägret. Av gåvorna är det bara fjärilens vingar
+  // (rörelsen) som väntar; resten visas när världskistan öppnas.
   '**/art/camp/mantles/**',
-  '**/art/camp/gifts/**',
+  '**/art/camp/gifts/*-wings.*',
   '**/art/camp/items/!(pet-tent).*',
 ]
 

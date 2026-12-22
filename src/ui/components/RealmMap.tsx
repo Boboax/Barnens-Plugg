@@ -12,6 +12,7 @@ import { earnedMapChanges, isPaintedOnMap, MAP_SIZE, newMapChanges } from '../..
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { Icon } from './Icon'
 import { giftById, ownedBossRelics, type WorldGift } from '../../domain/world-gifts'
+import { RelicArt } from './battle/RelicArt'
 
 /* ============================================================
    Riket — den stora startkartan över hela Matteriket.
@@ -416,7 +417,7 @@ export function RealmMap({ child, currentWorldId, onPick, onChangeSeen, announce
                   boxShadow: relic ? '0 0 18px #FFD45A' : '0 0 14px rgba(170,245,210,.8)',
                 }}
               >
-                {gift.emoji}
+                {relic ? <RelicArt relic={gift} size={34} /> : gift.emoji}
               </span>
             )
           })}

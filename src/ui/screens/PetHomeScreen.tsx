@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { sfx } from '../../sound'
 import type { ChildProfile } from '../../domain/types'
 import { DAILY_PET_COINS, PET_STAGE_NAMES, petSpecies, type CampPet } from '../../domain/pet-home'
 import { catalogItem, type CampCatalogItem } from '../../domain/camp'
@@ -139,6 +140,7 @@ function Camp({ child }: { child: ChildProfile }) {
     setPlacingId('')
     setSelectedId('')
     setFinding(false)
+    setMessage('') // "Snögubben är klar!" hängde kvar i nästa rum
   }
   const back = (): void => {
     if (finding) setFinding(false)
@@ -170,6 +172,7 @@ function Camp({ child }: { child: ChildProfile }) {
     // Nytt köp-id per tryck — samma id två gånger dras aldrig (engine/camp).
     store.changeCamp({ type: 'buy', itemId: item.id, purchaseId: crypto.randomUUID() })
     setSelectedId('')
+    sfx.mynt()
     if (item.kind === 'tent') {
       setMessage('Tältet står vid elden! Tryck på det för att gå in.')
     } else if (item.kind === 'gadget') {
@@ -195,7 +198,7 @@ function Camp({ child }: { child: ChildProfile }) {
   return (
     // Lyan är en lekscen som fyller skärmen — sidan scrollar då inte, så
     // vännen och sakerna i rummet alltid syns samtidigt.
-    <main className={`camp-page screen-fade ${moving ? '' : 'camp-still'}${view === 'friends' && showWorkspace ? ' camp-page--stage' : ''}${view === 'camp' && showWorkspace ? ' camp-page--fill' : ''}`}>
+    <main className={`camp-page screen-fade ${moving ? '' : 'camp-still'}${view === 'friends' && showWorkspace ? ' camp-page--stage' : ''}${view === 'camp' && showWorkspace ? ' camp-page--fill' : ''}${view === 'shop' && showWorkspace ? ' camp-page--shop' : ''}`}>
       <header className="wood-bar camp-topbar">
         <button className="chip" onClick={back}>← {view === 'camp' && !finding ? 'Till kartan' : 'Till lägret'}</button>
         <h1 className="display">Kvällslägret</h1>
@@ -253,7 +256,7 @@ function Camp({ child }: { child: ChildProfile }) {
               varorna under — på iPad syntes bara bilden, och fliken såg ut
               att inte göra något. Knappen rullar ner till hyllorna. */}
           {view === 'shop' && (
-            <button className="chip" style={{ alignSelf: 'flex-start', marginBottom: 8 }}
+            <button className="chip camp-to-shelves" style={{ alignSelf: 'flex-start', marginBottom: 8 }}
               onClick={() => shopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
               Se varorna ↓
             </button>
@@ -265,7 +268,7 @@ function Camp({ child }: { child: ChildProfile }) {
           )}
 
           {(view === 'camp' || view === 'shop') && (
-            <div ref={sceneRef}>
+            <div ref={sceneRef} className="camp-scene-slot">
             <CampView
               child={child}
               still={!moving}
@@ -285,7 +288,7 @@ function Camp({ child }: { child: ChildProfile }) {
             </div>
           )}
           {view === 'shop' && (
-            <div ref={shopRef}>
+            <div ref={shopRef} className="camp-shop-slot">
             <CampShop
               child={child}
               canInteract={canInteract}
@@ -391,6 +394,7 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
   const [name, setName] = useState('')
   const species = petSpecies(speciesId)
   const world = worldById(worldId)
+  useEffect(() => { sfx.prassel() }, [])
   const story = revealed
     ? `En ${species.name.toLowerCase()} från ${world.name}! Vill du ge din nya vän ett namn?`
     : `På vägen tillbaka från ${world.name} hör du något bakom en sten …`
@@ -408,7 +412,7 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
         <p>{story}</p>
         <button className="chip" onClick={() => speak(story)}>Lyssna</button>
         {!revealed ? (
-          <button className="btn btn-primary" onClick={() => setRevealed(true)}>Titta bakom stenen</button>
+          <button className="btn btn-primary" onClick={() => { sfx.tittut(); setRevealed(true) }}>Titta bakom stenen</button>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); onAdopt(name) }}>
             <label htmlFor="pet-name">Vad heter din nya vän?</label>

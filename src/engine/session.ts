@@ -1,5 +1,6 @@
 import type { ChildProfile, DifficultyLevel, Moment, SchoolYear, SessionPlan, Task } from '../domain/types'
 import { MOMENTS_ORDERED, YEAR_ORDER, momentById, momentsInWorld } from '../domain/curriculum'
+import { worldById } from '../domain/worlds'
 import { generateTask, hasGenerator } from '../generators'
 import { freshSeed, createRng } from '../generators/rng'
 import { variedLevel, practiceLevel } from './rating'
@@ -249,7 +250,11 @@ export function composeWorldBossTasks(worldId: string): Task[] {
   const late = moments.filter((m) => lateYears.includes(yearOf(m)))
   const early = moments.filter((m) => !lateYears.includes(yearOf(m)))
   // Täckning först, som hos väktaren: varje sent moment en gång innan slumpen.
-  const picked = early.length > 0 ? rng.shuffle(early).slice(0, 3) : []
+  // Bossens eget område får fem platser, annars stämmer inte sagan: trollet
+  // som vaktar växlingsbron frågade om negativa tal och överslag.
+  const theme = moments.filter((m) => worldById(worldId).boss.theme?.includes(m.id))
+  const picked = theme.length > 0 ? rng.shuffle(Array.from({ length: 5 }, (_, i) => theme[i % theme.length])) : []
+  picked.push(...rng.shuffle(early.filter((m) => !theme.includes(m))).slice(0, theme.length > 0 ? 2 : 3))
   picked.push(...rng.shuffle(late).slice(0, WORLDBOSS_TASK_COUNT - picked.length))
   while (picked.length < WORLDBOSS_TASK_COUNT) picked.push(rng.pick(late))
   // sort är stabil: inom samma årskurs behålls den slumpade ordningen.

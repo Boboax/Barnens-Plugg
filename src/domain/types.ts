@@ -75,6 +75,9 @@ export interface Boss {
   taunt: string
   /** Vad bossen säger när den besegras (växer alltid till något snällt). */
   defeatLine: string
+  /** Bossens eget område: momenten den faktiskt ska fråga om. Växlartrollet
+      frågade nästan aldrig om växling (dec 2026). Saknas: hela världen. */
+  theme?: string[]
 }
 
 // ---------- Uppgifter ----------

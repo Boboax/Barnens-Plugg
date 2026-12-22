@@ -21,6 +21,8 @@ import { useStore } from '../store'
 import { bossGiftForWorld } from '../../domain/world-gifts'
 import { canMeetFriend } from '../../engine/pet-home'
 import { MissedList, type MissedTask } from '../components/MissedList'
+import { displayStage } from '../../engine/pet-home'
+import { petStageImage } from '../components/camp/campArt'
 import { battleLine } from '../../domain/battle-lines'
 import { BossSprite, type BossAction } from '../components/battle/BossSprite'
 import { HeroSprite, type HeroAction } from '../components/battle/HeroSprite'
@@ -191,7 +193,8 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   const world = worldId ? worldById(worldId) : undefined
   const boss = world?.boss
   // "Fienden" i striden: väktaren eller bossen — samma replikmekanik.
-  const foe: Pick<Boss, 'name' | 'taunt' | 'defeatLine'> | undefined = guardian ?? boss
+  // Bara i strid: diamantkristallen sa annars trollets "MIN bro!".
+  const foe: Pick<Boss, 'name' | 'taunt' | 'defeatLine'> | undefined = guardian ?? (kind === 'boss' ? boss : undefined)
   const moment: Moment | undefined = (kind === 'check' || kind === 'star') && momentId ? momentById(momentId) : undefined
 
   // Diamantnivån förklaras en gång när den dyker upp.
@@ -247,7 +250,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       setMissedTasks((l) => [...l, { ...tasks[index], given: result.given }])
     }
     if (result.correct) friendly ? sfx.ratt() : sfx.skold()
-    else friendly ? sfx.klick() : sfx.bossFniss()
+    else friendly ? sfx.nastan() : sfx.bossFniss()
     // Väktaren möts som bossen: hjälten anfaller och tar emot (dec 2026).
     const bossFight = kind === 'boss' || kind === 'guardian'
     if (bossFight) {
@@ -267,6 +270,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         // Låt bossen falla och hjälten fira innan slutkortet tar över.
         duelKey.current += 1
         setDuel({ hero: 'victory', boss: 'defeat', key: duelKey.current })
+        sfx.duns()
         window.setTimeout(() => finishBattle(true), reducedMotion ? 300 : BOSS_DEFEAT_MS)
       } else finishBattle(victory)
     }, bossFight ? BOSS_ANSWER_PAUSE_MS : ANSWER_PAUSE_MS)
@@ -295,7 +299,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
       return won
-        ? <EndCard title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} />
+        ? <EndCard title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
         : <EndCard title={`${guardian.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill. Väktaren väntar tålmodigt!`} {...afterLoss} />
     }
     if (kind === 'boss' && boss && world) {
@@ -314,7 +318,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       }
       // Världsbossen är trofé-klimaxen när HELA världen är klar.
       return won
-        ? <EndCard title={`${boss.name} är ${beaten(boss.name)}!`} text={`"${boss.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" />
+        ? <EndCard title={`${boss.name} är ${beaten(boss.name)}!`} text={`"${boss.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" extra={<MissedList tasks={missedTasks} />} />
         : <EndCard title={`${boss.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill!`} {...afterLoss} />
     }
     return won
@@ -496,20 +500,26 @@ function CheckWin({ moment, missed, onDiamond, onHome }: { moment: Moment; misse
     fireConfetti({ power: 1 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Vägen är öppen: hjälten och senaste vännen står i världen barnet just
+  // tagit sig genom (förr en liten Pi på tom grön yta).
+  const child = useStore().activeChild
+  const pet = child?.petProgress.pets.at(-1)
   return (
     <div className="screen-fade" style={{
       minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      gap: 14, padding: 30, textAlign: 'center', position: 'relative', overflow: 'hidden',
-      background: 'radial-gradient(ellipse 92% 82% at 50% 42%, #2E5A3E 0%, #1C3A28 55%, #0F2018 100%)',
-      ...({ '--ink': '#EAFBF1', '--muted': '#C6E6D2' } as React.CSSProperties),
+      gap: 12, padding: 24, textAlign: 'center', position: 'relative', overflow: 'hidden',
+      background: `radial-gradient(ellipse 70% 60% at 50% 40%, rgba(255,236,170,.35), rgba(255,236,170,0) 70%), linear-gradient(rgba(18,48,30,.12), rgba(12,36,22,.5)), url(${import.meta.env.BASE_URL}art/world/${moment.worldId}.webp) center / cover no-repeat`,
     }}>
-      <div className="bounce-in"><Pi mood="hejar" size={116} /></div>
-      <h2 className="pop-big display" style={{ fontSize: 27, fontWeight: 900, margin: 0, color: '#BFF3D2', textShadow: '0 2px 6px rgba(0,25,12,.8)' }}>
-        {moment.title} är klart!
-      </h2>
-      <p style={{ color: 'var(--ink)', fontWeight: 700, margin: 0, maxWidth: 440, lineHeight: 1.5 }}>
-        Grymt jobbat — du klarade Pis koll! Nu lyser det grönt på kartan, och vägen till nästa plats är öppen.
-      </p>
+      <div className="check-win__party bounce-in">
+        {pet && <img src={petStageImage(pet.species, displayStage(child!, pet))} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
+        {child?.hero ? <HeroSprite hero={child.hero} action="victory" actionKey={0} reducedMotion={false} /> : <Pi mood="hejar" size={150} />}
+      </div>
+      <div className="card" style={{ maxWidth: 520, padding: '12px 22px' }}>
+        <h2 className="display" style={{ fontSize: 30, fontWeight: 900, margin: 0, color: '#2E5A3E' }}>{moment.title} är klart!</h2>
+        <p style={{ color: '#35302E', fontWeight: 700, margin: '4px 0 0', lineHeight: 1.45 }}>
+          Du klarade Pis koll! Nu lyser det grönt på kartan, och vägen till nästa plats är öppen.
+        </p>
+      </div>
       {/* Klarat med ett par missar: felen ska inte följa med hem oförklarade. */}
       <MissedList tasks={missed} />
       {/* Diamant-rekommendation innan man går vidare. */}
