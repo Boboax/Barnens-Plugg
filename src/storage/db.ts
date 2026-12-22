@@ -1,3 +1,4 @@
+import { pruneUseCounts } from '../engine/use-counts'
 import type { ChildProfile, Household } from '../domain/types'
 import { PROFILE_SCHEMA_VERSION } from '../domain/types'
 import { emptyPetProgress } from '../domain/pet-home'
@@ -225,6 +226,7 @@ export function migrate(input: Household): Household {
         usageSeconds: pruneDays(c.usageSeconds) ?? {},
         extraSeconds: pruneDays(c.extraSeconds),
         selfExtraSeconds: pruneDays(c.selfExtraSeconds),
+        useCounts: pruneUseCounts(c.useCounts, now),
       })),
     // Även POSTERNA kontrolleras: en kopia med "rewards": [null] gav vit
     // skärm vid varje start, med föräldraläget bakom kraschen.

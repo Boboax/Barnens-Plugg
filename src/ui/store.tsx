@@ -1,3 +1,5 @@
+import { countUse } from '../engine/use-counts'
+import type { UseEvent } from '../domain/types'
 import { grantWork, WORK_ANSWER_S } from './workPulse'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type {
@@ -105,6 +107,8 @@ interface StoreValue {
   markCheckReady(momentId: string): void
   /** Spärren: logga att Pi stannade upp barnet / barnet kämpade / "För svårt?". */
   logStruggle(momentId: string, kind: StruggleKind): void
+  /** Räkna en händelse för analysunderlaget (engine/use-counts.ts). */
+  countUse(event: UseEvent): void
   /** Barnet valde lättare uppgifter: momentet vilar resten av dagen. */
   restMoment(momentId: string): void
   /** Resultat av världsbossen (vinst → världen erövrad). */
@@ -644,6 +648,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     logStruggle: (momentId, kind) => {
       if (!activeChildId) return
       patchChild(activeChildId, (c) => logStruggle(c, momentId, kind, nowISO()))
+    },
+
+    countUse: (event) => {
+      if (activeChildId) patchChild(activeChildId, (c) => countUse(c, event, todayISO()))
     },
 
     restMoment: (momentId) => {

@@ -1,3 +1,4 @@
+import { mergeUseCounts } from '../engine/use-counts'
 import type { ChatLogEntry, ChildProfile, Household, Reward } from '../domain/types'
 import { PROFILE_SCHEMA_VERSION } from '../domain/types'
 import { migrate } from './db'
@@ -170,6 +171,8 @@ function carryOver(winner: ChildProfile, other: ChildProfile): ChildProfile {
   const extraSeconds = maxPerDay(next.extraSeconds, other.extraSeconds)
   const selfExtraSeconds = maxPerDay(next.selfExtraSeconds, other.selfExtraSeconds)
   if (usageSeconds !== next.usageSeconds || extraSeconds !== next.extraSeconds || selfExtraSeconds !== next.selfExtraSeconds) next = { ...next, usageSeconds, extraSeconds, selfExtraSeconds }
+  const useCounts = mergeUseCounts(next.useCounts, other.useCounts)
+  if (useCounts !== next.useCounts) next = { ...next, useCounts }
   return next
 }
 

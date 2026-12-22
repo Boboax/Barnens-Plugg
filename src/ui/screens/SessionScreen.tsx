@@ -118,6 +118,9 @@ export function SessionScreen() {
   const calmActive = useRef(false)
   const [toast, setToast] = useState('')
   const toastTimer = useRef(0)
+  /** StrictMode kör effekter två gånger: passet räknas en. */
+  const counted = useRef(false)
+  const countedDone = useRef(false)
   const showToast = (text: string): void => {
     window.clearTimeout(toastTimer.current)
     setToast(text)
@@ -125,6 +128,10 @@ export function SessionScreen() {
   }
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
   useEffect(() => {
+    if (!counted.current && slots.length > 0) {
+      counted.current = true
+      store.countUse(resumed ? 'passFortsatt' : 'passBorjat')
+    }
     if (resumed) showToast(`Välkommen tillbaka! Vi fortsätter där du var: ${resumed.index} av ${resumed.slots.length} är klara.`)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -185,6 +192,7 @@ export function SessionScreen() {
   useEffect(() => {
     if (doneNow && trainedWorldId) {
       store.completePetPractice(index, slots.length, trainedWorldId)
+      if (!countedDone.current) { countedDone.current = true; store.countUse('passKlart') }
       store.keepSessionPlace(undefined)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -267,6 +275,7 @@ export function SessionScreen() {
     setAnsweredNow(true)
     const streak = result.correct ? combo + 1 : 0
     store.recordAnswer(task, result.correct, result.elapsedMs, CONTEXT[slot.kind], result.given, result.scratchPng, streak, result.misconception)
+    if (bossTurn && result.correct) store.countUse('bossRatt')
     if (result.correct) {
       setCheer((n) => n + 1)
       setCorrectCount((n) => n + 1)
@@ -407,11 +416,18 @@ export function SessionScreen() {
     setTask(drawnTask)
     // Aldrig när barnet just har kämpat: då är det barnets tur, inte bossens.
     const said = bossPlaces.current[0] <= next && !again && low !== 'sank' ? bossAnswer(drawnTask) : undefined
-    if (said) bossPlaces.current = bossPlaces.current.slice(1)
+    if (said) { bossPlaces.current = bossPlaces.current.slice(1); store.countUse('bossVisad') }
     setBossTurn(said ? { worldId: momentById(slots[next].momentId).worldId, said, turn: child.answers.length } : undefined)
     // Skylten bara när det verkligen blev samma sort.
     twinNow.current = again && taskFrame(drawnTask) === t.frame
     if (twinNow.current) showToast('Den här sorten var klurig nyss. Nu kan du mer, prova igen!')
+  }
+
+  const closeIntro = (how: 'genomgangSedd' | 'genomgangHoppad'): void => {
+    // "Visa igen" räknas för sig: barnet bad själv om hjälpen.
+    store.countUse(replayFor ? 'genomgangIgen' : how)
+    setIntroDone(true)
+    setReplayFor(undefined)
   }
 
   const closeChest = (): void => {
@@ -593,7 +609,7 @@ export function SessionScreen() {
         <JourneyWalk child={child} progress={(index + (answeredNow ? 1 : 0)) / slots.length} cheer={cheer} />
       )}
       {showIntro ? (
-        <PiVisar key={`${slot.momentId}-${replayFor ?? ''}`} momentId={replayFor ?? slot.momentId} onDone={() => { setIntroDone(true); setReplayFor(undefined) }} />
+        <PiVisar key={`${slot.momentId}-${replayFor ?? ''}`} momentId={replayFor ?? slot.momentId} onDone={() => closeIntro('genomgangSedd')} onSkip={() => closeIntro('genomgangHoppad')} />
       ) : (
       <TaskRunner
         key={`${index}-${task.ref.seed}`}

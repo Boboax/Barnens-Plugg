@@ -370,6 +370,15 @@ export interface OpenSession {
   nytt: [number, number]
 }
 
+/** Vad som räknas om hur appen används (engine/use-counts.ts). Avbrutna pass
+    = började minus klara. */
+export type UseEvent =
+  | 'passBorjat' | 'passFortsatt' | 'passKlart'
+  | 'bossVisad' | 'bossRatt'
+  | 'genomgangSedd' | 'genomgangHoppad' | 'genomgangIgen'
+  | 'lagerBesok'
+export type UseCounts = Record<string, Partial<Record<UseEvent, number>>>
+
 export interface ChildProfile {
   id: string
   name: string
@@ -410,6 +419,9 @@ export interface ChildProfile {
   stallSeconds?: Record<string, number>
   /** Tid i Kvällslägret per dag (räknas inte som mattetid). Optionellt. */
   campSeconds?: Record<string, number>
+  /** Hur appen används, per dag. Bara för förälderns analysunderlag; styr
+      aldrig nivå, tid eller belöning. Optionellt. */
+  useCounts?: UseCounts
 
   /** AI-chatt på/av för detta barn (fas 5). */
   chatEnabled: boolean

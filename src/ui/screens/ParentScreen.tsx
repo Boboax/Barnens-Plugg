@@ -1520,8 +1520,8 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
       <div style={pcard}>
         <h4 style={h4}>🔍 Analysunderlag</h4>
         <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }}>
-          En mindre fil för att låta någon granska barnens nivåer — de senaste två veckornas svar och nivån per
-          moment{store.household.sync ? ', för alla barn från alla plattor (via familjesynken)' : ''}. Barnen heter
+          En mindre fil för att låta någon granska barnens nivåer: de senaste två veckornas svar, nivån per moment och
+          hur appen används, till exempel avbrutna pass och överhoppade genomgångar{store.household.sync ? ', för alla barn från alla plattor (via familjesynken)' : ''}. Barnen heter
           Barn A, B och C; inga namn, kladdbilder, chattloggar eller koder följer med. Filen lämnar enheten bara
           om du själv skickar den.
         </p>
