@@ -499,7 +499,7 @@ export function SessionScreen() {
           världsscenen ramar in uppgiften. */}
       <div aria-hidden="true" style={{
         position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0,
-        background: 'radial-gradient(ellipse 82% 78% at 50% 46%, rgba(245,238,222,.94) 0%, rgba(245,238,222,.9) 42%, rgba(245,238,222,.5) 82%, rgba(244,236,218,.16) 100%)',
+        background: 'radial-gradient(ellipse 82% 78% at 50% 46%, rgba(245,238,222,.8) 0%, rgba(245,238,222,.72) 42%, rgba(245,238,222,.34) 82%, rgba(244,236,218,.06) 100%)',
       }} />
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>

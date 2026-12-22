@@ -195,7 +195,7 @@ function Camp({ child }: { child: ChildProfile }) {
   return (
     // Lyan är en lekscen som fyller skärmen — sidan scrollar då inte, så
     // vännen och sakerna i rummet alltid syns samtidigt.
-    <main className={`camp-page screen-fade ${moving ? '' : 'camp-still'}${view === 'friends' && showWorkspace ? ' camp-page--stage' : ''}`}>
+    <main className={`camp-page screen-fade ${moving ? '' : 'camp-still'}${view === 'friends' && showWorkspace ? ' camp-page--stage' : ''}${view === 'camp' && showWorkspace ? ' camp-page--fill' : ''}`}>
       <header className="wood-bar camp-topbar">
         <button className="chip" onClick={back}>← {view === 'camp' && !finding ? 'Till kartan' : 'Till lägret'}</button>
         <h1 className="display">Kvällslägret</h1>
