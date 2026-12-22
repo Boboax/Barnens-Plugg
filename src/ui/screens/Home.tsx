@@ -23,7 +23,8 @@ import { TestPanel } from '../testlage/TestPanel'
 import { worldTheme } from '../worldThemes'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { todayISO, useStore } from '../store'
-import { campAccess, displayStage, petDay, type CampAccess } from '../../engine/pet-home'
+import { resumable } from '../../engine/open-session'
+import { campAccess, displayStage, type CampAccess } from '../../engine/pet-home'
 import { PetSprite } from '../components/camp/PetSprite'
 
 /* ============================================================
@@ -813,7 +814,8 @@ function HomeInner({ child }: { child: ChildProfile }) {
               : checkIsNextStep ? 'Visa vad du kan! ⭐'
               // Passet ÄR klart när barnet står här; "Fortsätt passet" lät som
               // att något blivit avbrutet.
-              : child.petProgress.lastPracticeDay === petDay(new Date()) ? 'Ett pass till ▶' : 'Starta passet ▶'}
+              : resumable(child, todayISO()) ? 'Fortsätt passet ▶'
+              : child.answers.some((a) => a.context === 'ovning' && a.at.startsWith(todayISO())) ? 'Ett pass till ▶' : 'Starta passet ▶'}
           </button>
         </div>
 
@@ -955,7 +957,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
    dyker upp. Fem regler på rad före första trycket läste ingen (dec 2026). */
 function MapIntro({ onDone }: { onDone(): void }) {
   // Uppläsning för den som inte läser flytande (tap-to-hear, aldrig autoplay).
-  const spoken = 'Så funkar äventyret! Tryck där det lyser och träna. Klara Pis koll så öppnas nästa plats på vägen!'
+  const spoken = 'Så funkar äventyret! Tryck på den stora knappen, så börjar nästa äventyr. Klara Pis koll så öppnas nästa plats på vägen!'
   useEffect(() => () => stopSpeaking(), [])
   return (
     <div style={{
@@ -973,7 +975,7 @@ function MapIntro({ onDone }: { onDone(): void }) {
           )}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', fontSize: 13.5, fontWeight: 700, color: 'var(--ink)' }}>
-          <Legend icon="penna" bg="#FFDF94">Tryck där det <b>lyser</b> och träna.</Legend>
+          <Legend icon="penna" bg="#FFDF94">Tryck på <b>den stora knappen</b>, så börjar nästa äventyr.</Legend>
           <Legend icon="kristall" bg="var(--mint)">Klara <b>Pis koll</b> så öppnas <b>nästa plats</b> på vägen!</Legend>
         </div>
         <button className="btn btn-primary" onClick={onDone} style={{ marginTop: 4 }}>Jag fattar! ▶</button>

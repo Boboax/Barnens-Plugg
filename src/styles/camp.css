@@ -1204,3 +1204,6 @@ button.den-prop[aria-pressed=true] small { background: #E8C27A; }
 /* Smal skärm: skylten står på vännernas promenadplats — den ska ligga
    överst, så att den går att läsa och trycka på även när en vän går förbi. */
 @media (max-width: 600px) { .camp-snowman--empty { z-index: 5; } }
+
+/* Tomtens himmel: hela flygbanan en bit under knappraden. */
+.camp-santa-sky { position: absolute; inset: 0; transform: translateY(12%); pointer-events: none; }

@@ -17,8 +17,8 @@ const GRID = '#ECEAE4'
 
 const VERDICT: Record<DayVerdict, { label: string; icon: string; color: string; bg: string }> = {
   fokus: { label: 'Fokuserat', icon: '✓', color: '#1F7A50', bg: '#E4F4EC' },
-  blandat: { label: 'En varningssignal', icon: '!', color: '#8A5A00', bg: '#FFF1D6' },
-  obs: { label: 'Flera varningssignaler', icon: '!!', color: '#B3261E', bg: '#FDE7E4' },
+  blandat: { label: 'Värt att fråga om', icon: '!', color: '#8A5A00', bg: '#FFF1D6' },
+  obs: { label: 'Prata om den här dagen', icon: '!!', color: '#B3261E', bg: '#FDE7E4' },
   kort: { label: 'Kort stund', icon: '·', color: '#5B6070', bg: '#F0EFEA' },
   vila: { label: 'Vilodag', icon: '', color: MUTED, bg: 'transparent' },
 }

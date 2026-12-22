@@ -58,7 +58,7 @@ export function TimeUp() {
       <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0, color: '#FFF4D6' }}>Bra jobbat idag{child ? `, ${child.name}` : ''}!</h2>
       <p style={{ color: 'var(--muted)', fontWeight: 700, maxWidth: 420, margin: 0 }}>
         Dagens mattetid är slut — hjärnan lär sig som bäst när den får vila emellan.
-        Vi ses imorgon, då väntar äventyret igen!
+        Vi ses i morgon, då väntar äventyret igen!
       </p>
       <button className="btn btn-primary" onClick={store.leaveChild}>Hejdå Pi!</button>
       {selfLeft > 0 && (
@@ -115,7 +115,7 @@ export function TimeUp() {
             </button>
           </div>
           <div style={{ color: '#35302E', fontWeight: 700, fontSize: 13, marginTop: 8 }}>
-            Gäller bara idag — imorgon räknas den vanliga tiden igen.
+            Gäller bara idag — i morgon räknas den vanliga tiden igen.
           </div>
         </div>
       )}

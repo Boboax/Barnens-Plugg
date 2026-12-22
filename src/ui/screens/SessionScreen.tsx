@@ -23,6 +23,8 @@ import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { WorldGiftChest } from '../components/WorldGiftChest'
 import { todayISO, useStore } from '../store'
 import { practicedOnEarlierDay } from '../../engine/rating'
+import { BlunderCard } from '../components/BlunderCard'
+import { resumable } from '../../engine/open-session'
 import { campAccess, canMeetFriend } from '../../engine/pet-home'
 import { detectStruggle, easierMomentFor, type RecentAnswer, type StruggleKind } from '../../engine/struggle'
 import { hasLesson } from '../components/lessons/LessonPlayer'
@@ -62,8 +64,11 @@ export function SessionScreen() {
   const store = useStore()
   const child = store.activeChild
   // Passet planeras EN gång vid start (medvetet: profilen uppdateras under passet).
+  // Blev passet avbrutet tidigare i dag fortsätter det där det var.
+  const resumed = useMemo(() => child && resumable(child, todayISO(), store.sessionMomentId, store.sessionFocused), [])  // eslint-disable-line react-hooks/exhaustive-deps
   const initialSlots = useMemo<Slot[]>(() => {
     if (!child) return []
+    if (resumed) return resumed.slots
     const plan = composeSession(child, todayISO(), store.sessionMomentId, store.sessionFocused)
     const out: Slot[] = []
     for (const part of plan.parts) {
@@ -78,7 +83,7 @@ export function SessionScreen() {
   // resten av momentets uppgifter med en förkunskap (spärren).
   const [slots, setSlots] = useState<Slot[]>(initialSlots)
 
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(resumed?.index ?? 0)
   // Passets uppgifter hittills: ingen kommer två gånger, och samma sorts
   // fråga helst inte två gånger i rad (freshTaskForPart).
   const drawn = useRef<Task[]>([])
@@ -88,12 +93,12 @@ export function SessionScreen() {
     return t
   }
   const [task, setTask] = useState<Task | null>(() =>
-    child && slots.length > 0 ? draw(slots[0].momentId, slots[0].kind) : null,
+    child && slots.length > 0 ? draw(slots[index].momentId, slots[index].kind) : null,
   )
-  const [correctCount, setCorrectCount] = useState(0)
+  const [correctCount, setCorrectCount] = useState(resumed?.correct ?? 0)
   const [combo, setCombo] = useState(0)
   /** Fel som barnet själv rättade efter ledtråden. */
-  const [selfFixed, setSelfFixed] = useState(0)
+  const [selfFixed, setSelfFixed] = useState(resumed?.selfFixed ?? 0)
   const coinsBefore = useRef(child?.petProgress.coins ?? 0)
   /** Räknas upp vid varje rätt svar, även omförsök: sällskapet på vägen skuttar. */
   const [cheer, setCheer] = useState(0)
@@ -111,6 +116,10 @@ export function SessionScreen() {
     toastTimer.current = window.setTimeout(() => setToast(''), 4200)
   }
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+  useEffect(() => {
+    if (resumed) showToast(`Välkommen tillbaka! Vi fortsätter där du var: ${resumed.index} av ${resumed.slots.length} är klara.`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   /** Sorten som gick fel två gånger, och passets plats där den kommer igen. */
   const twin = useRef<{ at: number; momentId: string; frame: string } | undefined>(undefined)
   const twinNow = useRef(false)
@@ -148,7 +157,7 @@ export function SessionScreen() {
   const reviewTally = useRef(new Map<string, [number, number]>())
   const reviewsFinished = useRef(new Set<string>())
   // Nytt-delens facit: [rätt, totalt] — styr om koll-erbjudandet tjänas.
-  const nyttTally = useRef<[number, number]>([0, 0])
+  const nyttTally = useRef<[number, number]>(resumed?.nytt ?? [0, 0])
 
   // Skattkista: en beständig, kosmetisk världsgåva efter ett starkt pass.
   // (Förr en bonusuppgift som räknades som träning — gåvan påverkar i
@@ -166,7 +175,10 @@ export function SessionScreen() {
   // Kvällslägret: ett AVSLUTAT pass ger dagens mynt (vana, inte rättprocent).
   // Motorn sparar dagen, så StrictMode och återbesök aldrig ger dubbelt.
   useEffect(() => {
-    if (doneNow && trainedWorldId) store.completePetPractice(index, slots.length, trainedWorldId)
+    if (doneNow && trainedWorldId) {
+      store.completePetPractice(index, slots.length, trainedWorldId)
+      store.keepSessionPlace(undefined)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doneNow])
 
@@ -234,7 +246,7 @@ export function SessionScreen() {
     return (
       <EndCard
         title="Allt är klart här!"
-        text="Det finns inget nytt att träna just nu — kika på kartan eller kom tillbaka imorgon."
+        text="Det finns inget nytt att träna just nu — kika på kartan eller kom tillbaka i morgon."
         onDone={() => store.go('home')}
       />
     )
@@ -280,6 +292,10 @@ export function SessionScreen() {
     if (slot.kind === 'nytt') {
       nyttTally.current = [nyttTally.current[0] + (result.correct ? 1 : 0), nyttTally.current[1] + 1]
     }
+    store.keepSessionPlace({
+      day: todayISO(), momentId: store.sessionMomentId, focused: store.sessionFocused, slots, index: index + 1,
+      correct: correctCount + (result.correct ? 1 : 0), selfFixed, nytt: nyttTally.current,
+    })
   }
 
   // Ledtrappans omförsök: rätt → sviten bruten; fel på BÅDA försöken →
@@ -395,9 +411,9 @@ export function SessionScreen() {
     const strong = ratio >= 0.8
     // Felfritt pass (minst 6 uppgifter) firas särskilt — noggrannhet, inte fart.
     const flawless = correctCount === slots.length && slots.length >= 6
-    // Mjuk återkomstkrok: lågan växer imorgon (vana — aldrig fart/jämförelse).
+    // Mjuk återkomstkrok: lågan växer i morgon (vana — aldrig fart/jämförelse).
     const streakHook = strong && child.streak.days >= 1
-      ? ` Kom tillbaka imorgon så växer din låga till ${child.streak.days + 1}! 🔥`
+      ? ` Kom tillbaka i morgon så växer din låga till ${child.streak.days + 1}! 🔥`
       : ''
     const trainedId = slots.find((s) => s.kind === 'nytt')?.momentId
     const trained = trainedId ? child.skills[trainedId] : undefined
@@ -465,12 +481,12 @@ export function SessionScreen() {
     } else {
       nextStep = isFK
         ? (strong ? 'Grymt! 🌟' : 'Bra kämpat! 💪')
-        : (strong ? 'Du är på väg att bemästra det här!' : 'Varje försök gör dig starkare — imorgon tar vi det igen!')
+        : (strong ? 'Du är på väg att bemästra det här!' : 'Varje försök gör dig starkare — i morgon tar vi det igen!')
     }
     // Tog dagstiden slut UNDER passet (nåden lät det spelas klart)? Säg det
     // varmt här och gå till tids-slut-skärmen — inte till en låst karta.
     const timeOut = store.secondsLeftToday(child) <= 0
-    const timeNote = timeOut ? (isFK ? ' Nu är tiden slut — sov gott! 🌙' : ' Dagens tid är slut — imorgon fortsätter äventyret! 🌙') : ''
+    const timeNote = timeOut ? (isFK ? ' Nu är tiden slut — sov gott! 🌙' : ' Dagens tid är slut — i morgon fortsätter äventyret! 🌙') : ''
     return (
       <EndCard
         title={flawless ? 'Felfritt! ⭐' : strong ? 'Superjobbat!' : ratio >= 0.6 ? 'Bra jobbat!' : 'Bra kämpat!'}
@@ -478,9 +494,9 @@ export function SessionScreen() {
         text={isFK
           ? `${chestPrefix}${correctCount} av ${slots.length} rätt! ${nextStep}${timeNote}`
           : `${chestPrefix}${correctCount} av ${slots.length} rätt${flawless ? ' — varenda en!' : '.'} ${nextStep}${streakHook}${timeNote}`}
-        onDone={() => store.go(timeOut ? 'time-up' : 'home')}
+        onDone={() => store.go(canMeetFriend(child, new Date()) ? 'pet-home' : timeOut ? 'time-up' : 'home')}
         // En väntande vän är passets bästa ögonblick: huvudknappen, inte en blek
-        // sidoknapp. store.go går själv förbi stenen på vägen till kartan.
+        // sidoknapp. Säger knappen sten så går den till stenen, alltid.
         buttonText={canMeetFriend(child, new Date()) ? 'Det prasslar bakom en sten … ▶' : undefined}
         // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
         // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
@@ -488,7 +504,11 @@ export function SessionScreen() {
           : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' && campAccess(child, new Date()) !== 'closed-work' ? 'Till Kvällslägret' : undefined}
         onSecondary={() => store.go('pet-home')}
         celebrate={strong}
-        extra={<JourneyEnd child={child} worldId={trainedWorldId!} selfFixed={selfFixed} coins={child.petProgress.coins - coinsBefore.current} />}
+        extra={<>
+          <JourneyEnd child={child} worldId={trainedWorldId!} selfFixed={selfFixed} coins={child.petProgress.coins - coinsBefore.current} />
+          {/* En ny vän bakom stenen räcker som händelse den dagen. */}
+          {!canMeetFriend(child, new Date()) && <BlunderCard momentId={trainedId ?? slots[0].momentId} day={todayISO()} youngest={isFK || child.schoolYear === '1'} />}
+        </>}
       />
     )
   }

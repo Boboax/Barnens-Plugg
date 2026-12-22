@@ -145,6 +145,15 @@ export function nextDiagnosisTask(profile: ChildProfile, justSeen: readonly stri
   return { momentId, task }
 }
 
+/** Var diagnosen placerade barnet, för föräldern: första momentet att träna
+    och hur många tidigare som räknas som klara. */
+export function placement(profile: ChildProfile): { momentId: string; before: number } | undefined {
+  if (!profile.diagnosis.done || profile.diagnosis.probes.length === 0) return undefined
+  const backbone = diagnosisBackbone()
+  const { frontier } = searchState(profile.diagnosis, backbone, profile.schoolYear)
+  return { momentId: backbone[Math.min(frontier, backbone.length - 1)], before: frontier }
+}
+
 /**
  * Avsluta diagnosen: fronten (skattad nivå) avgör startläget.
  * Momenten under fronten → behärskade (visas som "redan klara" på kartan;

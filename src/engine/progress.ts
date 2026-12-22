@@ -439,6 +439,7 @@ export function applyAnswer(
     record: {
       at: now, momentId: skill.momentId, taskRef: task.ref,
       correct, elapsedMs, misconception, errorKind, context, scratchPng,
+      ...(correct || givenAnswer === undefined ? {} : { missed: { asked: task.prompt.slice(0, 160), given: String(givenAnswer).replace('.', ',').replace('-', '−').slice(0, 40) } }),
     },
   }
 }

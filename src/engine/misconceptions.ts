@@ -36,7 +36,7 @@ export const MISCONCEPTIONS: Record<MisconceptionTag, MisconceptionInfo> = {
   },
   'en-fel': {
     childHint: 'Nästan! Räkna en gång till, lugnt och fint.',
-    parentNote: 'Svaret ligger ±1 eller ±10 från rätt — ofta fingerräkning eller slarv snarare än en kunskapslucka.',
+    parentNote: 'Svaret ligger ±1 eller ±10 från rätt — ofta en räkning som startar på fel ställe. Räkna högt tillsammans och peka på ett steg i taget.',
   },
   'storre-namnare-storre-brak': {
     childHint: 'Tänk på kakbitarna: ju fler bitar kakan delas i, desto mindre blir varje bit!',

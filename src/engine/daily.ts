@@ -183,7 +183,7 @@ export function periodSummary(name: string, stats: DayStats[]): string[] {
   const flagged = worked.filter((d) => d.verdict === 'obs').length
   const mixed = worked.filter((d) => d.verdict === 'blandat').length
   if (flagged === 0 && mixed === 0) notes.push('Inga tecken på att tiden suttits av: inga dagar med många gissningar eller långa pauser.')
-  else notes.push(`Fokus: ${focus} ${focus === 1 ? 'dag' : 'dagar'} koncentrerat, ${mixed} med någon varningssignal, ${flagged} med flera. Titta på de markerade dagarna nedan och prata gärna om dem.`)
+  else notes.push(`Fokus: ${focus} ${focus === 1 ? 'dag' : 'dagar'} koncentrerat, ${mixed + flagged} där något är värt att fråga om (markerade nedan).`)
   // Flera träningsdagar i rad utan arbete en del av tiden: säg det rakt ut.
   let stallRun = 0
   for (const d of worked) { if (d.stallMinutes >= 3) stallRun++; else break }

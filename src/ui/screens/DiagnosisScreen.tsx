@@ -90,7 +90,7 @@ export function DiagnosisScreen() {
         <h2 style={h2}>Hej {child.name}! Jag är Pi.</h2>
         <p style={p}>
           Alla ljus i riket har slocknat. Varje kluring du provar tänder en bit till,
-          vad du än svarar! Vissa blir svåra, och det är precis som det ska.
+          vad du än svarar! Är något helt nytt trycker du på <strong>Det här är nytt för mig</strong>.
         </p>
         {/* Ett förskolebarn kan inte läsa texten själv. */}
         {ttsAvailable() && (
@@ -103,13 +103,15 @@ export function DiagnosisScreen() {
 
   if (!next) return null // hanteras av useMemo ovan
 
-  const handleComplete = (result: TaskResult): void => {
+  /** Utan resultat: barnet tryckte "Det här är nytt för mig". */
+  const handleComplete = (result?: TaskResult): void => {
+    const correct = result?.correct ?? false
     seenRef.current = [...seenRef.current, taskKey(next.task)]
-    store.recordAnswer(next.task, result.correct, result.elapsedMs, 'diagnos', result.given, result.scratchPng)
-    store.recordDiagnosisProbe(next.momentId, next.task.ref.level, result.correct)
+    store.recordAnswer(next.task, correct, result?.elapsedMs ?? 0, 'diagnos', result?.given, result?.scratchPng)
+    store.recordDiagnosisProbe(next.momentId, next.task.ref.level, correct)
     // Avgör lokalt om diagnosen är klar (profilen uppdateras asynkront):
     // taket hittat (tillräckligt många vändpunkter) ELLER den mjuka tidsgränsen.
-    const probes = [...child.diagnosis.probes, { momentId: next.momentId, correct: result.correct, level: next.task.ref.level }]
+    const probes = [...child.diagnosis.probes, { momentId: next.momentId, correct, level: next.task.ref.level }]
     const s = searchState({ ...child.diagnosis, probes }, diagnosisBackbone(), child.schoolYear)
     const timeUp = Date.now() - startRef.current >= DIAGNOSIS_MAX_MS
     if (s.converged || timeUp) {
@@ -130,6 +132,10 @@ export function DiagnosisScreen() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
         <button className="chip" onClick={store.leaveChild}>✕ Paus</button>
         <DarkRealmStrip progress={progress} hero={child.hero} />
+        {/* Utan den här vägen måste ett barn gissa på det som är nytt, och en
+            gissning som råkar bli rätt placerar det för högt. Räknas precis
+            som ett fel svar, men visar aldrig att det är det. */}
+        <button className="chip" style={{ minHeight: 44, flex: 'none' }} onClick={() => handleComplete()}>Det här är nytt för mig</button>
       </div>
       <TaskRunner
         key={`${probeCount}-${next.task.ref.seed}`}
@@ -143,7 +149,7 @@ export function DiagnosisScreen() {
 
 /** Utan barnets namn: med molnröst skulle det annars skickas iväg. */
 const INTRO_SPOKEN = 'Hej! Jag är Pi. Alla ljus i riket har slocknat. Varje kluring du provar tänder en bit till, vad du än svarar! '
-  + 'Vissa blir svåra, och det är precis som det ska.'
+  + 'Är något helt nytt för dig, tryck på knappen längst upp till höger. Det är precis som det ska.'
 
 const h2: React.CSSProperties = { fontSize: 26, fontWeight: 900, margin: 0, textAlign: 'center' }
 const p: React.CSSProperties = { color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, textAlign: 'center' }

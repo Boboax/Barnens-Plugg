@@ -294,6 +294,10 @@ export interface AnswerRecord {
   // så föräldrarapportens boss-räkning inte blåses upp av väktarens frågor
   // (som kommer från redan behärskade moment).
   context: 'ovning' | 'boss' | 'koll' | 'diagnos' | 'repetition' | 'blixt' | 'stjarna' | 'vaktare'
+  /** Frågan och barnets svar vid fel, för föräldrarapportens "Till exempel".
+      Sparas bara för de senaste felen. Texten sparas i klartext eftersom ett
+      gammalt frö kan ge en annan uppgift efter en uppdatering. Optionellt. */
+  missed?: { asked: string; given: string }
   /** Kladdytan som liten PNG-dataURL, sparas för de senaste svaren. */
   scratchPng?: string
 }
@@ -346,6 +350,22 @@ export interface Reward {
 
 // ---------- Barnprofil ----------
 
+/** Platsen i ett avbrutet övningspass. */
+export interface OpenSession {
+  /** Lokal dag (ÅÅÅÅ-MM-DD); gäller bara samma dag. */
+  day: string
+  /** Vad passet startades för: momentet på kartan, eller dagens vanliga pass. */
+  momentId?: string
+  focused: boolean
+  slots: { kind: 'uppvarmning' | 'nytt' | 'blandat'; momentId: string; partKey: string }[]
+  /** Nästa uppgift. */
+  index: number
+  correct: number
+  selfFixed: number
+  /** Nytt-delens facit hittills: [rätt, totalt]. */
+  nytt: [number, number]
+}
+
 export interface ChildProfile {
   id: string
   name: string
@@ -374,6 +394,9 @@ export interface ChildProfile {
   /** Tak per dag för barnets egen extratid, i minuter (0 = avstängt).
       Saknas = standardtaket i engine/selftime.ts. */
   selfExtraLimitMinutes?: number
+  /** Ett påbörjat övningspass som avbröts (engine/open-session.ts): barnet
+      fortsätter där det var, samma dag. Optionellt. */
+  openSession?: OpenSession
   /** Pausad tid per dag: appen låg framme på en träningsskärm men ingen
       pekning på 90 s (klockan stod still). Föräldrarapportens fokusmått —
       skiljer "satt av tiden" från "tränade". Optionellt = bakåtkompatibelt. */

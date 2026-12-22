@@ -286,8 +286,8 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
           extra: <MissedList tasks={missedTasks} />,
         }
       : { buttonText: 'Försök igen ▶', onDone: retry, exitText: 'Till kartan', onExit: () => store.go('home') }
-    // En ny vän väntar: go('home') går förbi stenen först (store.go), så
-    // knappen ska säga det i stället för "Till kartan".
+    // En ny vän väntar: knappen säger sten och går till stenen, alltid.
+    const goOnward = (): void => store.go(canMeetFriend(child, new Date()) ? 'pet-home' : 'home')
     const onward = canMeetFriend(child, new Date()) ? 'Det prasslar bakom en sten … ▶' : 'Till kartan ▶'
     if (kind === 'check') {
       return won
@@ -299,7 +299,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
       return won
-        ? <EndCard title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
+        ? <EndCard title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
         : <EndCard title={`${guardian.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill. Väktaren väntar tålmodigt!`} {...afterLoss} />
     }
     if (kind === 'boss' && boss && world) {
@@ -318,7 +318,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       }
       // Världsbossen är trofé-klimaxen när HELA världen är klar.
       return won
-        ? <EndCard title={`${boss.name} är ${beaten(boss.name)}!`} text={`"${boss.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" extra={<MissedList tasks={missedTasks} />} />
+        ? <EndCard title={`${boss.name} är ${beaten(boss.name)}!`} text={`"${boss.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" extra={<MissedList tasks={missedTasks} />} />
         : <EndCard title={`${boss.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill!`} {...afterLoss} />
     }
     return won

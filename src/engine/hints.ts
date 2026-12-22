@@ -90,6 +90,10 @@ const HINTS: Record<string, string> = {
     ställdes. "Läs tre siffror i taget" hjälper inte den som räknade fel på
     2 673 + 1 000 (granskning dec 2026). */
 const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
+  'dubbelt-halften': [
+    [/älften/, 'Dela tiotalen i två lika högar, och sedan entalen. Hur mycket blir det i varje hög?'],
+    [/ubbel|ubbla/, 'Ta talet en gång till: tiotalen för sig och entalen för sig. Lägg ihop dem.'],
+  ],
   'antal-0-10': [
     [/^Lägg/, 'Räkna det som ligger på plattan. Behöver du lägga dit fler, eller ta bort någon?'],
     [/^En till/, 'Räkna dem först. Säg sedan nästa tal, ett steg till.'],
@@ -179,6 +183,8 @@ export function givenHint(generatorId: string, prompt: string, given: number | s
   }
   const worth = /^Hur mycket är siffran (\d) värd/.exec(prompt)
   if (worth && given === Number(worth[1])) return 'Det är siffran. Men den står på tiotalens plats: hur mycket är så många tior?'
+  // Ligger stavarna framme är det enklaste att räkna dem.
+  if (how && visual?.kind === 'tiobas') return 'Räkna de långa stavarna. Varje stav är ett tiotal.'
   const build = /^Vilket tal är (\d+) tiotal och (\d+) ental/.exec(prompt)
   if (build) {
     const [tens, ones] = [Number(build[1]), Number(build[2])]

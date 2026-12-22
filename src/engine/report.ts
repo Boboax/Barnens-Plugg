@@ -13,15 +13,17 @@ import { pendingBlixtKind, blixtConfig } from './blixt'
    var hakar det, och vad kan man göra vid köksbordet.
    ============================================================ */
 
+/** Så många svar krävs innan veckan sammanfattas i ord. */
+const ENOUGH_ANSWERS = 20
+
 export interface WeeklyReport {
   activeDays: number
   totalMinutes: number
   answers: number
   accuracy: number // 0–1
-  bossesWon: number
+  /** Moment som blev klara i veckan, i klartext. */
+  newlyDone: string[]
   starsWon: number
-  /** Andel av felen som klassats som slarv (inte kunskapslucka). */
-  slarvRatio: number
   /** Vanligaste missuppfattningarna med föräldranoter. */
   topMisconceptions: { tag: MisconceptionTag; count: number; note: string }[]
   perArea: { area: CurriculumArea; answers: number; accuracy: number }[]
@@ -57,7 +59,7 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   const answers = trained.length
   const correct = trained.filter((a) => a.correct).length
   const errors = trained.filter((a) => !a.correct)
-  const slarv = errors.filter((a) => a.errorKind === 'slarv').length
+  const quick = errors.filter((a) => a.errorKind === 'slarv').length
 
   const activeDates = new Set(week.map((a) => a.at.slice(0, 10)))
   let totalSeconds = 0
@@ -97,10 +99,10 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   // Bosstrider räknas INTE: en världsboss frågar om redan klara moment, så
   // en FÖRLORAD strid visades som "4 bossar" (granskning dec 2026).
   const bossMoments = new Set(week.filter((a) => a.context === 'koll').map((a) => a.momentId))
-  const bossesWon = [...bossMoments].filter((id) => {
+  const newlyDone = [...bossMoments].filter((id) => {
     const s = profile.skills[id]
-    return s?.mastery === 'mastered' || s?.mastery === 'star'
-  }).length
+    return (s?.mastery === 'mastered' || s?.mastery === 'star') && findMoment(id) !== undefined
+  }).map((id) => momentById(id).title)
 
   // Klarspråksnoter.
   const notes: string[] = []
@@ -124,10 +126,16 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
     else if (pendingBlixt) notes.push(`Flyt-grind: behöver klara blixtpasset "${blixtConfig(pendingBlixt).title}" för att komma vidare (obegränsade försök).`)
     if (trophyBoss) notes.push(`Trofé väntar: alla moment i ${worldById(trophyBoss).name} är klara — världsbossen ${worldById(trophyBoss).boss.name} kan utmanas (frivillig klimaxstrid).`)
     const acc = correct / answers
-    if (acc >= 0.85) notes.push('Hög träffsäkerhet — nivån trappas upp automatiskt.')
-    else if (acc < 0.55) notes.push('Det har varit tufft den här veckan — motorn har sänkt nivån så det ska kännas lättare.')
-    if (errors.length >= 4 && slarv / errors.length > 0.5) {
-      notes.push('Mer än hälften av felen ser ut som slarv snarare än kunskapsluckor — träna gärna "läs uppgiften en gång till"-vanan.')
+    // Inga slutsatser på några få svar (granskning dec 2026: sex uppgifter
+    // räckte för "tufft den här veckan").
+    if (answers >= ENOUGH_ANSWERS) {
+      if (acc >= 0.85) notes.push('Nästan allt blir rätt. Svårigheten höjs av sig själv.')
+      else if (acc < 0.55) notes.push('Många uppgifter har varit svåra den här veckan. Appen har gjort dem lättare.')
+      // Ordet slarv används aldrig: ett snabbt svar nära rätt kan lika gärna
+      // vara en osäker fingerräkning, och ordet lägger skulden på barnet.
+      if (errors.length >= 6 && quick / errors.length > 0.5) {
+        notes.push('Många av felen låg nära rätt svar och kom snabbt. Be gärna barnet säga uppgiften högt innan svaret skrivs.')
+      }
     }
     for (const m of topMisconceptions) notes.push(m.note)
     // Tid utan arbete (ui/workPulse.ts): skärmen rördes men inga uppgifter
@@ -142,9 +150,8 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
     totalMinutes: Math.round(totalSeconds / 60),
     answers,
     accuracy: answers ? correct / answers : 0,
-    bossesWon,
+    newlyDone,
     starsWon: Object.values(profile.skills).filter((s) => s.starWon).length,
-    slarvRatio: errors.length ? slarv / errors.length : 0,
     topMisconceptions,
     perArea,
     notes,
@@ -172,4 +179,37 @@ export function supportNeeds(profile: ChildProfile, today: string): { momentId: 
     .sort((a, b) => a[1].correct / a[1].answers - b[1].correct / b[1].answers)
     .slice(0, 3)
     .map(([momentId, t]) => ({ momentId, title: momentById(momentId).title, ...t }))
+}
+
+/** "I kväll": det enda föräldern behöver läsa. Var det hakar, ett riktigt
+    exempel ur barnets svar, och en sak att göra tillsammans. */
+export interface Tonight {
+  momentId: string
+  title: string
+  correct: number
+  answers: number
+  example?: { asked: string; given: string }
+  /** Vad mönstret beror på och vad man kan göra, om felen har ett mönster. */
+  advice?: string
+}
+
+export function tonight(profile: ChildProfile, now: string): Tonight | undefined {
+  const need = supportNeeds(profile, now)[0]
+  if (!need) return undefined
+  const today = now.slice(0, 10)
+  const errors = profile.answers.filter((a) =>
+    a.momentId === need.momentId && !a.correct && a.context !== 'diagnos' && a.context !== 'blixt' && daysAgo(a.at.slice(0, 10), today) < 14)
+  const count = new Map<MisconceptionTag, number>()
+  for (const a of errors) if (a.misconception && a.misconception !== 'okand') count.set(a.misconception, (count.get(a.misconception) ?? 0) + 1)
+  const top = [...count.entries()].sort((a, b) => b[1] - a[1])[0]
+  const tag = top && top[1] >= 2 ? top[0] : undefined
+  // Exemplet visar mönstret rådet handlar om, annars det senaste felet.
+  const shown = errors.filter((a) => a.missed)
+  const example = (shown.filter((a) => tag && a.misconception === tag).at(-1) ?? shown.at(-1))?.missed
+  return { ...need, example, advice: tag && misconceptionInfo(tag).parentNote }
+}
+
+/** Momentet som köksbordsfrågan handlar om: det barnet övade senast. */
+export function lastPracticed(profile: ChildProfile): string | undefined {
+  return profile.answers.filter((a) => a.context !== 'diagnos' && a.context !== 'blixt' && findMoment(a.momentId)).at(-1)?.momentId
 }
