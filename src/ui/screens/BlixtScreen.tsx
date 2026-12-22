@@ -1,4 +1,4 @@
-import { MissedList } from '../components/MissedList'
+import { MissedList, type MissedTask } from '../components/MissedList'
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../domain/types'
 import { momentById } from '../../domain/curriculum'
@@ -33,7 +33,7 @@ export function BlixtScreen() {
   const [value, setValue] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(BLIXT_SECONDS)
   const [correct, setCorrect] = useState(0)
-  const [missed, setMissed] = useState<Task[]>([])
+  const [missed, setMissed] = useState<MissedTask[]>([])
   const [attempted, setAttempted] = useState(0)
   const [flash, setFlash] = useState<'ratt' | 'fel' | null>(null)
   const taskStartedAt = useRef(Date.now())
@@ -120,7 +120,7 @@ export function BlixtScreen() {
     store.recordAnswer(task, isCorrect, Date.now() - taskStartedAt.current, 'blixt', given)
     const nextAttempted = attempted + 1
     setCorrect((n) => n + (isCorrect ? 1 : 0))
-    if (!isCorrect) setMissed((l) => [...l, task])
+    if (!isCorrect) setMissed((l) => [...l, { ...task, given }])
     setAttempted(nextAttempted)
     setFlash(isCorrect ? 'ratt' : 'fel')
     window.setTimeout(() => setFlash(null), 250)

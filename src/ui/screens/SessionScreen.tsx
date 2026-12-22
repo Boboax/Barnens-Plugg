@@ -5,7 +5,7 @@ import type { ChatMessage } from '../../chat/adapter'
 import { momentById } from '../../domain/curriculum'
 import { eligibleChestGifts, giftById, type WorldGift } from '../../domain/world-gifts'
 import { worldTheme } from '../worldThemes'
-import { composeSession, taskForPart } from '../../engine/session'
+import { composeSession, freshTaskForPart } from '../../engine/session'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { chatReadyFor } from '../../chat'
 import { describeVisual, momentMethod } from '../../chat/context'
@@ -15,7 +15,7 @@ import { fireConfetti } from '../fx/confetti'
 import { ChatPanel } from '../components/ChatPanel'
 import { SoundToggle } from '../components/SoundToggle'
 import { Icon, HeroImg } from '../components/Icon'
-import { JourneyStrip } from '../components/JourneyStrip'
+import { JourneyEnd, JourneyStrip } from '../components/JourneyStrip'
 import { Pi } from '../components/Pi'
 import { PiVisar } from '../components/PiVisar'
 import { momentIntro } from '../../domain/intros'
@@ -79,11 +79,22 @@ export function SessionScreen() {
   const [slots, setSlots] = useState<Slot[]>(initialSlots)
 
   const [index, setIndex] = useState(0)
+  // Passets uppgifter hittills: ingen kommer två gånger, och samma sorts
+  // fråga helst inte tre gånger i rad (freshTaskForPart).
+  const drawn = useRef<Task[]>([])
+  const draw = (momentId: string, kind: Slot['kind'], calm?: 'lugn' | 'sank'): Task => {
+    const t = freshTaskForPart(child!, momentId, kind, calm, drawn.current)
+    drawn.current = [...drawn.current, t]
+    return t
+  }
   const [task, setTask] = useState<Task | null>(() =>
-    child && slots.length > 0 ? taskForPart(child, slots[0].momentId, slots[0].kind) : null,
+    child && slots.length > 0 ? draw(slots[0].momentId, slots[0].kind) : null,
   )
   const [correctCount, setCorrectCount] = useState(0)
   const [combo, setCombo] = useState(0)
+  /** Fel som barnet själv rättade efter ledtråden. */
+  const [selfFixed, setSelfFixed] = useState(0)
+  const coinsBefore = useRef(child?.petProgress.coins ?? 0)
   /** Räknas upp vid varje rätt svar, även omförsök: sällskapet på vägen skuttar. */
   const [cheer, setCheer] = useState(0)
   // "Kalla handen": felsvit i följd (första försök; +1 om även omförsöket
@@ -264,7 +275,7 @@ export function SessionScreen() {
   // nästa uppgift läggs ett steg lägre (bottenledtrådens fortsättning).
   const handleRetryResult = (correct: boolean): void => {
     grantWork(WORK_ANSWER_S) // omförsök efter ledtråd är också arbete
-    if (correct) { coldStreak.current = 0; setCheer((n) => n + 1) }
+    if (correct) { coldStreak.current = 0; setCheer((n) => n + 1); setSelfFixed((n) => n + 1) }
     else dropNext.current = true
   }
 
@@ -313,7 +324,7 @@ export function SessionScreen() {
     if (choice === 'film') setReplayFor(slot.momentId)
     if (choice === 'lattare') {
       const list = easier(index)
-      setTask(taskForPart(child, list[index].momentId, list[index].kind, 'sank'))
+      setTask(draw(list[index].momentId, list[index].kind, 'sank'))
     }
   }
 
@@ -348,7 +359,7 @@ export function SessionScreen() {
     if (calm !== 'sank') calmActive.current = false
     setIndex(next)
     const low = keepLow.current.has(slots[next].momentId) ? 'sank' as const : calm
-    setTask(taskForPart(child, slots[next].momentId, slots[next].kind, low))
+    setTask(draw(slots[next].momentId, slots[next].kind, low))
   }
 
   const closeChest = (): void => {
@@ -426,8 +437,8 @@ export function SessionScreen() {
           : `Träna ${trainedMoment.title} lite till, så visar du snart Pi vad du kan!`
       } else {
         nextStep = isFK
-          ? (strong ? 'Bra jobbat! 🌟' : 'Bra kämpat! 💪')
-          : `${strong ? 'Bra jobbat' : 'Bra kämpat'}! Nästa pass fortsätter med ${trainedMoment.title}.`
+          ? ''
+          : `Nästa pass fortsätter med ${trainedMoment.title}.`
       }
     } else {
       nextStep = isFK
@@ -440,7 +451,7 @@ export function SessionScreen() {
     const timeNote = timeOut ? (isFK ? ' Nu är tiden slut — sov gott! 🌙' : ' Dagens tid är slut — imorgon fortsätter äventyret! 🌙') : ''
     return (
       <EndCard
-        title={flawless ? 'Felfritt! ⭐' : strong ? 'Superjobbat!' : 'Bra kämpat!'}
+        title={flawless ? 'Felfritt! ⭐' : strong ? 'Superjobbat!' : ratio >= 0.6 ? 'Bra jobbat!' : 'Bra kämpat!'}
         // FK: kort och varmt utan den längre streak-meningen.
         text={isFK
           ? `${chestPrefix}${correctCount} av ${slots.length} rätt! ${nextStep}${timeNote}`
@@ -455,6 +466,7 @@ export function SessionScreen() {
           : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' && campAccess(child, new Date()) !== 'closed-work' ? 'Till Kvällslägret' : undefined}
         onSecondary={() => store.go('pet-home')}
         celebrate={strong}
+        extra={<JourneyEnd child={child} worldId={trainedWorldId!} selfFixed={selfFixed} coins={child.petProgress.coins - coinsBefore.current} />}
       />
     )
   }

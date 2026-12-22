@@ -1,3 +1,4 @@
+import { beaten } from '../../../domain/worlds'
 import { useEffect, useState } from 'react'
 import type { Boss } from '../../../domain/types'
 import { bossFrames, bossPlayback, type BossSequence } from './bossPoses'
@@ -54,7 +55,7 @@ export function BossSprite({ boss, action, actionKey, reducedMotion }: {
   }
   const label = action === 'attack' ? `${boss.name} anfaller`
     : action === 'hit' ? `${boss.name} träffas`
-    : action === 'defeat' ? `${boss.name} är besegrad` : boss.name
+    : action === 'defeat' ? `${boss.name} är ${beaten(boss.name)}` : boss.name
   return (
     <img
       className={`battle-boss battle-boss--${action}`}

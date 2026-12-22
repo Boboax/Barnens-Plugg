@@ -31,6 +31,19 @@ const former2d = g('former-2d', (level, seed, rng) => {
   if (level >= 6 || (shape.corners > 0 && rng.chance(0.5))) {
     // Hörnfrågan visar formen som STOR bild — barnet räknar hörnen själv.
     const target = rng.pick(pool.filter((s) => s.corners > 0))
+    // Stjärnnivån: bilden visar EN form, barnet får tänka sig resten.
+    if (level >= 8) {
+      const n = level === 8 ? 2 : rng.pick([2, 3] as const)
+      const plural = { cirkel: 'cirklar', triangel: 'trianglar', kvadrat: 'kvadrater', rektangel: 'rektanglar', femhörning: 'femhörningar', sexhörning: 'sexhörningar' }[target.name]
+      return numericTask({
+        generatorId: id, level, seed,
+        prompt: `Hur många hörn har ${n === 2 ? 'två' : 'tre'} ${plural} tillsammans?`,
+        value: n * target.corners,
+        visual: { kind: 'form', shape: target.shape },
+        explanation: `En ${target.name} har ${target.corners} hörn. ${Array(n).fill(target.corners).join(' + ')} = ${n * target.corners}.`,
+        misconceptions: { [target.corners]: 'halvvags', [n * target.corners + 1]: 'en-fel', [n * target.corners - 1]: 'en-fel' },
+      })
+    }
     return choiceTask({
       generatorId: id, level, seed, rng,
       prompt: `Hur många hörn har formen?`,

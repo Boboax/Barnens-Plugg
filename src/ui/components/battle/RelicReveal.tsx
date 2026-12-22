@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { WorldGift } from '../../../domain/world-gifts'
-import { worldById } from '../../../domain/worlds'
+import { beaten, worldById } from '../../../domain/worlds'
 import { sfx } from '../../../sound'
 import { fireConfetti } from '../../fx/confetti'
 import { useDocumentBackground } from '../../useDocumentBackground'
@@ -55,7 +55,7 @@ export function RelicReveal({ relic, bossName, onShown, onClose }: {
       </div>
 
       <section className={`relic-reveal__card${landed ? ' relic-reveal__card--shown' : ''}`}>
-        <span className="relic-reveal__eyebrow">{world.emoji} {bossName} är besegrad</span>
+        <span className="relic-reveal__eyebrow">{world.emoji} {bossName} är {beaten(bossName)}</span>
         <h2 id="relic-title" className="display">{relic.name}</h2>
         <p>{relic.description}</p>
         <small>En legendarisk relik — den enda i sitt slag. {isPaintedOnMap(relic.id) ? 'Den står nu i lägrets trofésal. Titta på kartan sen, där har något förändrats!' : 'Den står nu i lägrets trofésal och lyser på kartan.'}</small>

@@ -132,6 +132,35 @@ export function taskForPart(profile: ChildProfile, momentId: string, kind: 'uppv
   return generateTask(moment.generatorId, level, freshSeed())
 }
 
+/** Frågans "sort": första och sista ordet och sättet att svara. Två
+    räkneuppgifter med olika tal är samma sort. */
+const taskFrame = (t: Task): string => {
+  const words = t.prompt.replace(/[\d\s,.]+/g, ' ').trim().split(' ')
+  return [words[0], words.at(-1), words.length, t.answer.kind, t.plate ? 'platta' : ''].join('|')
+}
+
+/**
+ * Som taskForPart, men aldrig samma uppgift två gånger i ett pass och helst
+ * inte samma SORTS fråga en tredje gång i rad. Fem "Hur många tiotal finns i
+ * talet …?" efter varandra var där åttaåringen la ifrån sig plattan
+ * (granskning dec 2026). Moment med en enda sort får förstås fortsätta.
+ */
+export function freshTaskForPart(
+  profile: ChildProfile, momentId: string, kind: 'uppvarmning' | 'nytt' | 'blandat', calm: CalmMode, earlier: Task[],
+): Task {
+  const seen = new Set(earlier.map(taskKey))
+  const [a, b] = earlier.slice(-2).map(taskFrame)
+  const worn = a !== undefined && a === b ? a : undefined
+  let fallback: Task | undefined
+  for (let i = 0; i < 12; i++) {
+    const t = taskForPart(profile, momentId, kind, calm)
+    if (seen.has(taskKey(t))) continue
+    if (taskFrame(t) !== worn) return t
+    fallback ??= t
+  }
+  return fallback ?? taskForPart(profile, momentId, kind, calm)
+}
+
 /* ============================================================
    Nodens kunskapskoll, världsbossen och stjärnnivån.
    ============================================================ */

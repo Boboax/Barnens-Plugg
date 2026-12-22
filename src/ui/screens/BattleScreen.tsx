@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Boss, Moment, Task } from '../../domain/types'
 import { MOMENTS, momentById } from '../../domain/curriculum'
-import { worldById } from '../../domain/worlds'
+import { beaten, worldById } from '../../domain/worlds'
 import { guardianForYear, yearLabel, type YearGuardian } from '../../domain/guardians'
 import {
   CHECK_CORRECT_TO_WIN, CHECK_TASK_COUNT,
@@ -19,7 +19,7 @@ import { EndCard } from './SessionScreen'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { useStore } from '../store'
 import { bossGiftForWorld } from '../../domain/world-gifts'
-import { MissedList } from '../components/MissedList'
+import { MissedList, type MissedTask } from '../components/MissedList'
 import { BossSprite, type BossAction } from '../components/battle/BossSprite'
 import { HeroSprite, type HeroAction } from '../components/battle/HeroSprite'
 import { Projectile } from '../components/battle/Projectile'
@@ -143,7 +143,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   // Momenten barnet missade i striden: en förlust ska peka ut något att träna
   // på. Kartan erbjöd annars bara samma strid igen (granskning dec 2026).
   const [missed, setMissed] = useState<string[]>([])
-  const [missedTasks, setMissedTasks] = useState<Task[]>([])
+  const [missedTasks, setMissedTasks] = useState<MissedTask[]>([])
   const [flash, setFlash] = useState<'hit' | 'miss' | null>(null)
   const [finished, setFinished] = useState(false)
   const [introDone, setIntroDone] = useState(false)
@@ -232,7 +232,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     if (!result.correct) {
       const id = MOMENTS.find((m) => m.generatorId === tasks[index].ref.generatorId)?.id
       if (id) setMissed((l) => [...l, id])
-      setMissedTasks((l) => [...l, tasks[index]])
+      setMissedTasks((l) => [...l, { ...tasks[index], given: result.given }])
     }
     if (result.correct) friendly ? sfx.ratt() : sfx.skold()
     else friendly ? sfx.klick() : sfx.bossFniss()
@@ -274,7 +274,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     const onward = child.petProgress.encounter ? 'Det prasslar bakom en sten … ▶' : 'Till kartan ▶'
     if (kind === 'check') {
       return won
-        ? <CheckWin moment={moment!} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
+        ? <CheckWin moment={moment!} missed={missedTasks} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
         // Två vägar efter förlust — barnet väljer själv (och orden krockar
         // aldrig med knapparna): direkt omförsök eller ett fokuserat pass.
         : <EndCard title={correct * 2 >= needed ? 'Nästan!' : 'Bra kämpat!'} text={`${correct} av ${total} rätt — du behövde ${needed}. Försök igen direkt, eller träna lite till först — du väljer!`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} extra={<MissedList tasks={missedTasks} />} />
@@ -301,7 +301,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       }
       // Världsbossen är trofé-klimaxen när HELA världen är klar.
       return won
-        ? <EndCard title={`${boss.name} är besegrad!`} text={`"${boss.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" />
+        ? <EndCard title={`${boss.name} är ${beaten(boss.name)}!`} text={`"${boss.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" />
         : <EndCard title={`${boss.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill!`} {...afterLoss} />
     }
     return won
@@ -479,7 +479,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
 
 /* Nodens seger: momentet klart. Pi hejar och REKOMMENDERAR diamanten innan
    man går vidare (en frivillig extrautmaning), men "Gå vidare" finns alltid. */
-function CheckWin({ moment, onDiamond, onHome }: { moment: Moment; onDiamond(): void; onHome(): void }) {
+function CheckWin({ moment, missed, onDiamond, onHome }: { moment: Moment; missed: MissedTask[]; onDiamond(): void; onHome(): void }) {
   useEffect(() => {
     sfx.fanfar()
     fireConfetti({ power: 1 })
@@ -499,6 +499,8 @@ function CheckWin({ moment, onDiamond, onHome }: { moment: Moment; onDiamond(): 
       <p style={{ color: 'var(--ink)', fontWeight: 700, margin: 0, maxWidth: 440, lineHeight: 1.5 }}>
         Grymt jobbat — du klarade Pis koll! Noden lyser nu grön och nästa nod öppnas på kartan.
       </p>
+      {/* Klarat med ett par missar: felen ska inte följa med hem oförklarade. */}
+      <MissedList tasks={missed} />
       {/* Diamant-rekommendation innan man går vidare. */}
       <div className="card" style={{ maxWidth: 440, display: 'flex', gap: 10, alignItems: 'center', textAlign: 'left', color: '#2A3A2E' }}>
         <span className="float-soft" style={{ display: 'inline-block', flexShrink: 0, filter: 'drop-shadow(0 0 10px rgba(143,212,240,.7))' }}>

@@ -8,7 +8,10 @@ import { Icon, isObjektIcon, ObjektIcon } from './Icon'
    först när rundan är slut, så provet i sig förblir utan rättning.
    Högst tre: fler blir en lista över misslyckanden i stället för hjälp. */
 
-export function MissedList({ tasks }: { tasks: Task[] }) {
+/** `given` = barnets eget svar: utan det syns inte hur det tänkte. */
+export type MissedTask = Task & { given?: number | string }
+
+export function MissedList({ tasks }: { tasks: MissedTask[] }) {
   // Samma fråga kan ha missats två gånger i en blixt.
   const shown = [...new Map(tasks.map((t) => [t.prompt, t])).values()].slice(0, 3)
   if (shown.length === 0) return null
@@ -25,7 +28,9 @@ export function MissedList({ tasks }: { tasks: Task[] }) {
               <div className="missed__task">
                 {t.prompt} <span className="missed__answer">{isObjektIcon(answer) ? <ObjektIcon name={answer} size={22} /> : answer}</span>
               </div>
-              <div className="missed__why">{t.explanation}</div>
+              <div className="missed__why">
+                {t.given !== undefined && !isObjektIcon(String(t.given)) && <>Du svarade {typeof t.given === 'number' ? sv(t.given) : t.given}. </>}{t.explanation}
+              </div>
             </div>
             {ttsAvailable() && (
               <button className="chip" onClick={() => speak(`${t.spokenPrompt ?? t.prompt}. ${t.explanation}`)} aria-label="Lyssna"

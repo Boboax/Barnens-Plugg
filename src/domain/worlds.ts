@@ -153,3 +153,7 @@ export const worldById = (id: string): World => {
   if (!w) throw new Error(`Okänd värld: ${id}`)
   return w
 }
+
+/** "Draken är besegrad" men "trollet är besegrat": bossnamnen på -et är
+    neutrum. Stod fel i appens största ögonblick (granskning dec 2026). */
+export const beaten = (name: string): string => (/et$/.test(name) ? 'besegrat' : 'besegrad')

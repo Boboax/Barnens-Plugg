@@ -91,8 +91,12 @@ const PI_JOKES = [
 ]
 const pick = (pool: string[]): string => pool[Math.floor(Math.random() * pool.length)]
 
-/** Kladda-knappens höjd (44) plus luft ovanför och under. */
-const SCRATCH_ROW_PX = 48
+/** Fast rad längst ner: Kladda till vänster, Nästa/Försök igen i mitten. */
+const ACTION_ROW_PX = 56
+/** Efter ett rätt svar går passet vidare själv — ett extra tryck per uppgift
+    bröt rytmen. Ett skämt från Pi får stå kvar så det hinner läsas. */
+const AUTO_NEXT_MS = 1600
+const AUTO_NEXT_JOKE_MS = 3600
 /** Liggande: hade barnet kladdytan öppen på förra uppgiften? (Lever tills appen laddas om.) */
 let scratchWanted = false
 
@@ -158,14 +162,18 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
 
   /** Ledtråd FÖRE facit: missuppfattningsspecifik om motorn känner igen felet,
       annars en processledtråd efter uppgiftstyp. Leder mot metoden — aldrig svaret. */
+  const shownHint = useRef<string | undefined>(undefined)
   const buildHint = (given: number | string): string => {
-    const exact = givenHint(task.ref.generatorId, task.prompt, given)
+    const exact = givenHint(task.ref.generatorId, task.prompt, given, task.visual)
     if (exact) return exact
     const tag = matchMisconception(task, given)
-    if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
     // Momentets egen metodledtråd går före de allmänna raderna nedan —
     // "räkna en gång till" träffar inte ett fel som inte är en räknemiss.
     const own = processHint(task.ref.generatorId, task.prompt)
+    // Ett ifrån säger ATT det var nära, inte hur man kommer rätt: "Nästan!
+    // Räkna en gång till" slog ut metodledtråden i 28 moment (dec 2026).
+    if (tag === 'en-fel' && own) return `Nästan! ${own}`
+    if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
     if (own) return own
     // Inte "räkna en gång till" här: alla bilder går inte att räkna i
     // (en kropp att namnge, en klocka att läsa av).
@@ -194,7 +202,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       if (correct) {
         setPhase('feedback')
         // Rätt på omförsöket firas varmt; annars vanligt tillrop (~15 % skämt).
-        setCoachLine(attempt === 2 ? 'Där satt den! 💪' : (Math.random() < 0.15 ? pick(PI_JOKES) : pick(PI_CHEERS)))
+        setCoachLine(attempt === 2 ? 'Där satt den! 💪' : (Math.random() < 0.15 ? pick(PI_JOKES) : pick(task.answer.kind === 'choice' ? PI_CHEERS.filter((c) => !c.includes('räknat')) : PI_CHEERS)))
         sfx.ratt()
       } else if (attempt === 1 && step) {
         // Uppställningen: svaret är bokfört (nedan) — nu pekas steget ut och
@@ -208,7 +216,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         sfx.fel()
       } else if (attempt === 1 && retryEligible) {
         // Första felsvaret → ledtråd + ETT nytt försök (facit hålls tillbaka).
-        setHintLine(buildHint(given))
+        shownHint.current = buildHint(given)
+        setHintLine(shownHint.current)
         if (task.answer.kind === 'choice' && typeof given === 'string') {
           // Flerval: alternativen står KVAR under ledtråden (det felvalda
           // gråat). Förr försvann de — "jämför från vänster" utan tal att
@@ -287,10 +296,23 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     const tag = matchMisconception(task, lastResult.given)
     // 'en-fel' säger "räkna en gång till" — det hör hemma i ledtråden före
     // omförsöket, inte här när försöken är slut.
-    return tag && tag !== 'okand' && tag !== 'en-fel' ? misconceptionInfo(tag).childHint : undefined
+    const hint = tag && tag !== 'okand' && tag !== 'en-fel' ? misconceptionInfo(tag).childHint : undefined
+    // Barnet läste den nyss, före omförsöket. Samma mening igen hjälper inte.
+    return hint === shownHint.current ? undefined : hint
   }
 
   const inFeedback = phase === 'feedback' && lastResult !== undefined
+  /** Felet händer i bilden: sakerna tänds en i taget, med siffror först i facit. */
+  const guide = attempt === 1 && phase === 'svara' ? undefined
+    : inFeedback ? (lastResult.correct ? undefined : 'rakna' as const) : 'peka' as const
+
+  const onNextRef = useRef(onNext)
+  onNextRef.current = onNext
+  useEffect(() => {
+    if (!inFeedback || !lastResult?.correct) return
+    const id = window.setTimeout(() => onNextRef.current?.(), PI_JOKES.includes(coachLine) ? AUTO_NEXT_JOKE_MS : AUTO_NEXT_MS)
+    return () => window.clearTimeout(id)
+  }, [inFeedback, lastResult, coachLine])
 
   // Stående iPad: kladdytan tog halva skärmen även när ingen kladdade, och
   // uppgiften trycktes ihop (granskning dec 2026). Där är den nu en låda som
@@ -325,7 +347,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       // Kladda-knappen har en egen rad under uppgiften. Förr flöt den ovanpå
       // och täckte raderaknappen på små telefoner. Rullytan slutar ovanför
       // raden, så inget kan hamna under knappen hur man än rullar.
-      ...(withScratch ? { paddingBottom: SCRATCH_ROW_PX } : {}),
+      ...(withScratch || mode === 'ovning' ? { paddingBottom: ACTION_ROW_PX } : {}),
       ...(side && scratchOpen ? { paddingRight: 'calc(42% + 14px)' } : {}),
     }}>
       {/* Kolumnen äger sin egen scroll: höga uppgifter (stort diagram + knapp-
@@ -333,19 +355,19 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
           aldrig (fastnaglad). margin:auto på innerdiven centrerar kort innehåll
           men låter högt innehåll börja från toppen; justifyContent:center hade
           klippt toppen oåtkomligt vid overflow. */}
-      <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="task-scroll" style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {/* Tätare på låga skärmar (under ~720 px): där avgör några pixlar om ✓ syns utan att rulla. */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(6px, calc((100vh - 600px) / 10), 12px)', alignItems: 'center', margin: 'auto', width: '100%' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(6px, calc((100vh - 600px) / 10), 12px)', alignItems: 'center', margin: '0 auto auto', paddingTop: mode === 'prov' ? 0 : portrait ? '3vh' : 'clamp(0px, calc((100vh - 700px) / 5), 28px)', width: '100%' }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', maxWidth: 560 }}>
           {/* Frågan sitter ALLTID på en egen ljus pergamentplatta med mörk text.
               Läsbarheten får aldrig bero på bakgrunden bakom (arena, sol, natt) —
               se regeln i CLAUDE.md om text över målade bakgrunder. */}
-          <p style={{
-            fontSize: task.prompt.length > 60 ? 19 : 26, fontWeight: 900, textAlign: 'center',
+          <p className={`task-q${task.prompt.length > 60 ? ' task-q--long' : ''}`} style={{
+            fontWeight: 900, textAlign: 'center',
             margin: 0, lineHeight: 1.35, letterSpacing: 0.3,
             color: ON_CARD_INK,
             background: 'linear-gradient(180deg, rgba(251,244,226,.98), rgba(240,230,205,.98))',
-            border: '2px solid #C9B489', borderRadius: 14, padding: '10px 20px',
+            border: '2px solid #C9B489', borderRadius: 14,
             boxShadow: '0 2px 8px rgba(45,30,10,.32)',
           }}>{task.prompt}</p>
           {ttsAvailable() && (
@@ -368,8 +390,12 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
           )}
         </div>
 
-        <TaskVisualView visual={task.visual} />
-
+        {/* Liggande står bilden till vänster och svaret till höger: staplat
+            hamnade ✓ upp till 228 px under kanten vid diagram och grafer.
+            Får de inte plats bredvid varandra radbryts de som förut. */}
+        <div className={`task-body${layout ? ' task-body--stack' : ''}`}>
+        <TaskVisualView visual={task.visual} guide={guide} />
+        <div className="task-answer">
         {layout ? (
           // key: nytt rutnät per uppgift, men SAMMA genom omförsöken.
           <Uppstallning
@@ -416,7 +442,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
         ) : (
           // Alternativen står kvar även när Pi ger en ledtråd eller förklarar:
           // "jämför platserna från vänster" går inte att följa utan talen.
-          (phase !== 'feedback' || lastResult?.correct === false) && (
+          (
             <div style={{
               display: 'grid',
               gridTemplateColumns: task.answer.choices.some((c) => c.text.length > 14) ? '1fr' : 'repeat(2, minmax(130px, 1fr))',
@@ -475,9 +501,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
               )}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-              {phase === 'retry'
-                ? <button className="btn btn-primary" onClick={goRetry}>Försök igen! ▶</button>
-                : <span style={{ fontWeight: 800, fontSize: 14.5, alignSelf: 'center' }}>Välj en gång till!</span>}
+              {phase !== 'retry' && <span style={{ fontWeight: 800, fontSize: 14.5, alignSelf: 'center' }}>Välj en gång till!</span>}
               {onOpenChat && (
                 <button className="btn btn-quiet" onClick={onOpenChat}>Prata med Pi 💬</button>
               )}
@@ -525,13 +549,26 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
                 </p>
               </>
             )}
-            <button className="btn btn-primary" style={{ marginTop: 10 }} onClick={onNext}>
-              Nästa ▶
-            </button>
           </div>
         )}
+        </div>
+        </div>
       </div>
       </div>
+
+      {/* Vägen vidare har en egen fast plats längst ner. Inne i kortet hamnade
+          "Nästa" under skärmkanten efter två fel, utan att något visade att
+          man kunde rulla (granskning dec 2026). */}
+      {(phase === 'retry' || inFeedback) && (
+        <div style={{
+          position: 'absolute', bottom: drawer && scratchOpen ? 'calc(46% + 6px)' : 0, zIndex: 22,
+          left: side && scratchOpen ? '29%' : '50%', transform: 'translateX(-50%)',
+        }}>
+          {phase === 'retry'
+            ? <button className="btn btn-primary" onClick={goRetry}>Försök igen! ▶</button>
+            : <button className="btn btn-primary" onClick={onNext}>Nästa ▶</button>}
+        </div>
+      )}
 
       {withScratch && (
         <div style={drawer
@@ -542,7 +579,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
             }
           // Samma storlek öppen som stängd: en ändrad yta ritar om kladden.
           : {
-              position: 'absolute', right: 0, top: 0, bottom: SCRATCH_ROW_PX, width: '42%',
+              position: 'absolute', right: 0, top: 0, bottom: ACTION_ROW_PX, width: '42%',
               visibility: scratchOpen ? 'visible' : 'hidden', pointerEvents: scratchOpen ? 'auto' : 'none',
             }}>
           <ScratchPad onReady={(h) => { scratchRef.current = h; onScratchHandle?.(h) }} onDraw={onScratchDraw} />

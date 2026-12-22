@@ -12,6 +12,8 @@
    blev fel; den här vet bara VAD momentet handlar om.
    ============================================================ */
 
+import type { TaskVisual } from '../domain/types'
+
 const HINTS: Record<string, string> = {
   // Urtalens dal
   'antal-0-10': 'Peka på en sak i taget och räkna högt. Det sista talet du säger är svaret.',
@@ -96,6 +98,10 @@ const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
   'dela-upp-tal': [
     [/^Det ska ligga/, 'Räkna allt som ligger på plattan nu. Är det lika många som det ska vara?'],
   ],
+  'positionssystem-100': [
+    [/^Vilket tal är/, 'Ett tiotal är tio. Hur mycket är tiotalen värda tillsammans? Lägg till entalen sist.'],
+    [/värd/, 'Var står siffran? Till vänster räknas den i tior, till höger i ettor.'],
+  ],
   'stora-tal': [
     [/störst/, 'Räkna siffrorna först: flest siffror är störst. Är de lika många, jämför från vänster.'],
     [/\+/, 'Vilken plats ändras när du lägger till? Räkna platserna från höger: ental, tiotal, hundratal, tusental.'],
@@ -109,7 +115,16 @@ const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
  * barnet läste entalen och 86 att det läste hela talet, och samma mening
  * hjälper inte båda (granskning dec 2026). Går före den allmänna taggen.
  */
-export function givenHint(generatorId: string, prompt: string, given: number | string): string | undefined {
+export function givenHint(generatorId: string, prompt: string, given: number | string, visual?: TaskVisual): string | undefined {
+  if (visual?.kind === 'klocka' && prompt === 'Vad är klockan?' && typeof given === 'string') {
+    const half = given.startsWith('halv ')
+    if (visual.minutes === 0) {
+      return half
+        ? 'Halv är när den långa visaren pekar rakt ner på sexan. Var pekar den nu?'
+        : 'Den långa pekar på tolvan, så det är en hel timme. Vilken siffra pekar den korta på?'
+    }
+    if (visual.minutes === 30 && !half) return 'Den långa visaren pekar rakt ner på sexan. Vad säger man när det har gått en halv timme?'
+  }
   if (generatorId !== 'gen.positionssystem-100' || typeof given !== 'number') return undefined
   const how = /^Hur många tiotal finns i talet (\d+)/.exec(prompt)
   if (how) {
@@ -117,6 +132,8 @@ export function givenHint(generatorId: string, prompt: string, given: number | s
     if (given === n) return 'Du skrev hela talet. Frågan är bara: hur många hela tior ryms i det?'
     if (given === n % 10) return 'Det där är entalen, de lösa. Vilken siffra säger hur många tior det är?'
   }
+  const worth = /^Hur mycket är siffran (\d) värd/.exec(prompt)
+  if (worth && given === Number(worth[1])) return 'Det är siffran. Men den står på tiotalens plats: hur mycket är så många tior?'
   const build = /^Vilket tal är (\d+) tiotal och (\d+) ental/.exec(prompt)
   if (build) {
     const [tens, ones] = [Number(build[1]), Number(build[2])]

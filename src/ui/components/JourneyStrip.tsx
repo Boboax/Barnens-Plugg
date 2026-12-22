@@ -54,3 +54,26 @@ export function JourneyStrip({ child, worldId, progress, cheer }: {
     </div>
   )
 }
+
+/** Passets slut: sällskapet når fram, och det barnet själv åstadkom räknas
+    upp. Mynten är dagens första pass (vana, aldrig antal rätt). */
+export function JourneyEnd({ child, worldId, selfFixed, coins }: {
+  child: ChildProfile; worldId: string; selfFixed: number; coins: number
+}) {
+  const [there, setThere] = useState(false)
+  useEffect(() => {
+    const id = window.setTimeout(() => setThere(true), 250)
+    return () => window.clearTimeout(id)
+  }, [])
+  return (
+    <div className="journey-end">
+      <JourneyStrip child={child} worldId={worldId} progress={there ? 1 : 0.55} cheer={there ? 1 : 0} />
+      {(selfFixed > 0 || coins > 0) && (
+        <div className="journey-end__facts">
+          {selfFixed > 0 && <span className="pop">{selfFixed === 1 ? 'Ett fel rättade du själv!' : `${selfFixed} fel rättade du själv!`}</span>}
+          {coins > 0 && <span className="pop" style={{ animationDelay: '.5s' }}>+{coins} mynt till lägret</span>}
+        </div>
+      )}
+    </div>
+  )
+}

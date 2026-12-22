@@ -6,13 +6,17 @@ import { isObjektIcon, ObjektIcon } from './Icon'
    grupper, bråkfigurer, klocka och rektangel.
    ============================================================ */
 
-export function TaskVisualView({ visual }: { visual: TaskVisual }) {
+/** peka: sakerna lyser upp en i taget (barnet räknar själv).
+    rakna: samma sak med siffror — bara i facit. */
+export type VisualGuide = 'peka' | 'rakna'
+
+export function TaskVisualView({ visual, guide }: { visual: TaskVisual; guide?: VisualGuide }) {
   if (visual.kind === 'ingen') return null
   const inner = (() => {
     switch (visual.kind) {
       case 'tiobas': return <Tiobas groups={visual.groups} op={visual.op} />
       case 'tallinje': return <Tallinje min={visual.min} max={visual.max} marks={visual.marks} highlight={visual.highlight} hops={visual.hops} />
-      case 'grupper': return <Grupper count={visual.groupCount} per={visual.itemsPerGroup} emoji={visual.emoji} />
+      case 'grupper': return <Grupper count={visual.groupCount} per={visual.itemsPerGroup} emoji={visual.emoji} guide={guide} />
       case 'foljd': return <Foljd items={visual.items} />
       case 'brak': return <Brak parts={visual.parts} filled={visual.filled} secondary={visual.secondary} />
       case 'klocka': return <Klocka hours={visual.hours} minutes={visual.minutes} />
@@ -32,8 +36,8 @@ export function TaskVisualView({ visual }: { visual: TaskVisual }) {
   // visualen skärmens --ink/--card (som t.ex. i bosstriden är LJUSA) och då
   // blir mörka streck/siffror osynliga (t.ex. klockans siffror och timvisare).
   return (
-    <div style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', maxWidth: '100%',
+    <div className="task-visual" style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       background: 'linear-gradient(180deg, #FBF4E2, #F1E6CB)', border: '2px solid #C9B489',
       borderRadius: 16, padding: '10px 14px', color: '#2E3350',
       boxShadow: '0 2px 6px rgba(60,44,20,.18)',
@@ -170,7 +174,7 @@ function Foljd({ items }: { items: string[] }) {
   )
 }
 
-function Grupper({ count, per, emoji }: { count: number; per: number; emoji: string }) {
+function Grupper({ count, per, emoji, guide }: { count: number; per: number; emoji: string; guide?: VisualGuide }) {
   const items = Array.from({ length: per })
   // Få föremål = stora föremål: yngsta barnet pekar och räknar på skärmen,
   // och 24 px var för smått för ett sexårsfinger (granskning dec 2026).
@@ -183,11 +187,19 @@ function Grupper({ count, per, emoji }: { count: number; per: number; emoji: str
           display: 'grid', gridTemplateColumns: `repeat(${Math.min(per, 5)}, auto)`, gap: 3,
           background: 'var(--card)', border: '2px dashed var(--line)', borderRadius: 12, padding: '8px 10px',
         }}>
-          {items.map((_, i) => (
-            isObjektIcon(emoji)
-              ? <ObjektIcon key={i} name={emoji} size={size} />
-              : <span key={i} style={{ fontSize: size - 4 }}>{emoji}</span>
-          ))}
+          {items.map((_, i) => {
+            const n = g * per + i
+            return (
+              <span
+                key={guide ? `${guide}-${i}` : i}
+                className={guide && total <= 20 ? 'count-item' : undefined}
+                style={{ position: 'relative', display: 'block', fontSize: size - 4, animationDelay: `${n * 0.45}s` }}
+              >
+                {isObjektIcon(emoji) ? <ObjektIcon name={emoji} size={size} /> : emoji}
+                {guide === 'rakna' && total <= 20 && <b className="count-badge" style={{ animationDelay: `${n * 0.45}s` }}>{n + 1}</b>}
+              </span>
+            )
+          })}
         </div>
       ))}
     </div>

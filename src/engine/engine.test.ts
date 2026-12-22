@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ChildProfile, SkillState } from '../domain/types'
+import type { ChildProfile, SkillState, Task } from '../domain/types'
 import { MOMENTS, momentById, momentsInWorld, YEAR_ORDER } from '../domain/curriculum'
 import { emptyPetProgress } from '../domain/pet-home'
 import { WORLDS } from '../domain/worlds'
@@ -9,7 +9,7 @@ import { REVIEW_INTERVALS_DAYS, scheduleFirstReview, scheduleNextReview } from '
 import { applyAnswer, classifyError, hotStreakBonus, newSkillState, recomputeAvailability, repairDiagnosisBossReady, currentMomentId, pendingGuardianYear, trophyBossWorldId, worldMomentsComplete, genMomentIdsInYear, yearMomentsComplete, grantedYears } from './progress'
 import { practiceLevel as practiceLevelFor } from './rating'
 import { applyDiagnosisResult, diagnosisBackbone, searchState, startIndexForYear } from './diagnosis'
-import { composeCheckTasks, composeSession, composeWorldBossTasks, composeGuardianTasks, composeStarTasks, taskForPart, CHECK_TASK_COUNT, WORLDBOSS_TASK_COUNT } from './session'
+import { composeCheckTasks, composeSession, composeWorldBossTasks, freshTaskForPart, composeGuardianTasks, composeStarTasks, taskForPart, CHECK_TASK_COUNT, WORLDBOSS_TASK_COUNT } from './session'
 import { rewardProgress, updateStreak } from './rewards'
 import { BLIXT_TESTS, blixtTask, blixtUnlocked, blixtLevel, blixtTier, blixtMaxTier, blixtTimed, BLIXT_GATE, blixtBlockedMoments, pendingBlixtKind } from './blixt'
 import { backfillSplitAddSub, backfillSeenWorlds, backfillLateNewMoments, isDistantYear } from './progress'
@@ -572,6 +572,19 @@ describe('prov: kunskapskoll, världsboss, diamant', () => {
     expect(tasks.length).toBe(WORLDBOSS_TASK_COUNT)
     // Frågor från flera olika moment i världen (inte bara ett).
     expect(new Set(tasks.map((t) => t.ref.generatorId)).size).toBeGreaterThan(1)
+  })
+
+  it('passet varierar: aldrig samma uppgift två gånger, sällan samma sorts fråga tre gånger i rad', () => {
+    const profile = makeProfile()
+    let worn = 0
+    for (let round = 0; round < 30; round++) {
+      const drawn: Task[] = []
+      for (let i = 0; i < 8; i++) drawn.push(freshTaskForPart(profile, 'positionssystem-100', 'nytt', undefined, drawn))
+      expect(new Set(drawn.map((t) => t.prompt)).size).toBe(8)
+      const sort = drawn.map((t) => t.prompt.replace(/\d+/g, '#'))
+      for (let i = 2; i < 8; i++) if (sort[i] === sort[i - 1] && sort[i] === sort[i - 2]) worn++
+    }
+    expect(worn).toBeLessThanOrEqual(2)
   })
 
   it('världsbossen trappar upp: högst tre uppvärmare, sedan världens två sista årskurser', () => {
