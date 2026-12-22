@@ -11,6 +11,8 @@ import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
 import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
+import { CopyButton } from '../components/SetupHelp'
+import { hashReadKey, newReadKey } from '../../engine/analysis-share'
 import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
 import {
   currentResetState, hashRecoveryAnswer, isLocked, loadResetState, registerWrong, resetResponseFor, saveResetState,
@@ -1532,6 +1534,7 @@ function SafetyTab({ onOpenGuide }: { onOpenGuide(): void }) {
         <button className="btn btn-quiet" onClick={() => exportAnalysis(store.household, __APP_VERSION__)}>
           Spara analysunderlag ↓
         </button>
+        {store.household.sync && <AnalysisShare />}
       </div>
 
       <SyncCard />
@@ -1657,6 +1660,45 @@ function PinCard() {
 /* Familjesynk via förälderns egen Cloudflare Worker (docs/SYNC.md).
    Medvetet val (aug 2026): frivillig, ägs av föräldern, hemligheten bor
    bara på enheten — se principresonemang i PEDAGOGIK.md. */
+/** Direktläsning (engine/analysis-share.ts). Hopfälld och bara med synken på:
+    den kräver en koppling i Cloudflare som bara appens förvaltare har. */
+function AnalysisShare() {
+  const store = useStore()
+  const share = store.household.analysisShare
+  const on = share?.keyHash !== undefined
+  const [key, setKey] = useState('')
+  const create = async (): Promise<void> => {
+    const next = newReadKey()
+    store.setAnalysisShare(await hashReadKey(next))
+    setKey(next)
+  }
+  const text: React.CSSProperties = { margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }
+  return (
+    <details style={{ marginTop: 14, borderTop: '1.5px solid #EDEAE2', paddingTop: 10 }}>
+      <summary style={{ cursor: 'pointer', fontSize: 13.5, fontWeight: 800 }}>
+        Direktläsning med nyckel ({on ? 'på' : 'av'})
+      </summary>
+      <p style={{ ...text, marginTop: 10 }}>
+        För den som förvaltar appen. Den som har läsnyckeln kan när som helst läsa samma avidentifierade underlag,
+        utan att du skickar en fil. Nyckeln kan inte ändra något och öppnar inte barnens profiler, men ålder, årskurs
+        och tider kan peka ut barnen för den som känner er.
+      </p>
+      {on && <p style={text}><strong>På sedan {formatWhen(share.at)}.</strong> Nyckeln gäller tills du stänger av eller skapar en ny.</p>}
+      {key && on && (
+        <div role="status" style={{ marginBottom: 12 }}>
+          <p style={{ ...text, marginBottom: 6 }}><strong>Kopiera läsnyckeln nu.</strong> Den visas bara en gång.</p>
+          <p style={{ ...text, wordBreak: 'break-all', userSelect: 'text', fontSize: 12.5, color: '#5E6070' }}>{key}</p>
+          <CopyButton text={key} label="Kopiera läsnyckeln" primary />
+        </div>
+      )}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button className="btn btn-quiet" onClick={() => void create()}>{on ? 'Skapa ny läsnyckel' : 'Slå på och skapa läsnyckel'}</button>
+        {on && <button className="btn btn-quiet" onClick={() => { store.setAnalysisShare(undefined); setKey('') }}>Stäng av</button>}
+      </div>
+    </details>
+  )
+}
+
 function SyncCard() {
   const store = useStore()
   const cfg = store.household.sync

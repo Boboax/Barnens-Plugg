@@ -211,6 +211,12 @@ varje barn vinner (`mergeHouseholds`), så syskon kan spela på olika enheter
 samtidigt. Samma barn på två enheter exakt samtidigt stöds inte (sist
 uppladdad vinner) — det är en medveten förenkling, inte en bugg.
 
+**Direktläsning av analysunderlaget (dec 2026).** Förälderns beslut: Claude
+ska kunna läsa hur barnen använder appen utan att en fil skickas varje gång.
+Avvägningen var tydlig för föräldern: uppgifterna är avidentifierade men inte
+anonyma. Bara `analysisSnapshot` lämnas ut, via en egen läsnyckel som går att
+stänga av. Av från början (`docs/SYNC.md`).
+
 ## Kvällslägret och myntekonomin (okt 2026)
 
 Efter dagens pass kan barnet besöka Kvällslägret: hitta en vän (första

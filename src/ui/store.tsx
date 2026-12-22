@@ -205,6 +205,8 @@ interface StoreValue {
 
   // Familjesynk (förälderns egen Cloudflare Worker — se docs/SYNC.md)
   setSyncConfig(config: SyncConfig | null): void
+  /** Direktläsning av analysunderlaget: ny läsnyckel (dess hash) eller av. */
+  setAnalysisShare(keyHash: string | undefined): void
   /** Manuell synk: hämta + slå ihop + ladda upp. Returnerar statusrad. */
   syncNow(): Promise<string>
   /** Senaste synkhändelse (för statusraden i föräldraläget). */
@@ -1007,6 +1009,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSyncConfig: (config) => {
       setHousehold((h) => ({ ...h, sync: config ?? undefined }))
       if (!config) setSyncStatus(undefined)
+    },
+
+    setAnalysisShare: (keyHash) => {
+      setHousehold((h) => ({ ...h, analysisShare: keyHash ? { at: nowISO(), keyHash } : { at: nowISO() } }))
     },
 
     syncNow: async () => {

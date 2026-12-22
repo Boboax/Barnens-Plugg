@@ -66,8 +66,29 @@ avskalad (`engine/analysis.ts`): barnen heter Barn A/B/C, och bara årskurs,
 dec 2026 räknare för hur appen används (`engine/use-counts.ts`: avbrutna
 pass, genomgångar, bossens tur, "För svårt?", lägerbesök). Inga namn,
 kladdbilder, chattloggar eller koder. Nyckeln "Barn A = …" visas bara på
-enheten. Medvetet ingen stående fjärråtkomst till synkdatan: data lämnar
-familjen bara när föräldern själv skickar en fil (princip 6).
+enheten. Synkdatan själv lämnas aldrig ut: antingen skickar föräldern en
+fil, eller slår på direktläsningen nedan (princip 6).
+
+## Läsa underlaget direkt (dec 2026)
+
+Förälderns beslut: Claude ska kunna läsa underlaget utan att en fil skickas.
+Avstängt tills föräldern slår på det, och bara för den egna familjen.
+
+- **Läsfunktionen** `functions/analys.ts` byggs av Cloudflare Pages ur repot
+  tillsammans med testsidan. Den läser `household` ur samma lagring som
+  synken och svarar med `analysisSnapshot`, inget annat. Den kan inte skriva.
+- **Nyckeln** slumpas i appen (Föräldraläge → Säkerhet → Analysunderlag →
+  *Direktläsning med nyckel*), visas en gång och sparas bara som hash i
+  hushållet. "Stäng av" tar bort hashen, och läsfunktionen svarar nej så
+  snart plattan har synkat. Familjekoden lämnas aldrig ut.
+- **En koppling i Cloudflare, en gång:** Workers & Pages → `barnens-plugg` →
+  *Settings* → *Bindings* → **Add** → *KV namespace* → Variable name
+  `PLUGG_KV`, namespace `plugg-sync` → **Save**. Välj miljön *Production*:
+  grenarnas testsidor ska inte nå barnens data. Gäller från nästa bygge.
+- **Anrop:** `GET https://barnens-plugg.pages.dev/analys` med
+  `Authorization: Bearer <läsnyckeln>`. Allt utom rätt nyckel ger 404.
+- Med kopplingen kan kod på `main` läsa synklagringen. Ändra därför aldrig
+  läsfunktionen så att den lämnar ut mer än `analysisSnapshot`.
 
 ## Krockregeln, skärpt dec 2026
 
