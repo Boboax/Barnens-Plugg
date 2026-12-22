@@ -100,7 +100,7 @@ export function NewsArchive() {
   return (
     <details style={{ marginTop: 12 }}>
       <summary style={{ cursor: 'pointer', fontSize: 13.5, fontWeight: 800, padding: '8px 0' }}>Tidigare nyheter</summary>
-      {NEWS.map((n) => <NewsEntry key={n.date} title={`${n.title} (${n.date})`} lines={n.lines} />)}
+      {NEWS.map((n) => <NewsEntry key={n.date} title={`${n.title} (${n.date.slice(0, 10)})`} lines={n.lines} />)}
     </details>
   )
 }

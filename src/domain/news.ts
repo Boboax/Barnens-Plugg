@@ -4,13 +4,26 @@
    först. Skriv sakligt och kort, och aldrig barnens namn (repot är publikt). */
 
 export interface NewsItem {
-  /** Datum, ÅÅÅÅ-MM-DD. Unikt: det är också nyckeln för "har läst". */
+  /** Datum, ÅÅÅÅ-MM-DD. Unikt: det är också nyckeln för "har läst". Två
+      publiceringar samma dag: den senare får b efter datumet, så att den som
+      redan läst den första ändå får se den. */
   date: string
   title: string
   lines: readonly string[]
 }
 
 export const NEWS: readonly NewsItem[] = [
+  {
+    date: '2026-12-22b',
+    title: 'Bossen räknar fel, och Översikt visar vad som hakar',
+    lines: [
+      'Mitt i passet har världens boss ibland räknat fel, och barnet rättar. Avslutas appen mitt i ett pass fortsätter det samma dag.',
+      'Översikt visar vad som hakar just nu, med exempel, råd och en fråga att ta upp vid köksbordet.',
+      'De yngre lägger svaret på en räkneplatta och tar bort klossar själva.',
+      'Förskoleklassens årsväktare har 8 frågor i stället för 14. Nya barn får öva och möta sin första vän före väktarna.',
+      'Har en familj du bjudit in glömt sin PIN-kod kan du hjälpa dem under Bjud in.',
+    ],
+  },
   {
     date: '2026-12-22',
     title: 'Tre nya hjältar, och riket förändras',
