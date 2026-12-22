@@ -1,6 +1,6 @@
 import { WORLD_GIFTS } from '../../domain/world-gifts'
 import { dayWorkGoal } from '../../engine/daywork'
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import type { ChildProfile } from '../../domain/types'
 import { YEAR_ORDER, momentById } from '../../domain/curriculum'
 import { WORLDS } from '../../domain/worlds'
@@ -18,6 +18,9 @@ import { LessonPlayer } from '../components/lessons/LessonPlayer'
    spela fram dem. Renderas bara när __TESTLAGE__ är sant (förhandsbyggen);
    store-funktionerna har samma vakt. */
 
+// Laddas bara i testbygget: med flaggan av försvinner både import och kod.
+const TrollGame = __TESTLAGE__ ? lazy(() => import('./TrollGame')) : null
+
 const PANEL: React.CSSProperties = {
   position: 'fixed', top: 'calc(70px + env(safe-area-inset-top))', left: 18, zIndex: 50,
   width: 'min(420px, calc(100vw - 36px))', maxHeight: 'calc(100% - 100px)', overflow: 'auto',
@@ -30,6 +33,7 @@ export function TestPanel({ child }: { child: ChildProfile }) {
   const store = useStore()
   const [open, setOpen] = useState(false)
   const [lessonId, setLessonId] = useState<string | null>(null)
+  const [troll, setTroll] = useState(false)
   if (!__TESTLAGE__) return null
   const momentId = currentMomentId(child)
   const go = (start: () => void): void => { setOpen(false); start() }
@@ -39,6 +43,7 @@ export function TestPanel({ child }: { child: ChildProfile }) {
   return (
     <>
       <button className="chip" onClick={() => setOpen(!open)} aria-expanded={open}>🧪 Test</button>
+      {troll && TrollGame && <Suspense fallback={null}><TrollGame child={child} onClose={() => setTroll(false)} /></Suspense>}
       {lessonId && (
         <div role="dialog" aria-label="Minilektion" style={{
           position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(36,28,36,.6)',
@@ -56,6 +61,11 @@ export function TestPanel({ child }: { child: ChildProfile }) {
       {open && (
         <div className="card" style={PANEL} role="dialog" aria-label="Testpanel">
           <p style={{ margin: 0, fontSize: 13 }}>Bara på testadressen. Resultat sparas på testbarnet som vanligt.</p>
+
+          <h4 style={H}>Prov av nya idéer</h4>
+          <div style={ROW}>
+            <button className="btn btn-quiet" onClick={() => go(() => setTroll(true))}>Trollet räknade fel</button>
+          </div>
 
           <h4 style={H}>Kvällslägret</h4>
           <div style={ROW}>

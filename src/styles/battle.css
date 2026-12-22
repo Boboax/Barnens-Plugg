@@ -185,6 +185,8 @@
   }
   .battle-solo-layout > :nth-child(1) { grid-row: 2; }
   .battle-solo-layout > :nth-child(2) { grid-row: 1; }
+  /* Figurerna står överst: anfallen flyger mellan dem, inte över frågan. */
+  .battle-projectile, .battle-impact { top: 105px; }
   .battle-hero { height: 170px; }
   .battle-hero:not(.battle-hero--profile) { width: 180px; height: 180px; }
   .battle-boss { height: 150px; }

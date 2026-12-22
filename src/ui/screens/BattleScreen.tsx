@@ -99,7 +99,7 @@ const BOSS_ANSWER_PAUSE_MS = 1260
 /** Bossens besegrad-följd och hjältens seger hinner synas före slutkortet. */
 const BOSS_DEFEAT_MS = 1500
 
-function usePrefersReducedMotion(): boolean {
+export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false)
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
