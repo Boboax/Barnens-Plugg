@@ -20,6 +20,7 @@ import { LessonPlayer } from '../components/lessons/LessonPlayer'
 
 // Laddas bara i testbygget: med flaggan av försvinner både import och kod.
 const TrollGame = __TESTLAGE__ ? lazy(() => import('./TrollGame')) : null
+const HoppGame = __TESTLAGE__ ? lazy(() => import('./HoppGame')) : null
 
 const PANEL: React.CSSProperties = {
   position: 'fixed', top: 'calc(70px + env(safe-area-inset-top))', left: 18, zIndex: 50,
@@ -34,6 +35,7 @@ export function TestPanel({ child }: { child: ChildProfile }) {
   const [open, setOpen] = useState(false)
   const [lessonId, setLessonId] = useState<string | null>(null)
   const [troll, setTroll] = useState(false)
+  const [hopp, setHopp] = useState(false)
   if (!__TESTLAGE__) return null
   const momentId = currentMomentId(child)
   const go = (start: () => void): void => { setOpen(false); start() }
@@ -43,6 +45,7 @@ export function TestPanel({ child }: { child: ChildProfile }) {
   return (
     <>
       <button className="chip" onClick={() => setOpen(!open)} aria-expanded={open}>🧪 Test</button>
+      {hopp && HoppGame && <Suspense fallback={null}><HoppGame child={child} onClose={() => setHopp(false)} /></Suspense>}
       {troll && TrollGame && <Suspense fallback={null}><TrollGame child={child} onClose={() => setTroll(false)} /></Suspense>}
       {lessonId && (
         <div role="dialog" aria-label="Minilektion" style={{
@@ -65,6 +68,7 @@ export function TestPanel({ child }: { child: ChildProfile }) {
           <h4 style={H}>Prov av nya idéer</h4>
           <div style={ROW}>
             <button className="btn btn-quiet" onClick={() => go(() => setTroll(true))}>Trollet räknade fel</button>
+            <button className="btn btn-quiet" onClick={() => go(() => setHopp(true))}>Hoppbäcken</button>
           </div>
 
           <h4 style={H}>Kvällslägret</h4>

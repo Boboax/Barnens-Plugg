@@ -448,6 +448,20 @@ export const sfx = {
     tone(130, { dur: 0.3, type: 'sine', gain: 1, slideTo: 48 })
     tone(freq(C5, -5), { at: c.currentTime + 0.35, dur: 0.5, type: 'triangle', gain: 0.45, slideTo: freq(C5, -12) })
   },
+  /** Hoppbäcken: varje sten har sin ton, så hopp på 3 och hopp på 4 blir två
+      olika melodier. Femtonsskala: allt klingar ihop. */
+  hopp(stone: number, low = false): void {
+    const scale = [0, 2, 4, 7, 9]
+    const n = scale[stone % 5] + 12 * (Math.floor(stone / 5) % 2) - (low ? 12 : 0)
+    tone(freq(C5, n), { dur: 0.22, type: low ? 'sine' : 'triangle', gain: 0.7 })
+  },
+  ackord(): void {
+    const c = ensure(); if (!c) return
+    for (const n of [0, 4, 7, 12]) tone(freq(C5, n), { at: c.currentTime, dur: 1, type: 'triangle', gain: 0.55 })
+  },
+  plask(): void {
+    tone(420, { dur: 0.28, type: 'sine', gain: 0.8, slideTo: 90 })
+  },
   /** Tick — sista sekunderna i blixtpasset. */
   tick(): void {
     tone(freq(C5, 12), { dur: 0.04, type: 'square', gain: 0.35 })

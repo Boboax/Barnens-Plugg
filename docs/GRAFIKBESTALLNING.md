@@ -1428,3 +1428,7 @@ de tre helfigurerna innan porträtt, poser och mantlar målas.
 Fristående beställning: `docs/BESTALLNING-TILLAGG-15.md`. Två bilder för var
 och en av de sex världar som är kvar efter Tillägg 13: världsgåvan och
 bossen som blivit vän. Fyra bilder först, resten när föräldern sett dem.
+
+## Tillägg 16 (dec 2026) · Årsväktarna och räknematerialet (24) — FÖRSLAG
+
+Väntar på förälderns ja. Hela beställningen står i `docs/BESTALLNING-TILLAGG-16.md`: sju målade årsväktare i två poser, tiostavar och ental i trä, lägrets mossesten och bilder till provet Hoppbäcken.
