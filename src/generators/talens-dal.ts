@@ -407,7 +407,18 @@ function makeAddSub(momentId: string, cfg: AddSubCfg): TaskGenerator {
       const lowB = max >= 100 ? Math.round(max / 20) : 1
       let a = 0, b = 0
       for (let i = 0; i < 60; i++) {
-        if (isAdd) {
+        if (isAdd && max <= 20) {
+          // Den lilla termen dras FÖRST. När den stora drogs först och nästan
+          // fyllde talområdet blev 44–48 % av uppgifterna "+ 1" (12 + 1,
+          // 14 + 1, 11 + 1 …) och nivån hade bara 15 olika uppgifter.
+          // Tiotalsövergång kräver två ensiffriga tal: 11 + 2 passerar ingen tia.
+          const over = cfg.carry === true
+          const low = over ? 2 : teen ? 10 : 2
+          b = !over && rng.chance(max <= 10 ? 0.15 : 0.08) ? 1 : rng.int(2, Math.max(2, Math.min(9, max - low)))
+          a = rng.int(low, Math.max(low, Math.min(over ? 9 : max, max - b)))
+          // Ibland det lilla talet först: 3 + 14 är lika mycket som 14 + 3.
+          if (rng.chance(0.35)) [a, b] = [b, a]
+        } else if (isAdd) {
           a = rng.int(Math.min(teen ? 10 : lowA, max), teen || max >= 100 ? max - lowB : max)
           b = rng.int(Math.min(lowB, Math.max(1, max - a)), Math.max(1, max - a))
         } else {
@@ -663,7 +674,7 @@ const storaTal = g('stora-tal', (level, seed, rng) => {
         [Math.min(a, b).toLocaleString('sv-SE'), 'jamfor-storlek'],
         [c.toLocaleString('sv-SE'), 'jamfor-storlek'],
       ],
-      explanation: `Flest siffror vinner. Har talen lika många siffror jämför du platserna från vänster — första platsen där de skiljer sig avgör.`,
+      explanation: `${hi.toLocaleString('sv-SE')} är störst. ${String(a).length === String(b).length ? 'Två av talen har lika många siffror: jämför dem från vänster. Första platsen där de skiljer sig avgör.' : 'Det har flest siffror.'}`,
     })
   }
   if (kind === 'plus-tiopotens') {

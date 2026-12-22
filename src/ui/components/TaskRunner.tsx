@@ -1,4 +1,5 @@
 import { processHint } from '../../engine/hints'
+import { sv } from '../../generators/helpers'
 import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MisconceptionTag, Task } from '../../domain/types'
@@ -159,7 +160,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     if (tag && tag !== 'okand') return misconceptionInfo(tag).childHint
     // Momentets egen metodledtråd går före de allmänna raderna nedan —
     // "räkna en gång till" träffar inte ett fel som inte är en räknemiss.
-    const own = processHint(task.ref.generatorId)
+    const own = processHint(task.ref.generatorId, task.prompt)
     if (own) return own
     // Inte "räkna en gång till" här: alla bilder går inte att räkna i
     // (en kropp att namnge, en klocka att läsa av).
@@ -391,7 +392,9 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
             )}
           </>
         ) : (
-          phase === 'svara' && (
+          // Alternativen står kvar även när Pi ger en ledtråd eller förklarar:
+          // "jämför platserna från vänster" går inte att följa utan talen.
+          (phase !== 'feedback' || lastResult?.correct === false) && (
             <div style={{
               display: 'grid',
               gridTemplateColumns: task.answer.choices.some((c) => c.text.length > 14) ? '1fr' : 'repeat(2, minmax(130px, 1fr))',
@@ -400,18 +403,20 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
               {task.answer.choices.map((choice) => {
                 // Vid omförsök: gråa den felknapp barnet redan valt.
                 const spent = choice.text === wrongChoice
+                const reveal = phase === 'feedback' && choice.correct
                 return (
                   <button
                     key={choice.text}
                     data-testid="choice"
                     onClick={() => finish(choice.correct, choice.text)}
-                    disabled={answered || spent}
+                    disabled={answered || spent || phase !== 'svara'}
                     style={{
-                      background: 'var(--card)', border: '2.5px solid var(--line)', borderRadius: 14,
-                      padding: '13px 10px', fontSize: 18, fontWeight: 900, boxShadow: '0 3px 0 var(--line)',
+                      background: reveal ? 'color-mix(in srgb, var(--mint) 22%, var(--card))' : 'var(--card)',
+                      border: `2.5px solid ${reveal ? 'var(--mint)' : 'var(--line)'}`, borderRadius: 14,
+                      padding: phase === 'svara' ? '13px 10px' : '8px 10px', fontSize: 18, fontWeight: 900, boxShadow: '0 3px 0 var(--line)',
                       fontFamily: 'inherit', color: ON_CARD_INK,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      opacity: spent ? 0.4 : 1,
+                      opacity: spent ? 0.4 : phase === 'feedback' && !reveal ? 0.55 : 1,
                     }}
                   >{isObjektIcon(choice.text) ? <ObjektIcon name={choice.text} size={44} /> : choice.text}</button>
                 )
@@ -490,7 +495,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
                     svar: 2" vore dessutom förvirrande när resten var rätt men kvoten fel. */}
                 <p style={{ margin: '4px 0 0', fontSize: 14, fontWeight: 800, color: ON_CARD_MUTED, display: layout ? 'none' : 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
                   Rätt svar: {task.answer.kind === 'numeric'
-                    ? `${String(task.answer.value).replace('.', ',').replace('-', '−')}${task.answer.unit ? ` ${task.answer.unit}` : ''}`
+                    ? `${sv(task.answer.value)}${task.answer.unit ? ` ${task.answer.unit}` : ''}`
                     : (() => {
                         const t = task.answer.choices.find((c) => c.correct)?.text ?? ''
                         return isObjektIcon(t) ? <ObjektIcon name={t} size={28} /> : t

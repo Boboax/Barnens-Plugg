@@ -423,7 +423,7 @@ export function SessionScreen() {
       } else {
         nextStep = isFK
           ? (strong ? 'Bra jobbat! 🌟' : 'Bra kämpat! 💪')
-          : `${strong ? 'Bra jobbat' : 'Bra kämpat'}! Tryck på en nod på kartan när du vill visa Pi vad du kan.`
+          : `${strong ? 'Bra jobbat' : 'Bra kämpat'}! Nästa pass fortsätter med ${trainedMoment.title}.`
       }
     } else {
       nextStep = isFK
@@ -442,9 +442,12 @@ export function SessionScreen() {
           ? `${chestPrefix}${correctCount} av ${slots.length} rätt! ${nextStep}${timeNote}`
           : `${chestPrefix}${correctCount} av ${slots.length} rätt${flawless ? ' — varenda en!' : '.'} ${nextStep}${streakHook}${timeNote}`}
         onDone={() => store.go(timeOut ? 'time-up' : 'home')}
+        // En väntande vän är passets bästa ögonblick: huvudknappen, inte en blek
+        // sidoknapp. store.go går själv förbi stenen på vägen till kartan.
+        buttonText={child.petProgress.encounter ? 'Det prasslar bakom en sten … ▶' : undefined}
         // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
         // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
-        secondaryText={child.petProgress.encounter ? 'Det prasslar bakom en sten …'
+        secondaryText={child.petProgress.encounter ? undefined
           : child.petProgress.pets.length > 0 && campAccess(child, new Date()) !== 'closed-before' && campAccess(child, new Date()) !== 'closed-after' && campAccess(child, new Date()) !== 'closed-work' ? 'Till Kvällslägret' : undefined}
         onSecondary={() => store.go('pet-home')}
         celebrate={strong}

@@ -139,6 +139,9 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
 
   const [index, setIndex] = useState(0)
   const [correct, setCorrect] = useState(0)
+  // Momenten barnet missade i striden: en förlust ska peka ut något att träna
+  // på. Kartan erbjöd annars bara samma strid igen (granskning dec 2026).
+  const [missed, setMissed] = useState<string[]>([])
   const [flash, setFlash] = useState<'hit' | 'miss' | null>(null)
   const [finished, setFinished] = useState(false)
   const [introDone, setIntroDone] = useState(false)
@@ -151,7 +154,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   // Direkt omförsök (obegränsade försök är kollens princip — som väktaren).
   const retry = (): void => {
     if (store.outOfTime()) return // inget nytt startas när dagens tid är slut
-    setIndex(0); setCorrect(0); setFlash(null); setFinished(false); setDuel(DUEL_IDLE)
+    setIndex(0); setMissed([]); setCorrect(0); setFlash(null); setFinished(false); setDuel(DUEL_IDLE)
     setRound((r) => r + 1)
   }
 
@@ -224,6 +227,10 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     const nextCorrect = correct + (result.correct ? 1 : 0)
     setCorrect(nextCorrect)
     setFlash(result.correct ? 'hit' : 'miss')
+    if (!result.correct) {
+      const id = MOMENTS.find((m) => m.generatorId === tasks[index].ref.generatorId)?.id
+      if (id) setMissed((l) => [...l, id])
+    }
     if (result.correct) friendly ? sfx.ratt() : sfx.skold()
     else friendly ? sfx.klick() : sfx.bossFniss()
     const bossFight = kind === 'boss'
@@ -250,6 +257,17 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   }
 
   if (finished) {
+    // Det moment som missades flest gånger blir förslaget.
+    const weakest = [...new Set(missed)].sort((x, y) => missed.filter((m) => m === y).length - missed.filter((m) => m === x).length)[0]
+    const afterLoss = weakest
+      ? {
+          buttonText: `Träna ${momentById(weakest).title} ▶`, onDone: () => store.startSession(weakest, true),
+          secondaryText: 'Försök igen', onSecondary: retry, exitText: 'Till kartan', onExit: () => store.go('home'),
+        }
+      : { buttonText: 'Försök igen ▶', onDone: retry, exitText: 'Till kartan', onExit: () => store.go('home') }
+    // En ny vän väntar: go('home') går förbi stenen först (store.go), så
+    // knappen ska säga det i stället för "Till kartan".
+    const onward = child.petProgress.encounter ? 'Det prasslar bakom en sten … ▶' : 'Till kartan ▶'
     if (kind === 'check') {
       return won
         ? <CheckWin moment={moment!} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
@@ -260,8 +278,8 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
       return won
-        ? <EndCard title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={() => store.go('home')} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} />
-        : <EndCard title={`${guardian.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Träna lite till och kom tillbaka starkare — väktaren väntar tålmodigt!`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" />
+        ? <EndCard title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} />
+        : <EndCard title={`${guardian.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill. Väktaren väntar tålmodigt!`} {...afterLoss} />
     }
     if (kind === 'boss' && boss && world) {
       // Bossreliken: en unik, kosmetisk trofé (lägret och kartan) — sparas
@@ -279,8 +297,8 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       }
       // Världsbossen är trofé-klimaxen när HELA världen är klar.
       return won
-        ? <EndCard title={`${boss.name} är besegrad!`} text={`"${boss.defeatLine}"`} onDone={() => store.go('home')} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" />
-        : <EndCard title={`${boss.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Träna dina moment lite till och kom tillbaka starkare!`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" />
+        ? <EndCard title={`${boss.name} är besegrad!`} text={`"${boss.defeatLine}"`} onDone={() => store.go('home')} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" />
+        : <EndCard title={`${boss.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill!`} {...afterLoss} />
     }
     return won
       ? <EndCard title="Diamantnivån klarad!" text={`Du klarade de allra svåraste uppgifterna i ${moment!.title}. Diamanten är din!`} onDone={() => store.go('home')} celebrate />

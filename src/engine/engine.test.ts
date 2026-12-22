@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChildProfile, SkillState } from '../domain/types'
-import { MOMENTS, momentById, momentsInWorld } from '../domain/curriculum'
+import { MOMENTS, momentById, momentsInWorld, YEAR_ORDER } from '../domain/curriculum'
 import { emptyPetProgress } from '../domain/pet-home'
 import { WORLDS } from '../domain/worlds'
 import { hasGenerator } from '../generators'
@@ -572,6 +572,16 @@ describe('prov: kunskapskoll, världsboss, diamant', () => {
     expect(tasks.length).toBe(WORLDBOSS_TASK_COUNT)
     // Frågor från flera olika moment i världen (inte bara ett).
     expect(new Set(tasks.map((t) => t.ref.generatorId)).size).toBeGreaterThan(1)
+  })
+
+  it('världsbossen trappar upp: högst tre uppvärmare, sedan världens två sista årskurser', () => {
+    for (let i = 0; i < 20; i++) {
+      const years = composeWorldBossTasks('talens-dal')
+        .map((t) => YEAR_ORDER.indexOf(MOMENTS.find((m) => m.generatorId === t.ref.generatorId)!.year))
+      expect([...years].sort((a, b) => a - b)).toEqual(years)
+      const top = [...new Set(MOMENTS.filter((m) => m.worldId === 'talens-dal').map((m) => YEAR_ORDER.indexOf(m.year)))].sort((a, b) => a - b).slice(-2)
+      expect(years.filter((y) => !top.includes(y)).length).toBeLessThanOrEqual(3)
+    }
   })
 
   it('diamantnivån håller sig till nivå 8–10', () => {

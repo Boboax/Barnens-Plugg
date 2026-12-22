@@ -111,7 +111,12 @@ export function weeklyReport(profile: ChildProfile, now: string): WeeklyReport {
   const pendingGuardian = pendingGuardianYear(profile)
   const trophyBoss = trophyBossWorldId(profile)
   const pendingBlixt = pendingBlixtKind(profile)
-  if (answers === 0) {
+  // Diagnosens svar räknas inte som träning — men ett nytt barn som just
+  // svarat på 28 frågor har inte varit borta.
+  const justPlaced = answers === 0 && profile.diagnosis.done && week.some((a) => a.context === 'diagnos')
+  if (justPlaced) {
+    notes.push(`Startdiagnosen är klar. ${current ? `Börjar med "${current.title}" (${areaName(current.area)}).` : pendingGuardian ? `Börjar med Årsväktaren för ${yearLabel(pendingGuardian)}, en genomgång av det diagnosen hoppade förbi.` : 'Första passet väntar.'}`)
+  } else if (answers === 0) {
     notes.push('Inga pass den här veckan — kanske dags för en mjuk påminnelse?')
   } else {
     if (current) notes.push(`Tränar just nu på "${current.title}" (${areaName(current.area)}).`)

@@ -84,7 +84,20 @@ const HINTS: Record<string, string> = {
   'problemlosning-flerstegs': 'Vad frågar uppgiften efter? Räkna ut en sak i taget — vad behöver du veta först?',
 }
 
+/** Moment med flera frågetyper: ledtråden måste handla om den fråga som
+    ställdes. "Läs tre siffror i taget" hjälper inte den som räknade fel på
+    2 673 + 1 000 (granskning dec 2026). */
+const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
+  'stora-tal': [
+    [/störst/, 'Räkna siffrorna först: flest siffror är störst. Är de lika många, jämför från vänster.'],
+    [/\+/, 'Vilken plats ändras när du lägger till? Räkna platserna från höger: ental, tiotal, hundratal, tusental.'],
+    [/Vilken siffra/, 'Räkna platserna från höger: ental, tiotal, hundratal, tusental, tiotusental.'],
+  ],
+}
+
 /** Momentets egen metodledtråd, eller undefined om momentet saknar en. */
-export function processHint(generatorId: string): string | undefined {
+export function processHint(generatorId: string, prompt = ''): string | undefined {
+  const byQuestion = BY_QUESTION[generatorId.replace(/^gen\./, '')]?.find(([re]) => re.test(prompt))
+  if (byQuestion) return byQuestion[1]
   return HINTS[generatorId.replace(/^gen\./, '')]
 }

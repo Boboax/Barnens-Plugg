@@ -4,6 +4,7 @@ import { generateTask, hasGenerator } from '../generators'
 import { freshSeed } from '../generators/rng'
 import { grantedYears, newSkillState, recomputeAvailability } from './progress'
 import { blixtBlockedMoments } from './blixt'
+import { taskKey } from './session'
 import { scheduleFirstReviewSpread } from './spaced-repetition'
 
 /* ============================================================
@@ -130,13 +131,18 @@ export function searchState(diagnosis: DiagnosisState, backbone: string[], year:
 }
 
 /** Nästa diagnosuppgift, eller null om trappstegsmetoden hittat taket. */
-export function nextDiagnosisTask(profile: ChildProfile): { momentId: string; task: Task } | null {
+/** Samma uppgift två gånger i rad såg ut som att appen hakat upp sig. */
+export function nextDiagnosisTask(profile: ChildProfile, justSeen: readonly string[] = []): { momentId: string; task: Task } | null {
   const backbone = diagnosisBackbone()
   const s = searchState(profile.diagnosis, backbone, profile.schoolYear)
   if (s.converged) return null
   const momentId = backbone[s.nextIndex]
   const moment = momentById(momentId)
-  return { momentId, task: generateTask(moment.generatorId!, DIAGNOSIS_LEVEL, freshSeed()) }
+  let task = generateTask(moment.generatorId!, DIAGNOSIS_LEVEL, freshSeed())
+  for (let i = 0; i < 8 && justSeen.includes(taskKey(task)); i++) {
+    task = generateTask(moment.generatorId!, DIAGNOSIS_LEVEL, freshSeed())
+  }
+  return { momentId, task }
 }
 
 /**

@@ -1,5 +1,5 @@
-import type { ChildProfile, DifficultyLevel, SchoolYear, SessionPlan, Task } from '../domain/types'
-import { MOMENTS_ORDERED, momentById, momentsInWorld } from '../domain/curriculum'
+import type { ChildProfile, DifficultyLevel, Moment, SchoolYear, SessionPlan, Task } from '../domain/types'
+import { MOMENTS_ORDERED, YEAR_ORDER, momentById, momentsInWorld } from '../domain/curriculum'
 import { generateTask, hasGenerator } from '../generators'
 import { freshSeed, createRng } from '../generators/rng'
 import { variedLevel, practiceLevel } from './rating'
@@ -195,7 +195,7 @@ export function composeCheckTasks(momentId: string, rating?: number): Task[] {
 }
 
 /** Samma uppgift = samma fråga, bild och facit (fröet får skilja). */
-const taskKey = (t: Task): string => {
+export const taskKey = (t: Task): string => {
   const facit = t.answer.kind === 'numeric' ? t.answer.value : t.answer.kind === 'choice' ? t.answer.choices.find((c) => c.correct)?.text : ''
   return `${t.prompt}|${JSON.stringify(t.visual)}|${facit}`
 }
@@ -203,17 +203,27 @@ const taskKey = (t: Task): string => {
 /**
  * Världsbossens frågor: blandat från HELA världens generatorförsedda moment
  * (ett riktigt slutprov för världen), nivå 5–7. Nya frön varje försök.
+ *
+ * Tre uppvärmare från världens tidiga år, resten från dess två sista, i
+ * stigande ordning: helt slumpvis dragning blandade "69 777 + 10 000" med
+ * "Hur många bollar ser du?", och klimaxet kändes inte som ett (dec 2026).
  */
 export function composeWorldBossTasks(worldId: string): Task[] {
   const moments = momentsInWorld(worldId).filter((m) => hasGenerator(m.generatorId))
   if (moments.length === 0) return []
   const rng = createRng(freshSeed())
-  const tasks: Task[] = []
-  for (let i = 0; i < WORLDBOSS_TASK_COUNT; i++) {
-    const m = rng.pick(moments)
-    tasks.push(generateTask(m.generatorId!, rng.pick([5, 6, 6, 7, 7] as const), freshSeed()))
-  }
-  return rng.shuffle(tasks)
+  const yearOf = (m: Moment): number => YEAR_ORDER.indexOf(m.year)
+  const lateYears = [...new Set(moments.map(yearOf))].sort((a, b) => a - b).slice(-2)
+  const late = moments.filter((m) => lateYears.includes(yearOf(m)))
+  const early = moments.filter((m) => !lateYears.includes(yearOf(m)))
+  // Täckning först, som hos väktaren: varje sent moment en gång innan slumpen.
+  const picked = early.length > 0 ? rng.shuffle(early).slice(0, 3) : []
+  picked.push(...rng.shuffle(late).slice(0, WORLDBOSS_TASK_COUNT - picked.length))
+  while (picked.length < WORLDBOSS_TASK_COUNT) picked.push(rng.pick(late))
+  // sort är stabil: inom samma årskurs behålls den slumpade ordningen.
+  return rng.shuffle(picked)
+    .sort((a, b) => yearOf(a) - yearOf(b))
+    .map((m) => generateTask(m.generatorId!, rng.pick([5, 6, 6, 7, 7] as const), freshSeed()))
 }
 
 /**

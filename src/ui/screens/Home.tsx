@@ -22,7 +22,7 @@ import { TestPanel } from '../testlage/TestPanel'
 import { worldTheme } from '../worldThemes'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { todayISO, useStore } from '../store'
-import { campAccess, displayStage, type CampAccess } from '../../engine/pet-home'
+import { campAccess, displayStage, petDay, type CampAccess } from '../../engine/pet-home'
 import { PetSprite } from '../components/camp/PetSprite'
 
 /* ============================================================
@@ -761,8 +761,10 @@ function HomeInner({ child }: { child: ChildProfile }) {
           <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 7 }}>
             <Icon name="bok" size={20} /> {gateStep ? 'Nästa steg' : 'Dagens pass · ca 15 min'}
           </div>
-          {!gateStep && (
-            <Row label="Uppvärmning: repetition" tag={due > 0 ? `${due} moment` : 'kort'} tagColor="rep" />
+          {/* Bara när något faktiskt ska repeteras: raden stod där även när
+              passet började direkt med nytt. */}
+          {!gateStep && due > 0 && (
+            <Row label="Uppvärmning: repetition" tag={`${due} moment`} tagColor="rep" />
           )}
           {/* När en grind väntar är NÄSTA STEG blixten/bossen — inte "Fritt läge". */}
           <Row
@@ -809,7 +811,9 @@ function HomeInner({ child }: { child: ChildProfile }) {
             {guardianIsNextStep && guardian ? `Möt ${guardian.name}! ⚔`
               : blixtIsNextStep ? 'Kör blixtpasset! ⚡'
               : checkIsNextStep ? 'Visa vad du kan! ⭐'
-              : hasStarted ? 'Fortsätt passet ▶' : 'Starta passet ▶'}
+              // Passet ÄR klart när barnet står här; "Fortsätt passet" lät som
+              // att något blivit avbrutet.
+              : child.petProgress.lastPracticeDay === petDay(new Date()) ? 'Ett pass till ▶' : 'Starta passet ▶'}
           </button>
         </div>
 
@@ -946,12 +950,12 @@ function HomeInner({ child }: { child: ChildProfile }) {
   )
 }
 
-/* Pis engångsförklaring av kartans noder: träna → klara Pis koll → nästa
-   öppnas — och när hela årskursen är klar vaknar Årsväktaren som öppnar
-   nästa år (Expeditionsmodellen). Så barnet förstår hur man tar sig vidare. */
+/* Pis engångsförklaring av kartans noder. Två rader räcker för att komma
+   igång: blixtpass, årsväktare och årskurser förklarar sig själva när de
+   dyker upp. Fem regler på rad före första trycket läste ingen (dec 2026). */
 function MapIntro({ onDone }: { onDone(): void }) {
   // Uppläsning för den som inte läser flytande (tap-to-hear, aldrig autoplay).
-  const spoken = 'Så funkar äventyret! Tryck på en nod och träna. Klara Pis vänliga koll så blir noden klar. Vissa vägar öppnas när du klarar ett blixtpass. När alla moment i din årskurs är klara vaknar Årsväktaren. Besegra väktaren så öppnas nästa årskurs!'
+  const spoken = 'Så funkar äventyret! Tryck där det lyser och träna. Klara Pis koll så öppnas nästa plats på vägen!'
   useEffect(() => () => stopSpeaking(), [])
   return (
     <div style={{
@@ -969,11 +973,8 @@ function MapIntro({ onDone }: { onDone(): void }) {
           )}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', fontSize: 13.5, fontWeight: 700, color: 'var(--ink)' }}>
-          <Legend icon="penna" bg="#FFDF94">Tryck på en nod och <b>träna</b> momentet.</Legend>
-          <Legend icon="kristall" bg="var(--mint)">Klara <b>Pis vänliga koll</b> så blir noden <b>klar</b> ✓.</Legend>
-          <Legend icon="blixt" bg="var(--sun)">Vissa vägar öppnas när du klarar ett <b>blixtpass</b> ⚡ — försök hur många gånger du vill!</Legend>
-          <Legend icon="svards" bg="var(--boss)">När <b>alla moment i din årskurs</b> är klara vaknar <b>Årsväktaren</b>.</Legend>
-          <Legend icon="las" bg="#D8D4C8"><b>Besegra väktaren</b> så öppnas <b>nästa årskurs</b>!</Legend>
+          <Legend icon="penna" bg="#FFDF94">Tryck där det <b>lyser</b> och träna.</Legend>
+          <Legend icon="kristall" bg="var(--mint)">Klara <b>Pis koll</b> så öppnas <b>nästa plats</b> på vägen!</Legend>
         </div>
         <button className="btn btn-primary" onClick={onDone} style={{ marginTop: 4 }}>Jag fattar! ▶</button>
       </div>

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nextDiagnosisTask, diagnosisBackbone, searchState, DIAGNOSIS_MAX_MS } from '../../engine/diagnosis'
+import { taskKey } from '../../engine/session'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
+import { DarkRealmStrip, RealmLit } from '../components/DarkRealm'
 import { HeroPicker } from '../components/HeroPicker'
 import { Icon } from '../components/Icon'
 import { Pi } from '../components/Pi'
@@ -27,8 +29,9 @@ export function DiagnosisScreen() {
   // (Utan memo skulle varje omritning — t.ex. tidräknarens tick — dra ett
   // nytt frö och byta siffror mitt framför barnet.)
   const probeCount = child?.diagnosis.probes.length ?? 0
+  const seenRef = useRef<string[]>([])
   const next = useMemo(
-    () => (child && !child.diagnosis.done ? nextDiagnosisTask(child) : null),
+    () => (child && !child.diagnosis.done ? nextDiagnosisTask(child, seenRef.current) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [child?.id, probeCount, child?.diagnosis.done],
   )
@@ -60,9 +63,9 @@ export function DiagnosisScreen() {
   if (passDone) {
     return (
       <Card>
-        <Pi mood="hejar" size={100} />
-        <h2 style={h2}>Nu känner jag dig, {child.name}!</h2>
-        <p style={p}>Jag hittade precis rätt nivå för dig. Äventyret i Matteriket väntar!</p>
+        <RealmLit hero={child.hero} />
+        <h2 style={h2}>Du tände hela riket, {child.name}!</h2>
+        <p style={p}>Nu känner jag dig, och jag vet var vi ska börja.</p>
         <button className="btn btn-primary" onClick={() => store.go('home')}>Till kartan ▶</button>
       </Card>
     )
@@ -86,9 +89,8 @@ export function DiagnosisScreen() {
         <Pi mood="glad" size={110} />
         <h2 style={h2}>Hej {child.name}! Jag är Pi.</h2>
         <p style={p}>
-          Ska vi lära känna varandra? Jag visar kluringar som börjar lätt och blir klurigare
-          allt eftersom — tills jag vet precis var vi ska börja. Vissa blir svåra, och det är
-          precis som det ska. Man kan inte svara fel på att lära känna någon!
+          Alla ljus i riket har slocknat. Varje kluring du provar tänder en bit till,
+          vad du än svarar! Vissa blir svåra, och det är precis som det ska.
         </p>
         {/* Ett förskolebarn kan inte läsa texten själv. */}
         {ttsAvailable() && (
@@ -102,6 +104,7 @@ export function DiagnosisScreen() {
   if (!next) return null // hanteras av useMemo ovan
 
   const handleComplete = (result: TaskResult): void => {
+    seenRef.current = [...seenRef.current, taskKey(next.task)]
     store.recordAnswer(next.task, result.correct, result.elapsedMs, 'diagnos', result.given, result.scratchPng)
     store.recordDiagnosisProbe(next.momentId, next.task.ref.level, result.correct)
     // Avgör lokalt om diagnosen är klar (profilen uppdateras asynkront):
@@ -126,10 +129,7 @@ export function DiagnosisScreen() {
     <div className="screen-fade" style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: 'calc(10px + env(safe-area-inset-top)) 16px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
         <button className="chip" onClick={store.leaveChild}>✕ Paus</button>
-        <div className="pbar" style={{ flex: 1 }}>
-          <i style={{ width: `${progress * 100}%`, background: 'var(--sun)' }} />
-        </div>
-        <span className="chip" style={{ color: '#EADFC6' }}>Vi lär känna varandra</span>
+        <DarkRealmStrip progress={progress} hero={child.hero} />
       </div>
       <TaskRunner
         key={`${probeCount}-${next.task.ref.seed}`}
@@ -142,8 +142,8 @@ export function DiagnosisScreen() {
 }
 
 /** Utan barnets namn: med molnröst skulle det annars skickas iväg. */
-const INTRO_SPOKEN = 'Hej! Jag är Pi. Ska vi lära känna varandra? Jag visar kluringar som börjar lätt och blir klurigare. '
-  + 'Vissa blir svåra, och det är precis som det ska. Man kan inte svara fel på att lära känna någon!'
+const INTRO_SPOKEN = 'Hej! Jag är Pi. Alla ljus i riket har slocknat. Varje kluring du provar tänder en bit till, vad du än svarar! '
+  + 'Vissa blir svåra, och det är precis som det ska.'
 
 const h2: React.CSSProperties = { fontSize: 26, fontWeight: 900, margin: 0, textAlign: 'center' }
 const p: React.CSSProperties = { color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, textAlign: 'center' }

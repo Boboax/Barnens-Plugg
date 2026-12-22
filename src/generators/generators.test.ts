@@ -358,3 +358,26 @@ describe('personaliserad namnpool', () => {
     expect(pickName(createRng(1))).not.toBe('')
   })
 })
+
+describe('spridning i liten addition (granskning dec 2026)', () => {
+  const prompts = (id: string, level: 2 | 4 | 6): string[] =>
+    Array.from({ length: 400 }, (_, i) => generateTask(id, level, (i + 1) * 7919).prompt)
+
+  it('"+ 1" dominerar aldrig', () => {
+    for (const id of ['gen.addition-0-10', 'gen.addition-0-20']) {
+      for (const level of [4, 6] as const) {
+        const ones = prompts(id, level).filter((p) => /\+ 1 =|^1 \+/.test(p)).length
+        expect(ones / 400, `${id} nivå ${level}`).toBeLessThan(0.3)
+      }
+    }
+  })
+
+  it('tiotalsövergången går alltid över eller till tian', () => {
+    for (const level of [2, 4, 6] as const) {
+      for (const p of prompts('gen.tiotalsovergang-20', level)) {
+        const m = /^(\d+) \+ (\d+) = \?$/.exec(p)
+        if (m) expect((Number(m[1]) % 10) + (Number(m[2]) % 10), p).toBeGreaterThanOrEqual(10)
+      }
+    }
+  })
+})
