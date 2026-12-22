@@ -44,55 +44,18 @@ import '../../styles/battle.css'
    - 'star': diamantnivån (nivå 8–10) efter att en nod är klar.
    ============================================================ */
 
-/* Årsväktaren: ritad väktarande (kåpa, lysande ögon, runsköld med årets
-   tecken) i årets egen färgton — ingen målad bild behövs, samma stil som
-   appens övriga SVG-konst. Besegrad: väktaren bugar och ögonen mjuknar. */
+/* Årsväktaren: målad beskyddare (Tillägg 16), en per årskurs, i samma stil
+   som världsbossarna. Vunnen strid: väktaren bugar för barnet. */
+const guardianImage = (g: YearGuardian, pose: '' | '-bugar'): string => `${import.meta.env.BASE_URL}art/boss/${g.art}${pose}.webp`
+
 function GuardianFigure({ guardian, state }: { guardian: YearGuardian; state: 'idle' | 'traffad' | 'besegrad' }) {
-  const h = guardian.hue
-  const cloak = `hsl(${h} 42% 34%)`
-  const cloakDark = `hsl(${h} 48% 22%)`
-  const cloakLight = `hsl(${h} 46% 46%)`
-  const beaten = state === 'besegrad'
-  const anim = state === 'traffad' ? 'shake-hard' : beaten ? 'pop-big' : 'float-soft'
+  // Bugningen ska finnas framme när sista skölden faller, inte laddas då.
+  useEffect(() => { new Image().src = guardianImage(guardian, '-bugar') }, [guardian])
   return (
-    <svg
-      viewBox="0 0 200 240" className={`guardian-figure ${anim}`} aria-hidden="true"
-      style={{
-        display: 'block',
-        transform: beaten ? 'rotate(6deg)' : undefined,
-        filter: beaten
-          ? 'drop-shadow(0 6px 10px rgba(0,0,0,.45)) saturate(.75)'
-          : `drop-shadow(0 6px 10px rgba(0,0,0,.45)) drop-shadow(0 0 16px hsl(${h} 80% 60% / .4))`,
-      }}
-    >
-      {/* Svävande kåpa: hätta + fladdrande fåll (ingen kropp — en väktarande). */}
-      <path d="M100 8 C60 8 44 46 44 78 L40 196 C60 182 72 198 88 188 C98 182 102 182 112 188 C128 198 140 182 160 196 L156 78 C156 46 140 8 100 8 Z"
-        fill={cloak} stroke={cloakDark} strokeWidth={5} strokeLinejoin="round" />
-      {/* Hättans innerskugga + ansiktsmörker. */}
-      <path d="M100 22 C72 22 60 50 60 76 L64 106 C76 96 124 96 136 106 L140 76 C140 50 128 22 100 22 Z" fill={cloakDark} />
-      <ellipse cx="100" cy="66" rx="30" ry="26" fill="#141020" />
-      {/* Ögon: lysande i strid, mjuka månar när väktaren är besegrad. */}
-      {beaten ? (
-        <>
-          <path d="M84 64 q6 7 12 0" stroke="#FFE9A0" strokeWidth={4} fill="none" strokeLinecap="round" />
-          <path d="M104 64 q6 7 12 0" stroke="#FFE9A0" strokeWidth={4} fill="none" strokeLinecap="round" />
-        </>
-      ) : (
-        <>
-          <ellipse cx="90" cy="64" rx="6.5" ry="8" fill="#FFE9A0" />
-          <ellipse cx="110" cy="64" rx="6.5" ry="8" fill="#FFE9A0" />
-        </>
-      )}
-      {/* Axelkant som ger kåpan volym. */}
-      <path d="M56 96 C76 86 124 86 144 96" stroke={cloakLight} strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.8} />
-      {/* Runskölden med årets tecken — sänkt och blek när striden är vunnen. */}
-      <g transform={beaten ? 'translate(30 176) rotate(-14)' : 'translate(58 108)'} opacity={beaten ? 0.55 : 1}>
-        <path d="M42 0 C58 6 70 6 84 0 L84 34 C84 58 66 72 42 80 C18 72 0 58 0 34 L0 0 C14 6 26 6 42 0 Z"
-          fill="#EADFC6" stroke="#6E5426" strokeWidth={5} strokeLinejoin="round" transform="scale(1)" />
-        <text x="42" y="46" textAnchor="middle" fontSize="30" fontWeight="900" fill={cloakDark}
-          fontFamily="inherit" style={{ letterSpacing: 1 }}>{guardian.rune}</text>
-      </g>
-    </svg>
+    <img
+      src={guardianImage(guardian, state === 'besegrad' ? '-bugar' : '')} alt="" draggable={false}
+      className={`guardian-figure guardian-figure--${state}${state === 'traffad' ? ' shake-hard' : ''}`}
+    />
   )
 }
 
@@ -301,7 +264,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
       return won
-        ? <EndCard title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
+        ? <EndCard guest={guardianImage(guardian, '-bugar')} title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
         : <EndCard title={`${guardian.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill. Väktaren väntar tålmodigt!`} {...afterLoss} />
     }
     if (kind === 'boss' && boss && world) {

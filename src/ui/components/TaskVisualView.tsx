@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { sfx } from '../../sound'
 import type { BarModelRow, TaskVisual } from '../../domain/types'
 import { isObjektIcon, ObjektIcon } from './Icon'
+import { Hundraplatta, Kloss, Stav } from './Klossar'
 
 /* ============================================================
    Visuellt stöd enligt CRA-principen: tiobasblock, tallinje,
@@ -81,9 +82,9 @@ function TaBort({ from, take, solved }: { from: { tens: number; ones: number }; 
                 <button key={i} disabled={solved} aria-label={off ? 'Borttagen stav' : 'En stav med tio'} aria-pressed={off}
                   onClick={() => { sfx.klick(); setGoneTens(toggle(goneTens, i)) }}
                   style={{
-                    width: 26, height: 118, padding: 0, borderRadius: 6, border: off ? '2px dashed #B9A67E' : 0,
-                    background: off ? 'transparent' : 'repeating-linear-gradient(180deg, transparent 0 10.3px, rgba(255,255,255,.55) 10.3px 11.8px), var(--primary)',
-                  }} />
+                    width: 26, height: 130, padding: 0, borderRadius: 6, border: off ? '2px dashed #B9A67E' : 0,
+                    background: 'transparent', display: 'flex', justifyContent: 'center',
+                  }}>{!off && <Stav index={i} height={130} />}</button>
               )
             })}
           </div>
@@ -97,8 +98,8 @@ function TaBort({ from, take, solved }: { from: { tens: number; ones: number }; 
                   onClick={() => { sfx.klick(); setGone(toggle(gone, i)) }}
                   style={{
                     width: size, height: size, padding: 0, borderRadius: 7,
-                    border: off ? '2px dashed #B9A67E' : '2px solid #D9533F', background: off ? 'transparent' : 'var(--coral)',
-                  }} />
+                    border: off ? '2px dashed #B9A67E' : 0, background: 'transparent', display: 'grid', placeItems: 'center',
+                  }}>{!off && <Kloss size={size - 4} />}</button>
               )
             })}
           </div>
@@ -125,6 +126,12 @@ function Tiobas({ groups, op = '+', solved = false }: { groups: { tens: number; 
     // key: nytt tal, nya klossar.
     return <TaBort key={`${a.tens}-${a.ones}-${b.tens}-${b.ones}-${solved}`} from={a} take={b} solved={solved} />
   }
+  // Samma skala för allt: staven är tio klossar hög och plattan lika hög som
+  // staven. En ensam platta, och bara ental, ritas stora så att de går att
+  // räkna och peka på.
+  const hundreds = groups.some((g) => g.hundreds)
+  const stav = hundreds ? (groups.length === 1 && !groups[0].tens && !groups[0].ones ? 160 : 100) : 110
+  const kloss = hundreds || groups.some((g) => g.tens) ? 12 : 26
   return (
     <div style={{ display: 'flex', gap: 22, justifyContent: 'center', alignItems: 'flex-end', flexWrap: 'wrap' }}>
       {groups.map((g, gi) => {
@@ -135,25 +142,17 @@ function Tiobas({ groups, op = '+', solved = false }: { groups: { tens: number; 
           <div key={gi} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             {gi > 0 && <span style={{ fontSize: 24, fontWeight: 900, color: 'var(--muted)', alignSelf: 'center' }}>{op}</span>}
             <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'flex-end', opacity: removed ? 0.5 : 1 }}>
-              {Array.from({ length: g.hundreds ?? 0 }).map((_, i) => (
-                <div key={`h${i}`} style={{
-                  width: 34, height: 34, borderRadius: 5, background: 'var(--sun)',
-                  backgroundImage: 'repeating-linear-gradient(0deg, transparent 0 6px, rgba(255,255,255,.5) 6px 7px), repeating-linear-gradient(90deg, transparent 0 6px, rgba(255,255,255,.5) 6px 7px)',
-                }} />
-              ))}
-              <div style={{ display: 'flex', gap: 4 }}>
-                {Array.from({ length: g.tens }).map((_, i) => (
-                  <div key={`t${i}`} style={{
-                    width: 13, height: 78, borderRadius: 4, background: 'var(--primary)',
-                    backgroundImage: 'repeating-linear-gradient(180deg, transparent 0 6.8px, rgba(255,255,255,.5) 6.8px 7.8px)',
-                  }} />
-                ))}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 13px)', gap: 4 }}>
-                {Array.from({ length: g.ones }).map((_, i) => (
-                  <div key={`o${i}`} style={{ width: 13, height: 13, borderRadius: 4, background: 'var(--coral)' }} />
-                ))}
-              </div>
+              {Array.from({ length: g.hundreds ?? 0 }).map((_, i) => <Hundraplatta key={`h${i}`} size={stav} />)}
+              {g.tens > 0 && (
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {Array.from({ length: g.tens }).map((_, i) => <Stav key={`t${i}`} index={i} height={stav} />)}
+                </div>
+              )}
+              {g.ones > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: `repeat(5, ${kloss}px)`, gap: kloss > 20 ? 5 : 3 }}>
+                  {Array.from({ length: g.ones }).map((_, i) => <Kloss key={`o${i}`} size={kloss} />)}
+                </div>
+              )}
               {/* Överstrykning: tydligt "borttaget" vid subtraktion. */}
               {removed && (
                 <span aria-hidden="true" style={{

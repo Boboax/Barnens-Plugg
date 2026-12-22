@@ -186,8 +186,7 @@ const THINGS: [string, string, string][] = [
   ['klistermärke', 'klistermärken', 'klistermarke'],
   ['snäcka', 'snäckor', 'snacka'],
   ['kotte', 'kottar', 'kotte'],
-  // Bollen är ur bruk: bilden har genomskinliga hål där de svarta fälten
-  // skulle sitta (friläggningen tog dem). Tillbaka när en ny är levererad.
+  ['boll', 'bollar', 'boll'],
   ['bulle', 'bullar', 'bulle'],
 ]
 export const pickThing = (rng: Rng): [string, string, string] => rng.pick(THINGS)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { entalBild, STAV_RATIO, stavBild } from '../Klossar'
 
 /* Bilderna till minilektionerna (domain/lessons.ts). Varje lektion är en
    ren funktion av scenens nummer: samma steg ger alltid samma bild, så
@@ -787,8 +788,7 @@ const Vaxling: LessonVisual = ({ step }) => {
     <g>
       {[0, 1, 2, 3].map((i) => (
         <g key={i} className="ls" style={{ ...fade(!stickGone(i)), transform: stickGone(i) && i === 3 ? 'translateX(90px)' : 'none' }}>
-          <rect x={22 + i * 26} y={46} width={18} height={100} rx={3} fill={PRIMARY} stroke={INK} strokeWidth={2} />
-          {Array.from({ length: 9 }, (_, k) => <line key={k} x1={22 + i * 26} x2={40 + i * 26} y1={56 + k * 10} y2={56 + k * 10} stroke={INK} strokeWidth={1} opacity={0.5} />)}
+          <FilmStav index={i} x={30 + i * 24} y={40} h={110} />
         </g>
       ))}
       {Array.from({ length: 12 }, (_, i) => {
@@ -797,14 +797,12 @@ const Vaxling: LessonVisual = ({ step }) => {
         const removed = step >= 3 && i >= 5
         const [x, y] = cube(i)
         return (
-          <rect
-            key={i}
-            className="ls"
-            x={x} y={y} width={17} height={17} rx={2}
-            fill={exchanged ? CORAL : SUN}
-            stroke={INK} strokeWidth={1.8}
-            style={{ ...fade(visible && !removed, exchanged ? 600 + (i - 2) * 80 : 0), transform: removed ? 'translateY(-24px)' : 'none' }}
-          />
+          <g key={i} className="ls" style={{ ...fade(visible && !removed, exchanged ? 600 + (i - 2) * 80 : 0), transform: removed ? 'translateY(-24px)' : 'none' }}>
+            {/* Klossarna ur växlingen behåller stavens färg: de ÄR staven, i bitar. */}
+            {exchanged
+              ? <svg x={x} y={y} width={17} height={17} viewBox="19 3 122 120"><image href={stavBild(3)} width={160} height={1200} /></svg>
+              : <image href={entalBild} x={x} y={y} width={17} height={17} />}
+          </g>
         )
       })}
       <rect className="ls" x={170} y={124} width={50} height={33} rx={6} fill="none" stroke={CORAL} strokeWidth={2.5} strokeDasharray="5 4" style={fade(step === 1)} />
@@ -1747,23 +1745,28 @@ function NumLine({ min, max, x0 = 22, x1 = 298, y, every = 1, labelEvery = 1, fo
 }
 const lineX = (min: number, max: number, x0 = 22, x1 = 298) => (n: number): number => x0 + ((n - min) / (max - min)) * (x1 - x0)
 
-/** Tiostavar och entalskuber. */
-function Base10({ x, y, tens, ones, tenColor = PRIMARY, oneColor = SUN, labelsFrom, delayStep = 0 }: {
-  x: number; y: number; tens: number; ones: number; tenColor?: string; oneColor?: string; labelsFrom?: number; delayStep?: number
+/** En målad tiostav i filmen, h hög. x är blockens vänsterkant (bilden har
+    en åttondels luft på var sida). Samma färgordning som i uppgifterna. */
+function FilmStav({ index, x, y, h }: { index: number; x: number; y: number; h: number }) {
+  return <image href={stavBild(index)} x={x - h * STAV_RATIO / 8} y={y} width={h * STAV_RATIO} height={h} />
+}
+
+/** Tiostavar och entalskuber, samma målade klossar som i uppgifterna. */
+const STAV_H = 90
+function Base10({ x, y, tens, ones, delayStep = 0 }: {
+  x: number; y: number; tens: number; ones: number; delayStep?: number
 }) {
   return (
     <g>
       {Array.from({ length: tens }, (_, i) => (
         <g key={`t${i}`} className="ls" style={fade(true, i * delayStep)}>
-          <rect x={x + i * 16} y={y} width={12} height={70} rx={2} fill={tenColor} stroke={INK} strokeWidth={1.5} />
-          {Array.from({ length: 9 }, (_, k) => <line key={k} x1={x + i * 16} x2={x + i * 16 + 12} y1={y + 7 * (k + 1)} y2={y + 7 * (k + 1)} stroke={INK} strokeWidth={0.6} />)}
+          <FilmStav index={i} x={x + i * 14} y={y} h={STAV_H} />
         </g>
       ))}
       {Array.from({ length: ones }, (_, j) => (
-        <rect key={`o${j}`} className="ls" x={x + tens * 16 + 8 + (j % 5) * 15} y={y + 70 - 14 - Math.floor(j / 5) * 15} width={12} height={12} rx={2}
-          fill={oneColor} stroke={INK} strokeWidth={1.5} style={fade(true, (tens + j) * delayStep)} />
+        <image key={`o${j}`} href={entalBild} className="ls" x={x + tens * 14 + 6 + (j % 5) * 14} y={y + STAV_H - 12 - Math.floor(j / 5) * 14} width={12} height={12}
+          style={fade(true, (tens + j) * delayStep)} />
       ))}
-      {labelsFrom !== undefined && null}
     </g>
   )
 }
@@ -2084,7 +2087,7 @@ const Positionssystem: LessonVisual = ({ step }) => {
   return (
     <g>
       <g className="ls" style={fade(step >= 1)}>
-        <Base10 x={20} y={70} tens={swap ? 7 : 4} ones={step >= 2 ? (swap ? 4 : 7) : 0} delayStep={step === 1 || step === 2 ? 350 : 0} />
+        <Base10 x={20} y={50} tens={swap ? 7 : 4} ones={step >= 2 ? (swap ? 4 : 7) : 0} delayStep={step === 1 || step === 2 ? 350 : 0} />
       </g>
       <text x={262} y={124} textAnchor="middle" fontSize={56} fontWeight={900}>
         <tspan fill={PRIMARY}>{swap ? 7 : 4}</tspan><tspan fill={'#C9922A'}>{swap ? 4 : 7}</tspan>
@@ -2102,10 +2105,11 @@ const Positionssystem: LessonVisual = ({ step }) => {
 
 const AddSub100: LessonVisual = ({ step }) => (
   <g>
-    <rect className="ls" x={24} y={46} width={110} height={84} rx={8} fill={SUN_SOFT} style={fade(step === 1)} />
-    <Base10 x={34} y={54} tens={3} ones={0} />
-    <g transform="translate(84 0)"><Base10 x={0} y={54} tens={0} ones={4} /></g>
-    <Base10 x={186} y={54} tens={2} ones={5} tenColor={CORAL} />
+    <rect className="ls" x={26} y={26} width={56} height={106} rx={8} fill={SUN_SOFT} style={fade(step === 1)} />
+    <rect className="ls" x={178} y={26} width={42} height={106} rx={8} fill={SUN_SOFT} style={fade(step === 1)} />
+    <Base10 x={34} y={34} tens={3} ones={0} />
+    <g transform="translate(84 0)"><Base10 x={0} y={34} tens={0} ones={4} /></g>
+    <Base10 x={186} y={34} tens={2} ones={5} />
     <text x={160} y={100} textAnchor="middle" fontSize={26} fontWeight={900} fill={INK}>+</text>
     <Caption x={160} y={160} size={18} visible={step === 0} color={INK}>34 + 25</Caption>
     <Caption x={160} y={160} size={18} visible={step === 1} color={PRIMARY}>30 + 20 = 50</Caption>
@@ -2204,8 +2208,8 @@ const Dubbelt: LessonVisual = ({ step }) => {
         })}
       </g>
       <g className="ls" style={fade(tens)}>
-        <Base10 x={40} y={64} tens={4} ones={0} />
-        <Base10 x={200} y={64} tens={4} ones={0} tenColor={CORAL} />
+        <Base10 x={56} y={56} tens={4} ones={0} />
+        <Base10 x={210} y={56} tens={4} ones={0} />
       </g>
       <Caption x={160} y={40} size={20} visible={step === 0} color={INK}>4</Caption>
       <Caption x={160} y={40} size={20} visible={step === 1} color={MINT}>dubbelt så mycket som 4 är 8</Caption>
