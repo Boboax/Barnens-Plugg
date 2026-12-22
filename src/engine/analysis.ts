@@ -1,4 +1,4 @@
-import type { AnswerRecord, ChildProfile, Household, MisconceptionTag, SchoolYear } from '../domain/types'
+import type { AnswerRecord, ChildProfile, Household, MisconceptionTag, SchoolYear, UseCounts } from '../domain/types'
 import { MOMENTS } from '../domain/curriculum'
 import { practiceLevel } from './rating'
 import { dayStats } from './daily'
@@ -19,6 +19,8 @@ import { masteredCount } from './pet-home'
      går att återskapa exakt (generatorerna är deterministiska, princip 1),
      så frågetexten (där barnets och syskonens namn kan stå) behövs aldrig.
    - Nivån per moment, dag-för-dag-signalerna och tiden.
+   - Räknare för hur appen används: avbrutna pass, sedda och överhoppade
+     genomgångar, bossens tur, "För svårt?" och lägerbesök.
    ============================================================ */
 
 export const ANALYSIS_KIND = 'barnens-plugg-analys'
@@ -56,6 +58,10 @@ export interface AnalysisChild {
     date: string; activeMinutes: number; idleMinutes: number; campMinutes: number
     answers: number; trained: number; correct: number; guesses: number
     medianSeconds: number | null; sessions: number; verdict: string
+    /** Hur appen användes (engine/use-counts.ts). Saknas = inget räknat. */
+    use?: UseCounts[string]
+    /** Spärrens händelser: gissade, kämpade, tryckte "För svårt?". */
+    struggles: { gissar: number; kampar: number; forSvart: number }
   }[]
   blixt: { kind: string; best: number; tier?: number; cleared?: boolean }[]
   answers: AnalysisAnswer[]
@@ -63,7 +69,7 @@ export interface AnalysisChild {
 
 export interface AnalysisSnapshot {
   kind: typeof ANALYSIS_KIND
-  version: 1
+  version: 2
   createdAt: string
   appVersion?: string
   days: number
@@ -106,10 +112,14 @@ function childSnapshot(child: ChildProfile, index: number, now: Date, days: numb
     // föräldern); siffrorna räcker för en granskning.
     days: dates.map((d) => {
       const s = dayStats(child, d)
+      const stops = (child.struggles ?? []).filter((e) => e.at.slice(0, 10) === d)
+      const count = (kind: string): number => stops.filter((e) => e.kind === kind).length
       return {
         date: d, activeMinutes: s.activeMinutes, idleMinutes: s.idleMinutes, campMinutes: s.campMinutes,
         answers: s.answers, trained: s.trained, correct: s.correct, guesses: s.guesses,
         medianSeconds: s.medianSeconds, sessions: s.sessions, verdict: s.verdict,
+        use: child.useCounts?.[d],
+        struggles: { gissar: count('gissar'), kampar: count('kampar'), forSvart: count('for-svart') },
       }
     }),
     blixt: Object.entries(child.blixt ?? {}).map(([kind, r]) => ({ kind, best: r!.best, tier: r!.tier, cleared: r!.cleared })),
@@ -128,7 +138,7 @@ function childSnapshot(child: ChildProfile, index: number, now: Date, days: numb
 export function analysisSnapshot(household: Household, now: Date, appVersion?: string, days = ANALYSIS_DAYS): AnalysisSnapshot {
   return {
     kind: ANALYSIS_KIND,
-    version: 1,
+    version: 2,
     createdAt: now.toISOString(),
     appVersion,
     days,

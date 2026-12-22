@@ -303,6 +303,10 @@ publikt för Pages på gratisplanen.
 - **Uppgiftens layout** styrs av container queries (`.task-scroll` i
   `global.css`). Ändras något ovanför svarsknapparna: mät att de syns utan
   att rulla i 768×1024, 1024×768 och 1180×820 för ALLA generatorer.
+- **Räknarna för hur appen används** (dec 2026, `engine/use-counts.ts`,
+  `store.countUse`) finns BARA för förälderns analysunderlag. De får aldrig
+  styra nivå, tid eller belöning, aldrig visas för barnet och aldrig bära
+  text eller namn. Ny räknare: lägg till i `UseEvent`.
 - **Kladdbilder är stora**: ringbuffert på 20 per barn (`store.tsx`). Öka inte
   utan att tänka på iPadens lagringskvot.
 - **Animationer**: respektera `prefers-reduced-motion` (konfetti och CSS gör

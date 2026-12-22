@@ -89,6 +89,11 @@ export function PetHomeScreen() {
   const child = store.activeChild
   useDocumentBackground('#121c27') // iPad-remsan följer lägrets nattkant
   useEffect(() => () => stopSpeaking(), [])
+  const counted = useRef(false)
+  useEffect(() => {
+    if (!counted.current) { counted.current = true; store.countUse('lagerBesok') }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   if (!child) return null
   return <Camp child={child} />
 }

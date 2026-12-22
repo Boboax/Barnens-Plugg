@@ -20,6 +20,8 @@ const kid = (name: string): ChildProfile => ({
   ],
   diagnosis: { done: true, passesDone: 2, passesTotal: 2, probes: [] },
   dailyLimitMinutes: 20, usageSeconds: { '2026-10-19': 900 }, chatEnabled: true,
+  useCounts: { '2026-10-19': { passBorjat: 2, passKlart: 1 } },
+  struggles: [{ at: '2026-10-19T15:01:00Z', momentId: 'add-sub-0-20', kind: 'for-svart' }],
   streak: { days: 4, lastActiveDate: '2026-10-19' }, petProgress: emptyPetProgress(),
 })
 
@@ -35,6 +37,12 @@ describe('analysunderlaget', () => {
 
   it('tar med senaste två veckornas svar, återskapbara via generator/nivå/frö', () => {
     expect(snap.children[0].answers).toEqual([expect.objectContaining({ generatorId: 'gen.add-sub-0-20', level: 4, seed: 99, correct: false })])
+  })
+
+  it('visar hur appen användes den dagen', () => {
+    const day = snap.children[0].days.find((d) => d.date === '2026-10-19')!
+    expect(day.use).toEqual({ passBorjat: 2, passKlart: 1 })
+    expect(day.struggles).toEqual({ gissar: 0, kampar: 0, forSvart: 1 })
   })
 
   it('visar nivån per öppet moment men inte låsta', () => {

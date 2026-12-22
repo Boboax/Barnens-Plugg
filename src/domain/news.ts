@@ -5,7 +5,7 @@
 
 export interface NewsItem {
   /** Datum, ÅÅÅÅ-MM-DD. Unikt: det är också nyckeln för "har läst". Två
-      publiceringar samma dag: den senare får b efter datumet, så att den som
+      publiceringar samma dag: den senare får b (sedan c) efter datumet, så att den som
       redan läst den första ändå får se den. */
   date: string
   title: string
@@ -13,6 +13,14 @@ export interface NewsItem {
 }
 
 export const NEWS: readonly NewsItem[] = [
+  {
+    date: '2026-12-22c',
+    title: 'Analysunderlaget visar mer',
+    lines: [
+      'Appen räknar nu avbrutna pass, genomgångar, bossens tur och besök i lägret. Räknarna stannar på enheten och syns inte för barnet.',
+      'De följer bara med om du själv sparar och skickar analysunderlaget under Säkerhet. Där finns inga namn.',
+    ],
+  },
   {
     date: '2026-12-22b',
     title: 'Bossen räknar fel, och Översikt visar vad som hakar',

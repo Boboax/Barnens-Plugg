@@ -40,7 +40,7 @@ const formatAnswer = (task: Task): string =>
     ? `${String(task.answer.value).replace('.', ',').replace('-', '−')}${task.answer.unit ? ` ${task.answer.unit}` : ''}`
     : task.answer.choices.find((c) => c.correct)?.text ?? ''
 
-export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void }) {
+export function PiVisar({ momentId, onDone, onSkip = onDone }: { momentId: string; onDone(): void; onSkip?(): void }) {
   const { activeChild } = useStore()
   const year = activeChild?.schoolYear ?? '3'
   const youngest = year === 'F' || year === '1'
@@ -112,7 +112,7 @@ export function PiVisar({ momentId, onDone }: { momentId: string; onDone(): void
       : <>Nu gör vi en <strong>tillsammans</strong>. Du svarar — jag hjälper dig om det behövs!</>
 
   const skip = canSkip && stage !== 'together' && (
-    <button className="chip" onClick={() => { stopSpeaking(); onDone() }}>Jag kan redan ▶</button>
+    <button className="chip" onClick={() => { stopSpeaking(); onSkip() }}>Jag kan redan ▶</button>
   )
 
   if (stage === 'together' && together) {
