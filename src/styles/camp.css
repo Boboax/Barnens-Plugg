@@ -37,13 +37,12 @@
 }
 .camp-find-scene { position: relative; width: 260px; height: 250px; flex-shrink: 0; }
 .camp-moss-stone {
-  position: absolute; left: 10%; bottom: 10%; width: 80%; height: 43%; z-index: 2;
-  border-radius: 55% 48% 30% 25%; border-top: 12px solid #627948;
-  background: radial-gradient(ellipse at 25% 20%, #a4ba6e, transparent 35%), var(--tex-stone, #6b6f68);
-  box-shadow: 0 12px 15px #10131677, inset -15px -10px 20px #25352677;
+  /* Målad sten (Tillägg 16). Underkanten är grästuvor, därför ingen skugga. */
+  position: absolute; left: -4%; bottom: 4%; width: 108%; aspect-ratio: 1000 / 560; z-index: 2;
+  background: center bottom / contain no-repeat;
 }
 .camp-find-scene img { position: absolute; left: 14%; width: 180px; transition: transform .6s ease; }
-.camp-peeking { bottom: 25%; transform: translateY(28px); }
+.camp-peeking { bottom: 47%; transform: translateY(28px); }
 .camp-found { bottom: 30%; transform: translateY(-15px); z-index: 3; filter: drop-shadow(0 0 20px #e9e9a688); }
 .camp-story {
   max-width: 450px; padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px;

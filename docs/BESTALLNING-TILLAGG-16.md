@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 16 (dec 2026) — Årsväktarna och räknematerialet
 
-**Status: BESTÄLLD, bild 1–19.** Bild 20–24 (Hoppbäcken) målas INTE nu: de väntar på att barnen har provat leken. Dokumentet är hela beställningen och går att läsa för sig.
+**Status: LEVERERAD och inbyggd 2026-12-22, bild 1–19.** Dessutom kom fem färgade tiostavar (turkos, korall, grön, lila, blå) som används i stället för nr 15, i fast ordning från vänster. Bild 20–24 (Hoppbäcken) målas INTE nu: de väntar på att barnen har provat leken. Dokumentet är hela beställningen och går att läsa för sig.
 
 ## Uppdraget i korthet
 

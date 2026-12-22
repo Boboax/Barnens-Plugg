@@ -10,6 +10,7 @@ import { speak, stopSpeaking } from '../../tts'
 import { fireConfetti } from '../fx/confetti'
 import { useStore } from '../store'
 import { useDocumentBackground } from '../useDocumentBackground'
+import { campImage } from '../components/camp/campArt'
 import { CampView } from '../components/camp/CampView'
 import { CampShop, type ShopTab } from '../components/camp/CampShop'
 import { CampStations, STATIONS, stationName, type StationId } from '../components/camp/CampStations'
@@ -410,7 +411,7 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
   return (
     <section className="camp-discovery" style={{ backgroundImage: `url(${worldImage(world.id)})` }}>
       <div className={`camp-find-scene${revealed ? ' is-met' : ''}`} onClick={lift} aria-hidden="true">
-        <div className="camp-moss-stone" />
+        <div className="camp-moss-stone" style={{ backgroundImage: `url(${campImage('lager-mossesten')})` }} />
         {/* En ny vän är alltid en unge — den växer med barnets lärande. */}
         <img className={revealed ? 'camp-found' : 'camp-peeking'} src={petStageImage(species.id, 1)} alt="" />
       </div>

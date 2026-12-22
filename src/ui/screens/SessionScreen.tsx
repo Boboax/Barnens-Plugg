@@ -689,7 +689,7 @@ export function SessionScreen() {
   )
 }
 
-export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit, extra }: {
+export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit, extra, guest }: {
   title: string; text: string; onDone(): void; buttonText?: string; celebrate?: boolean
   /** grand = spelets KLIMAX (världsboss): större fanfar, guldband, tredje
       konfettivåg — klimax ska kännas skilt från en bra vardagsdag. */
@@ -701,6 +701,8 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
   exitText?: string; onExit?(): void
   /** Visas mellan texten och knapparna (t.ex. missade frågor). */
   extra?: React.ReactNode
+  /** Bild som står bredvid hjälten i stället för Pi (väktaren som bugar). */
+  guest?: string
 }) {
   const store = useStore()
   const hero = store.activeChild?.hero
@@ -777,9 +779,11 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
         {celebrate && hero
           ? <div className="bounce-in" style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
               <HeroImg kind={hero} variant="figur" style={{ height: 200, width: 'auto', maxWidth: 170, filter: 'drop-shadow(0 8px 14px rgba(0,0,0,.6)) drop-shadow(0 0 26px rgba(255,201,77,.45))' }} />
-              <Pi mood="hejar" size={70} />
+              {guest
+                ? <img src={guest} alt="" style={{ height: 230, width: 'auto', filter: 'drop-shadow(0 8px 14px rgba(0,0,0,.6))' }} />
+                : <Pi mood="hejar" size={70} />}
             </div>
-          : <div className="bounce-in"><Pi mood="hejar" size={110} /></div>}
+          : <div className="bounce-in">{guest ? <img src={guest} alt="" style={{ display: 'block', height: 230 }} /> : <Pi mood="hejar" size={110} />}</div>}
         {/* Guldbandet: bara vid grand (världsboss) — "VÄRLD ERÖVRAD". */}
         {grand && grandBanner && (
           <div className="pop-big display" style={{

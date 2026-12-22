@@ -14,6 +14,15 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
+    date: '2026-12-22d',
+    title: 'Årsväktarna är målade, och hela riket förändras',
+    lines: [
+      'De sju årsväktarna är nu målade figurer som bugar när barnet klarat striden.',
+      'Alla världar på kartan förändras när barnet hittat världsgåvan och besegrat världsbossen. Pi pekar ut det första gången.',
+      'Tiostavar, ental och hundraplattor är målade träklossar, både i uppgifterna och i genomgångarna.',
+    ],
+  },
+  {
     date: '2026-12-22c',
     title: 'Analysunderlaget visar mer',
     lines: [

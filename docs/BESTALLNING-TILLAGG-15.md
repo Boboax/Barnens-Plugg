@@ -1,6 +1,6 @@
 # Grafikbeställning · Tillägg 15 (dec 2026) — Riket förändras i alla världar
 
-**Status: BESTÄLLD.** Dokumentet är hela beställningen och går att läsa för sig. Det är fortsättningen på Tillägg 13, där Urtalens dal fick blommor och en bro.
+**Status: LEVERERAD och inbyggd 2026-12-22** (alla 12). Tre rutor blev andra än beställningens: Delningsbron är bredare så att fästena står på klippan, Procentspöket är flyttat från kristallen, och runplattorna är spegelvända längs stigens krök. Rätt rutor står i `src/domain/map-changes.ts`. Dokumentet är hela beställningen och går att läsa för sig. Det är fortsättningen på Tillägg 13, där Urtalens dal fick blommor och en bro.
 
 ## Uppdraget i korthet
 

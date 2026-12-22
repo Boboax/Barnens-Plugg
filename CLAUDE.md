@@ -232,9 +232,17 @@ publikt för Pages på gratisplanen.
   vilken målad bild som läggs på rikeskartan för en världsgåva eller en
   bossrelik, i kartans egna pixlar. Vad som syns styrs bara av `worldGifts`
   och `conqueredWorlds`; `seenMapChanges` minns vad Pi redan pekat ut.
-  Prov i Urtalens dal — världar utan målade bilder har de runda märkena
-  kvar. Ny bild: kontrollera i närbild att foten står på mark (en bro ska
+  Alla sju världar har två bilder var sedan Tillägg 15.
+  Ny bild: kontrollera i närbild att foten står på mark (en bro ska
   gå från strand till strand), och att ingen ring, skylt eller talsten täcks.
+- **Räknematerialet är målade klossar** (dec 2026, Tillägg 16):
+  `ui/components/Klossar.tsx` används av både uppgifterna och filmerna.
+  En stav är tio block, en platta tio gånger tio, och entalen ritas i samma
+  skala som stavens block. Stavarnas färger (fast ordning, om igen efter fem)
+  gör dem räknebara men BETYDER inget: skriv aldrig "de blå stavarna" i en
+  uppgift eller ledtråd.
+- **Årsväktarna** har två målade poser, `<art>` och `<art>-bugar`
+  (`domain/guardians.ts`), också på segerkortet (`EndCard guest`).
 - **Bildbudgeten har två högar** (dec 2026, `src/art-budget.test.ts`):
   INSTALLATIONEN (allt i `public/art` utom lägret) precachas och får väga
   högst 10 MB; KVÄLLSLÄGRET (`public/art/camp`, tak 24 MB, höjt dec 2026) hämtas först när

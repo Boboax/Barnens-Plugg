@@ -59,7 +59,9 @@
 .battle-boss--defeat { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)) saturate(.8); }
 .battle-boss--emoji { font-size: 96px; line-height: 1; height: auto; }
 
-.guardian-figure { width: 190px; height: 228px; }
+.guardian-figure { display: block; width: 190px; height: 228px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+/* Väktaren står på marken: den andas, men svävar inte. */
+.guardian-figure--idle { animation: battle-breathe 3.6s ease-in-out infinite; transform-origin: center bottom; }
 
 /* ---------- Anfallen över scenen ---------- */
 
@@ -208,7 +210,7 @@
      skärmen vid uppgifter med bild (granskningen dec 2026). Stående får
      figuren vara liten, och regeltexten — som barnet redan läst i liggande
      läge eller på introt — ger plats åt uppgiften. */
-  .battle-solo-layout .battle-side-panel svg { max-height: 104px; width: auto; }
+  .battle-solo-layout .battle-side-panel svg, .battle-solo-layout .battle-side-panel .guardian-figure { max-height: 116px; width: auto; }
   .battle-solo-layout .battle-side-panel { flex-wrap: nowrap; }
   .battle-solo-layout .battle-side-panel > .battle-note { display: none; }
   .battle-solo-layout .battle-side-panel > .card { flex: 1 1 0; min-width: 0; }
@@ -248,7 +250,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .battle-hero, .battle-boss { animation: none !important; }
+  .battle-hero, .battle-boss, .guardian-figure { animation: none !important; }
   .battle-projectile, .battle-impact { display: none; }
 }
 
