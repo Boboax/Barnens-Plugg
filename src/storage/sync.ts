@@ -222,7 +222,8 @@ export function mergeHouseholds(local: Household, remote: Household | null): Hou
   const rewards = mergeRewards(local.rewards ?? [], remote.rewards ?? [], goneRewards, childKept)
   const rewardsSame = rewards === local.rewards && goneRewards.size === localGone.length
   const chatLog = mergeChatLog(local.chatLog ?? [], remote.chatLog ?? [], childKept)
-  if (!childrenChanged && !newlyRemoved && rewardsSame && chatLog === local.chatLog && schemaVersion === local.schemaVersion) return local
+  const shareNewer = (remote.analysisShare?.at ?? '') > (local.analysisShare?.at ?? '')
+  if (!shareNewer && !childrenChanged && !newlyRemoved && rewardsSame && chatLog === local.chatLog && schemaVersion === local.schemaVersion) return local
   return {
     ...local,
     children: [...byId.values()],
@@ -230,6 +231,7 @@ export function mergeHouseholds(local: Household, remote: Household | null): Hou
     removedRewardIds: goneRewards.size > 0 ? [...goneRewards] : undefined,
     chatLog,
     removedChildIds: removed.size > 0 ? [...removed] : undefined,
+    ...(shareNewer ? { analysisShare: remote.analysisShare } : {}),
     schemaVersion,
   }
 }

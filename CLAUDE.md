@@ -39,7 +39,10 @@ uttryckligen förstått avvägningen (dokumenterad i `docs/PEDAGOGIK.md`).
 6. **All data bor lokalt på enheten.** Ingen server, inga konton, ingen
    telemetri. Vägarna ut styrs av föräldern: exportfilen, och (medvetet
    val aug 2026, se `docs/SYNC.md` + PEDAGOGIK) den FRIVILLIGA
-   familjesynken till förälderns EGEN Cloudflare Worker. Synkhemligheten,
+   familjesynken till förälderns EGEN Cloudflare Worker. Slår föräldern på
+   direktläsningen (dec 2026, `functions/analys.ts`) kan den som har
+   läsnyckeln läsa det AVIDENTIFIERADE analysunderlaget, aldrig mer än så.
+   Av från början, aldrig för inbjudna familjer. Synkhemligheten,
    PIN-hashen och AI-nyckeln lämnar aldrig enheten (`stripDeviceSecrets`).
 7. **Allt UI-språk är svenska**, åldersanpassat, med uppläsningsstöd (TTS).
 

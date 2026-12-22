@@ -559,6 +559,10 @@ export interface Household {
   /** Familjesynk via förälderns egen Cloudflare Worker (se docs/SYNC.md).
       Enhetshemlighet: följer ALDRIG med i export eller synkdata. */
   sync?: { endpoint: string; secret: string }
+  /** Direktläsning av analysunderlaget (engine/analysis-share.ts). Bara
+      läsnyckelns hash, aldrig nyckeln. Saknad hash = avstängt. Synkas: den
+      senaste ändringen (at) gäller på alla plattor. Optionellt. */
+  analysisShare?: { at: string; keyHash?: string }
   /** Skolans minutmål per blixttest (sätts i föräldraläget, standard 20). */
   blixtTargets?: Partial<Record<BlixtKind, number>>
   /** Id:n på barnprofiler som föräldern tagit bort. Synkas med hushållet
