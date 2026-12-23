@@ -104,7 +104,7 @@ export async function drawGiftCard(canvas: HTMLCanvasElement, card: GiftCard): P
   canvas.height = CARD_H
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  const sceneH = 1130
+  const sceneH = 1100
 
   // Scenen
   ctx.save()
@@ -120,7 +120,7 @@ export async function drawGiftCard(canvas: HTMLCanvasElement, card: GiftCard): P
     ctx.drawImage(logo, (CARD_W - w) / 2, night ? 200 : 60, w, w * logo.height / logo.width)
     ctx.restore()
   }
-  const floor = 1085
+  const floor = 1062
   stand(ctx, figures[0], 170, floor, 470)
   stand(ctx, figures[1], 440, floor, 470)
   stand(ctx, figures[2], 1040, floor, 470)
@@ -139,19 +139,20 @@ export async function drawGiftCard(canvas: HTMLCanvasElement, card: GiftCard): P
   const width = CARD_W - left * 2
   ctx.textAlign = 'center'
   ctx.fillStyle = '#7A1F1F'
-  headline(ctx, cardHeadline(card.occasion, card.to), CARD_W / 2, 1270, width)
+  headline(ctx, cardHeadline(card.occasion, card.to), CARD_W / 2, 1226, width)
   ctx.fillStyle = '#35302E'
   ctx.font = `600 46px ${BODY}`
-  let y = paragraph(ctx, 'Här är ett helt äventyr! Välj din hjälte, tänd ljusen i riket och möt drakar och jättar på vägen.', CARD_W / 2, 1350, width - 60, 60)
+  let y = paragraph(ctx, 'Här är ett helt äventyr! Välj din hjälte, tänd ljusen i riket och möt drakar och jättar på vägen.', CARD_W / 2, 1304, width - 60, 58)
   ctx.font = `700 54px ${DISPLAY}`
   // Utan namn blir det en rad att skriva på för hand.
-  ctx.fillText(card.from.trim() ? `Från ${card.from.trim()}` : 'Från ______________________', CARD_W / 2, y + 24, width)
+  ctx.fillText(card.from.trim() ? `Från ${card.from.trim()}` : 'Från ______________________', CARD_W / 2, y + 18, width)
   y += 80
 
   // QR och stegen för den vuxna
   const { d, n } = qrPath(card.url)
-  const qr = 420
-  const top = CARD_H - qr - 158
+  const qr = 400
+  // Nederst lämnas drygt 6 mm: många skrivare klipper kanten.
+  const top = CARD_H - qr - 192
   ctx.fillStyle = '#fff'
   ctx.beginPath(); ctx.roundRect(left, top, qr, qr, 28); ctx.fill()
   ctx.strokeStyle = '#C9A24A'; ctx.lineWidth = 5; ctx.stroke()
@@ -179,10 +180,10 @@ export async function drawGiftCard(canvas: HTMLCanvasElement, card: GiftCard): P
   ctx.font = `600 31px ${BODY}`
   ctx.fillStyle = '#5B5048'
   ctx.textAlign = 'center'
-  ctx.fillText('Matteäventyr på iPad för förskoleklass till åk 6. Gjort av Bobo.', CARD_W / 2, CARD_H - 104, width)
-  ctx.fillText('Ingen reklam, inga konton. Allt stannar på er iPad.', CARD_W / 2, CARD_H - 62, width)
+  ctx.fillText('Matteäventyr på iPad för förskoleklass till åk 6. Gjort av Bobo.', CARD_W / 2, CARD_H - 146, width)
+  ctx.fillText('Ingen reklam, inga konton. Allt stannar på er iPad.', CARD_W / 2, CARD_H - 106, width)
   ctx.font = `800 33px ${BODY}`
   ctx.fillStyle = '#35302E'
-  ctx.fillText(card.url.replace(/^https?:\/\//, ''), CARD_W / 2, CARD_H - 24, width)
+  ctx.fillText(card.url.replace(/^https?:\/\//, ''), CARD_W / 2, CARD_H - 62, width)
 }
 

@@ -25,7 +25,8 @@ export function DarkRealmStrip({ progress, hero, say }: { progress: number; hero
     <div className="dark-realm" role="img" aria-label="Riket tänds bit för bit" style={{ backgroundImage: `url(${MAP})` }}>
       <span className="dark-realm__night" style={{ left: `${at}%` }} />
       <span className="dark-realm__walker" style={{ left: `${at}%` }}><Walker hero={hero} size={74} /></span>
-      {say && <span key={say} className="dark-realm__say pop" role="status">{say}</span>}
+      {/* På den sida där hjälten inte går, så att bubblan inte täcker den. */}
+      {say && <span key={say} className={`dark-realm__say pop${at > 50 ? ' dark-realm__say--left' : ''}`} role="status">{say}</span>}
     </div>
   )
 }

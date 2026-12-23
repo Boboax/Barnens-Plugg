@@ -9,6 +9,7 @@ import { momentById } from '../../domain/curriculum'
 import { speak, stopSpeaking } from '../../tts'
 import { fireConfetti } from '../fx/confetti'
 import { useStore } from '../store'
+import { needsReadAloud, useReadAloud } from '../useReadAloud'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { campImage } from '../components/camp/campArt'
 import { CampView } from '../components/camp/CampView'
@@ -404,9 +405,13 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
   const species = petSpecies(speciesId)
   const world = worldById(worldId)
   useEffect(() => { sfx.prassel() }, [])
+  const readAloud = needsReadAloud(useStore().activeChild?.schoolYear)
   const story = revealed
     ? `En ${species.name.toLowerCase()} från ${world.name}! Vill du ge din nya vän ett namn?`
     : `På vägen tillbaka från ${world.name} hör du något bakom en sten …`
+  // Mötet är passets bästa stund, och de yngsta kan inte läsa det (dec 2026).
+  const spoken = revealed ? `${story} Tryck på ett namn, och sedan på den stora knappen.` : `${story} Titta bakom stenen!`
+  useReadAloud(spoken, readAloud && (!revealed || met), revealed ? 300 : 1200)
 
   return (
     <section className="camp-discovery" style={{ backgroundImage: `url(${worldImage(world.id)})` }}>
@@ -419,7 +424,7 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
         <span className="camp-eyebrow">En ny vän från {world.name}</span>
         <h2 className="display">{revealed ? 'Vill du följa med?' : 'Vem gömmer sig där?'}</h2>
         <p>{story}</p>
-        <button className="chip" onClick={() => speak(story)}>Lyssna</button>
+        <button className="chip" onClick={() => speak(spoken)}>Lyssna</button>
         {!revealed ? (
           <button className="btn btn-primary" onClick={lift}>Titta bakom stenen</button>
         ) : (

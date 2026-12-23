@@ -157,7 +157,7 @@ export function DiagnosisScreen() {
 /** Pi ropar till när en ny trakt tänds: efter ANTAL kluringar, aldrig efter
     rätt svar (se DarkRealm.tsx). Platserna följer kartan från vänster. */
 const LIT: Readonly<Record<number, string>> = {
-  5: 'Titta, dalen lyser!', 10: 'Nu lyser skogen!', 15: 'Hamnen är tänd!', 20: 'Till och med öknen lyser!',
+  2: 'Ser du? Det ljusnar!', 5: 'Titta, dalen lyser!', 10: 'Nu lyser skogen!', 15: 'Hamnen är tänd!', 20: 'Till och med öknen lyser!',
 }
 
 /** Utan barnets namn: med molnröst skulle det annars skickas iväg. */

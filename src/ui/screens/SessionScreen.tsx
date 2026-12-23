@@ -539,6 +539,7 @@ export function SessionScreen() {
         // En väntande vän är passets bästa ögonblick: huvudknappen, inte en blek
         // sidoknapp. Säger knappen sten så går den till stenen, alltid.
         buttonText={canMeetFriend(child, new Date()) ? 'Det prasslar bakom en sten … ▶' : undefined}
+        spokenAfter={canMeetFriend(child, new Date()) ? 'Hör du? Det prasslar bakom en sten. Tryck på den stora knappen!' : ''}
         // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
         // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
         secondaryText={canMeetFriend(child, new Date()) ? undefined
@@ -690,7 +691,7 @@ export function SessionScreen() {
   )
 }
 
-export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit, extra, guest }: {
+export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', celebrate = false, grand = false, grandBanner, grandSub, secondaryText, onSecondary, exitText, onExit, spokenAfter = '', extra, guest }: {
   title: string; text: string; onDone(): void; buttonText?: string; celebrate?: boolean
   /** grand = spelets KLIMAX (världsboss): större fanfar, guldband, tredje
       konfettivåg — klimax ska kännas skilt från en bra vardagsdag. */
@@ -700,6 +701,8 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
   secondaryText?: string; onSecondary?(): void
   /** Diskret utväg (chip) under knapparna — inget kort får sakna väg ut. */
   exitText?: string; onExit?(): void
+  /** Läses upp efter texten: vad knappen gör, för den som inte läser. */
+  spokenAfter?: string
   /** Visas mellan texten och knapparna (t.ex. missade frågor). */
   extra?: React.ReactNode
   /** Bild som står bredvid hjälten i stället för Pi (väktaren som bugar). */
@@ -712,9 +715,13 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
   useDocumentBackground(celebrate ? '#1D1307' : undefined)
   // Yngsta barnet läser inte: slutkortet säger sig självt, efter fanfaren.
   const readAloud = needsReadAloud(store.activeChild?.schoolYear)
+  // Texten läses ur en ref: vännen bakom stenen bokförs just EFTER att kortet
+  // visats, och rösten ska säga det som står där när den börjar.
+  const spokenRef = useRef('')
+  spokenRef.current = `${title} ${text} ${spokenAfter}`.trim()
   useEffect(() => {
     if (!readAloud || !ttsAvailable() || isMuted()) return
-    const t = window.setTimeout(() => speak(`${title} ${text}`), 900)
+    const t = window.setTimeout(() => speak(spokenRef.current), 900)
     return () => { window.clearTimeout(t); stopSpeaking() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
