@@ -569,6 +569,17 @@ button.chip { min-height: 44px; }
   position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%);
   filter: drop-shadow(0 0 16px rgba(255, 214, 120, .95)) drop-shadow(0 4px 6px rgba(0, 0, 0, .55));
 }
+/* Mörkt men inte svart: barnet ska ana vad som finns där. */
+.realm-lit--dark { width: min(560px, 88vw); }
+.realm-lit--dark .realm-lit__night {
+  opacity: 1; animation: none;
+  background: radial-gradient(ellipse 46% 62% at 57% 82%, rgba(12, 11, 30, 0) 0, rgba(12, 11, 30, .28) 45%, rgba(12, 11, 30, .8) 100%);
+}
+.realm-lit__pi { position: absolute; right: 20%; bottom: 5%; filter: brightness(1.35) drop-shadow(0 0 16px rgba(255, 226, 160, .9)); }
+.dark-realm__say {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; padding: 6px 16px; border-radius: 999px;
+  background: linear-gradient(180deg, #FBF4E2, #F0E6CD); color: #35302E; font-weight: 800; font-size: 16px; box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+}
 @keyframes realm-dawn { from { opacity: 1; } 25% { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .dark-realm__night, .dark-realm__walker { transition: none; }

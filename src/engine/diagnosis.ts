@@ -130,18 +130,37 @@ export function searchState(diagnosis: DiagnosisState, backbone: string[], year:
   return { nextIndex: clampIdx(index, n), frontier: clampIdx(frontier, n), reversals: reversalIdx.length, converged }
 }
 
+/** Frågans form utan siffror: "Vad är # + #?". */
+export const taskShape = (key: string): string => key.split('|')[0].replace(/\d+/g, '#')
+
+/**
+ * En uppgift barnet inte känner igen: helst en frågeform som inte kommit de
+ * senaste gångerna, annars åtminstone inte samma uppgift igen. Momentet och
+ * nivån är redan bestämda av trappstegsmetoden, så mätningen påverkas inte.
+ * (Fyra "Hur många saker finns det sammanlagt?" av fjorton såg ut som att
+ * appen hakat upp sig, granskning dec 2026.)
+ */
+export function freshest(make: () => Task, seen: readonly string[], tries = 14): Task {
+  const recent = new Set(seen.slice(-6).map(taskShape))
+  let fallback: Task | undefined
+  let last = make()
+  for (let i = 0; i < tries; i++, last = make()) {
+    const key = taskKey(last)
+    if (seen.includes(key)) continue
+    if (!recent.has(taskShape(key))) return last
+    fallback ??= last
+  }
+  return fallback ?? last
+}
+
 /** Nästa diagnosuppgift, eller null om trappstegsmetoden hittat taket. */
-/** Samma uppgift två gånger i rad såg ut som att appen hakat upp sig. */
 export function nextDiagnosisTask(profile: ChildProfile, justSeen: readonly string[] = []): { momentId: string; task: Task } | null {
   const backbone = diagnosisBackbone()
   const s = searchState(profile.diagnosis, backbone, profile.schoolYear)
   if (s.converged) return null
   const momentId = backbone[s.nextIndex]
   const moment = momentById(momentId)
-  let task = generateTask(moment.generatorId!, DIAGNOSIS_LEVEL, freshSeed())
-  for (let i = 0; i < 8 && justSeen.includes(taskKey(task)); i++) {
-    task = generateTask(moment.generatorId!, DIAGNOSIS_LEVEL, freshSeed())
-  }
+  const task = freshest(() => generateTask(moment.generatorId!, DIAGNOSIS_LEVEL, freshSeed()), justSeen)
   return { momentId, task }
 }
 

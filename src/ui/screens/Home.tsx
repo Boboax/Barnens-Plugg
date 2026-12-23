@@ -23,6 +23,7 @@ import { TestPanel } from '../testlage/TestPanel'
 import { worldTheme } from '../worldThemes'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { todayISO, useStore } from '../store'
+import { needsReadAloud, useReadAloud } from '../useReadAloud'
 import { resumable } from '../../engine/open-session'
 import { campAccess, displayStage, type CampAccess } from '../../engine/pet-home'
 import { PetSprite } from '../components/camp/PetSprite'
@@ -295,6 +296,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
   // stället för att bollas ut till den stora översikten. Hela riket är ett
   // knapptryck bort ("Hela Matteriket").
   const [view, setView] = useState<'riket' | 'varld'>('varld')
+  const firstArrival = !child.seenMapIntro && view === 'varld' && worldIsOpen && !worldSeen
   const [campClosed, setCampClosed] = useState<CampAccess | null>(null)
   const enterWorld = (id: string): void => {
     setWorldId(id)
@@ -939,11 +941,14 @@ function HomeInner({ child }: { child: ChildProfile }) {
       </aside>
       </div>
       {/* Pi förklarar hur noderna fungerar — en gång per barn. */}
-      {!child.seenMapIntro && <MapIntro onDone={() => store.markMapIntroSeen()} />}
+      {!child.seenMapIntro && !firstArrival && <MapIntro readAloud={needsReadAloud(child.schoolYear)} onDone={() => store.markMapIntroSeen()} />}
       {/* Pi anländer till en ny värld — ankomstkort med första kapiteltexten.
           Node-introt går först, sedan ankomsten (mutuellt uteslutande gate). */}
+      {firstArrival && (
+        <WorldArrival world={world} first readAloud={needsReadAloud(child.schoolYear)} onDone={() => { store.markMapIntroSeen(); store.markWorldSeen(worldId) }} />
+      )}
       {child.seenMapIntro && view === 'varld' && worldIsOpen && !worldSeen && (
-        <WorldArrival world={world} onDone={() => store.markWorldSeen(worldId)} />
+        <WorldArrival world={world} readAloud={needsReadAloud(child.schoolYear)} onDone={() => store.markWorldSeen(worldId)} />
       )}
       {/* Uppnådd belöning firas i helskärm — en gång per belöning. */}
       {rewardToCelebrate && (
@@ -960,9 +965,9 @@ function HomeInner({ child }: { child: ChildProfile }) {
 /* Pis engångsförklaring av kartans noder. Två rader räcker för att komma
    igång: blixtpass, årsväktare och årskurser förklarar sig själva när de
    dyker upp. Fem regler på rad före första trycket läste ingen (dec 2026). */
-function MapIntro({ onDone }: { onDone(): void }) {
-  // Uppläsning för den som inte läser flytande (tap-to-hear, aldrig autoplay).
+function MapIntro({ readAloud, onDone }: { readAloud: boolean; onDone(): void }) {
   const spoken = 'Så funkar äventyret! Tryck på den stora knappen, så börjar nästa äventyr. Klara Pis koll så öppnas nästa plats på vägen!'
+  useReadAloud(spoken, readAloud)
   useEffect(() => () => stopSpeaking(), [])
   return (
     <div style={{
@@ -993,8 +998,10 @@ function MapIntro({ onDone }: { onDone(): void }) {
    en öppen värld. Världens namn i display-typsnitt, Pi som hejar, första
    kapiteltexten med uppläsning, och en knapp som markerar världen som sedd.
    Firas en gång per värld (markWorldSeen). */
-function WorldArrival({ world, onDone }: { world: World; onDone(): void }) {
+function WorldArrival({ world, first = false, readAloud, onDone }: { world: World; first?: boolean; readAloud: boolean; onDone(): void }) {
   const text = world.chapters[0]
+  const spoken = `${world.name}. ${text}${first ? ' Ser du den stora knappen på kartan? Den startar äventyret!' : ''}`
+  useReadAloud(spoken, readAloud, 1400) // efter fanfaren
   useEffect(() => {
     sfx.varldUpp()
     fireConfetti({ power: 1 })
@@ -1012,11 +1019,13 @@ function WorldArrival({ world, onDone }: { world: World; onDone(): void }) {
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
           <p style={{ margin: 0, fontWeight: 700, fontSize: 14.5, color: 'var(--ink)', lineHeight: 1.5, textAlign: 'left' }}>{text}</p>
           {ttsAvailable() && (
-            <button className="chip" onClick={() => speak(text)} aria-label="Läs upp berättelsen" style={{ flexShrink: 0 }}>
+            <button className="chip" onClick={() => speak(spoken)} aria-label="Läs upp berättelsen" style={{ flexShrink: 0 }}>
               <Icon name="ljud" size={17} />
             </button>
           )}
         </div>
+        {/* Barnets första värld: en ruta i stället för två på rad (dec 2026). */}
+        {first && <div style={{ textAlign: 'left', fontSize: 14.5, fontWeight: 700, color: 'var(--ink)' }}><Legend icon="penna" bg="#FFDF94">Ser du <b>den stora knappen</b> på kartan? Den startar äventyret!</Legend></div>}
         <button className="btn btn-primary" onClick={onDone} style={{ marginTop: 4 }}>Nu utforskar vi! ▶</button>
       </div>
     </div>

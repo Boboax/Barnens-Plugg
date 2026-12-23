@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isChristmas } from '../../domain/gift-card'
 import { sfx } from '../../sound'
 import { Avatar } from '../components/Avatar'
 import { Icon, HeroImg } from '../components/Icon'
@@ -61,7 +62,7 @@ export function ProfileSelect() {
       ) : children.length === 0 ? (
         <>
           <p style={{ color: '#F3E9D6', fontWeight: 700, maxWidth: 420, textAlign: 'center', position: 'relative', zIndex: 1, background: 'rgba(22, 17, 28, .74)', padding: '10px 18px', borderRadius: 16 }}>
-            Hej! Jag är Pi. En vuxen behöver sätta upp appen först: välj en PIN-kod och lägg in barnen.
+            {isChristmas(new Date()) ? 'God jul! ' : 'Välkommen! '}En vuxen sätter upp appen först: välj en PIN-kod och lägg in barnen.
             <span style={{ display: 'block', marginTop: 6, fontSize: 14 }}>Matte för förskoleklass till åk 6. Ingen reklam, inga konton. Allt sparas på plattan.</span>
           </p>
           <button className="btn btn-primary" style={{ position: 'relative', zIndex: 1 }} onClick={() => store.go('parent')}>
@@ -124,11 +125,11 @@ export function ProfileSelect() {
       {/* Version + synkstatus på en egen mörk platta (kontrast mot den målade
           bakgrunden). Föräldern ska på VARJE platta kunna se om den synkar —
           annars syns inte varför en borttagen profil ligger kvar på en iPad. */}
-      <span style={{
+      {children.length > 0 && <span style={{
         position: 'fixed', bottom: 'calc(8px + env(safe-area-inset-bottom))', left: '50%', transform: 'translateX(-50%)', zIndex: 2,
         fontSize: 11, fontWeight: 700, color: '#F3E6CC', background: 'rgba(28,22,26,.72)', borderRadius: 999, padding: '3px 10px',
         whiteSpace: 'nowrap', maxWidth: 'calc(100vw - 220px)', overflow: 'hidden', textOverflow: 'ellipsis',
-      }}>v{__APP_VERSION__} · {store.household.sync ? `☁ ${store.syncStatus ?? 'synkar …'}` : 'synk av på den här plattan'}</span>
+      }}>v{__APP_VERSION__} · {store.household.sync ? `☁ ${store.syncStatus ?? 'synkar …'}` : 'synk av på den här plattan'}</span>}
       <button
         className="chip"
         onClick={() => store.go('parent')}

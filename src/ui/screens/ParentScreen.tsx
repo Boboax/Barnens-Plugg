@@ -1,5 +1,5 @@
 import { suggestedBirthYear } from '../../engine/onboarding'
-import { SELF_EXTRA_CHOICES, selfExtraLimitMinutes } from '../../engine/selftime'
+import { SELF_EXTRA_CHOICES, SELF_EXTRA_DEFAULT_MINUTES, selfExtraLimitMinutes } from '../../engine/selftime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildProfile, Household, SchoolYear } from '../../domain/types'
 import { areaName, lastPracticed, missedCheck, supportNeeds, tonight, weeklyReport } from '../../engine/report'
@@ -87,7 +87,7 @@ function PinGate() {
       <div style={gateInner}>
         <h2 style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>🔒 Föräldraläge</h2>
         <p style={{ color: 'var(--muted)', fontWeight: 700, textAlign: 'center', maxWidth: 380, margin: 0 }}>
-          {firstRun ? 'Välj en PIN-kod (den skyddar inställningar, tidsgränser och rapporter).' : 'Ange din PIN-kod.'}
+          {firstRun ? 'Välj en PIN-kod med 4–6 siffror. Den skyddar tidsgränser och rapporter från nyfikna barn. Hjälper du en annan familj? Låt dem välja koden själva.' : 'Ange din PIN-kod.'}
         </p>
         <input
           type="password" inputMode="numeric" autoFocus value={pin}
@@ -348,6 +348,9 @@ function ChildReport({ child }: { child: ChildProfile }) {
     }
   }, [child])
   const start = Date.now() - Date.parse(child.createdAt) < 21 * 86_400_000 ? placement(child) : undefined
+  const practiced = child.answers.some((a) => a.context !== 'diagnos')
+  // Långt från årskursen: oftast tröttnade barnet, eller så hjälpte någon till.
+  const gap = start ? YEARS.indexOf(momentById(start.momentId).year) - YEARS.indexOf(child.schoolYear) : 0
   const canFilm = (id: string): boolean => hasLesson(id) || momentIntro(id) !== undefined
   return (
     <div style={pcard}>
@@ -357,7 +360,7 @@ function ChildReport({ child }: { child: ChildProfile }) {
         </span>
         <strong style={{ fontSize: 16 }}>{child.name}</strong>
         <span style={{ color: '#5E6070', fontSize: 13, fontWeight: 700 }}>
-          senaste 7 dagarna: {report.activeDays} {report.activeDays === 1 ? 'dag' : 'dagar'}, {report.totalMinutes} min, {report.answers} uppgifter
+          {practiced ? <>senaste 7 dagarna: {report.activeDays} {report.activeDays === 1 ? 'dag' : 'dagar'}, {report.totalMinutes} min, {report.answers} uppgifter</> : child.diagnosis.done ? '”Vi lär känna varandra” är klart. Inga övningspass än.' : 'ny spelare'}
         </span>
       </div>
 
@@ -374,6 +377,13 @@ function ChildReport({ child }: { child: ChildProfile }) {
             <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}>
               <strong>Började vid: {momentById(start.momentId).title}</strong> ({yearLabel(momentById(start.momentId).year)}).
               {start.before > 0 && ` ${start.before} tidigare moment räknas som klara efter ”Vi lär känna varandra” och kommer tillbaka som repetition.`}
+              {gap === -1 && ' Det är vanligt att börja lite under årskursen. Appen börjar tryggt och går fort framåt.'}
+            </p>
+          )}
+          {Math.abs(gap) >= 2 && (
+            <p style={{ ...line, margin: '0 0 10px', fontSize: 14.5 }}>
+              <strong>Det är långt {gap < 0 ? 'under' : 'över'} årskursen.</strong> Stämmer det inte med det du ser, till exempel för att
+              barnet {gap < 0 ? 'tröttnade eller tryckte på måfå' : 'fick hjälp'}? Gör då om ”Vi lär känna varandra” under Barn & tid nu i början, innan det finns framsteg att förlora.
             </p>
           )}
           {/* Det föräldern behöver i kväll kommer först: var det hakar, ett
@@ -783,7 +793,8 @@ function ChatConfig() {
   return (
     <div style={{ ...pcard, marginTop: 12 }}>
       <h4 style={h4}>🦉 AI-chatten "Mattekompisen Pi"</h4>
-      <p style={{ margin: '0 0 8px', fontSize: 13, color: '#8B8FA0', fontWeight: 600, lineHeight: 1.5 }}>
+      <p style={{ margin: '0 0 8px', fontSize: 13, color: '#5E6070', fontWeight: 600, lineHeight: 1.5 }}>
+        {!current?.apiKey && <strong style={{ display: 'block', color: '#2A2F3A', marginBottom: 6 }}>Avstängd. Inget skickas någonstans om du inte själv lägger in en nyckel här.</strong>}
         Pi svarar sokratiskt (ledtrådar, aldrig facit), pratar bara matte och loggar allt under Säkerhet.
         Nyckeln sparas <strong>enbart på den här enheten</strong> — den hamnar aldrig i någon kod, på någon
         server eller i backupfiler. Gemini har en gratis nivå (skaffa nyckel på aistudio.google.com);
@@ -1192,6 +1203,9 @@ function AppUpdateRow() {
 /** Direkt efter att ett barn lagts in: lämna över plattan, eller ett syskon till. */
 function ChildAdded({ child, onAddMore, onSettings }: { child: ChildProfile; onAddMore(): void; onSettings(): void }) {
   const store = useStore()
+  // Flera nya barn: vart och ett får sin knapp. Förr fick bara det sist
+  // inlagda en, och för syskonet fick man gissa sig till "Lås & stäng".
+  const waiting = store.household.children.filter((c) => c.id !== child.id && !c.diagnosis.done && c.diagnosis.probes.length === 0)
   return (
     <div style={{ ...pcard, maxWidth: 640 }}>
       <h4 style={{ ...h4, fontSize: 18 }}>{child.name} är tillagd ✓</h4>
@@ -1204,10 +1218,13 @@ function ChildAdded({ child, onAddMore, onSettings }: { child: ChildProfile; onA
       </p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button className="btn btn-primary" onClick={() => { store.lockParent(); store.selectChild(child.id) }}>Ge plattan till {child.name} →</button>
+        {waiting.map((c) => (
+          <button key={c.id} className="btn btn-primary" onClick={() => { store.lockParent(); store.selectChild(c.id) }}>Ge plattan till {c.name} →</button>
+        ))}
         <button className="btn btn-quiet" onClick={onAddMore}>+ Lägg till ett barn till</button>
         <button className="btn btn-quiet" onClick={onSettings}>Tid och inställningar</button>
       </div>
-      <p style={{ margin: '12px 0 0', fontSize: 12.5, color: '#5E6070' }}>Föräldraläget låses när du lämnar över.</p>
+      <p style={{ margin: '12px 0 0', fontSize: 14, lineHeight: 1.5, color: '#5E6070' }}>Föräldraläget låses när du lämnar över. Hinner ni inte nu går det lika bra en annan dag, och barnet kan pausa mitt i. Titta gärna in i Översikt om ett par dagar.</p>
     </div>
   )
 }
@@ -1260,6 +1277,9 @@ function NewChildForm({ onDone }: { onDone(id?: string): void }) {
           Tid per dag: {minutes} min
           <input type="range" min={10} max={60} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} style={{ flex: 1, accentColor: '#4A56C6' }} />
         </label>
+        <p style={{ margin: 0, fontSize: 13, color: '#5E6070', lineHeight: 1.5 }}>
+          När tiden är slut kan barnet själv välja upp till {SELF_EXTRA_DEFAULT_MINUTES} minuter till. Det kan du ändra eller stänga av sedan.
+        </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, fontWeight: 700 }}>
           Färg:
           {KID_COLORS.map((c) => (
@@ -1269,6 +1289,9 @@ function NewChildForm({ onDone }: { onDone(id?: string): void }) {
             }} />
           ))}
         </div>
+        {name.trim() && !schoolYear && (
+          <p role="status" style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#8A4B12' }}>Välj årskurs också, så går det att spara. Den avgör var barnet börjar.</p>
+        )}
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-quiet" onClick={() => onDone()}>Avbryt</button>
           <button className="btn btn-primary" onClick={save} disabled={!name.trim() || !schoolYear}>Spara barnet ✔</button>
@@ -1766,7 +1789,7 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
         <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
           Räknarnas rike följer Lgr22:s centrala innehåll för matematik F–åk 6. Uppgifterna genereras av appens egen kod
           (aldrig AI), svårigheten anpassas efter varje barn, och repetition schemaläggs med växande intervall.
-          All data bor lokalt på enheten. Undantag: när AI-chatten Pi är PÅ skickas barnets förnamn, ålder,
+          All data bor lokalt på enheten. <strong>AI-chatt, molnröst och synk är avstängda tills du själv slår på dem.</strong> Då gäller: när AI-chatten Pi är PÅ skickas barnets förnamn, ålder,
           uppgiftstexten, det barnet skriver och eventuella kladdbilder till den valda AI-leverantören — inget annat,
           och aldrig framsteg, tider eller belöningar. Finns en Gemini-nyckel inlagd används dessutom Googles röst
           för uppläsningen, för alla barn (kan stängas av under Uppläsningsröst): då skickas texten i varje uppgift som visas dit (rösten förbereds innan

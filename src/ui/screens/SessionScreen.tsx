@@ -26,6 +26,7 @@ import { momentIntro } from '../../domain/intros'
 import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { WorldGiftChest } from '../components/WorldGiftChest'
 import { todayISO, useStore } from '../store'
+import { needsReadAloud } from '../useReadAloud'
 import { practicedOnEarlierDay } from '../../engine/rating'
 import { BlunderCard } from '../components/BlunderCard'
 import { resumable } from '../../engine/open-session'
@@ -248,7 +249,7 @@ export function SessionScreen() {
     const id = window.setTimeout(() => {
       nudged.current = true
       setStop({ kind: 'stilla', answered: false })
-      if (child.schoolYear === 'F') speak(stopSpeech('stilla', true))
+      if (needsReadAloud(child.schoolYear)) speak(stopSpeech('stilla', true))
     }, (task.columnar ? NUDGE_COLUMNAR_S : NUDGE_S) * 1000)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -343,7 +344,7 @@ export function SessionScreen() {
       upp direkt, i själva trycket (iPad släpper bara fram ljud i en gest). */
   const openStop = (kind: CardKind, answered: boolean): void => {
     setStop({ kind, answered })
-    if (child.schoolYear === 'F') speak(stopSpeech(kind, true))
+    if (needsReadAloud(child.schoolYear)) speak(stopSpeech(kind, true))
   }
 
   /** Spärrens "lättare uppgifter": momentet vilar i dag, och resten av dess
@@ -710,7 +711,7 @@ export function EndCard({ title, text, onDone, buttonText = 'Till kartan ▶', c
   // måste följa firandescenens varma mörkbruna kant (se useDocumentBackground).
   useDocumentBackground(celebrate ? '#1D1307' : undefined)
   // Yngsta barnet läser inte: slutkortet säger sig självt, efter fanfaren.
-  const readAloud = store.activeChild?.schoolYear === 'F'
+  const readAloud = needsReadAloud(store.activeChild?.schoolYear)
   useEffect(() => {
     if (!readAloud || !ttsAvailable() || isMuted()) return
     const t = window.setTimeout(() => speak(`${title} ${text}`), 900)

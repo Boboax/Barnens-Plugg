@@ -10,7 +10,8 @@
    enheten följer med, varken i länken, texten eller QR-koden (princip 6).
    ============================================================ */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import qrcode from 'qrcode-generator'
+import { qrPath } from '../giftCard'
+import { GiftCardMaker } from './GiftCardMaker'
 import { appUrl } from './SetupHelp'
 import { ShareButtons } from './ShareButtons'
 import { canHelpOthers, resetResponseFor } from '../../storage/pinReset'
@@ -23,14 +24,6 @@ const card: CSSProperties = {
 const h4: CSSProperties = { margin: '0 0 8px', fontSize: 15, fontWeight: 800 }
 const body: CSSProperties = { margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55 }
 
-const INVITE_TEXT =
-  'Hej! Vi använder matteappen Räknarnas rike hemma. Den är för förskoleklass till åk 6, gratis och utan konton.\n' +
-  'Den är gjord för iPad. På telefon fungerar inte allt.\n' +
-  '1. Öppna länken i Safari på er iPad.\n' +
-  '2. Tryck på Dela och välj ”Lägg till på hemskärmen”.\n' +
-  '3. Öppna appen från hemskärmen, välj en PIN-kod och lägg in era barn.\n' +
-  'Allt sparas bara på er enhet, vi ser inget av det.'
-
 /** Appen vet inte vilka som bjudits in, så uppföljningen skickar föräldern själv. */
 const FOLLOWUP_TEXT =
   'Hej! Hur går det med Räknarnas rike? Tre saker som är bra att göra nu när ni kommit igång:\n' +
@@ -39,18 +32,8 @@ const FOLLOWUP_TEXT =
   '3. Titta i Översikt, där står vad som går bra och var det hakar.\n' +
   'Krånglar något? Längst ner i Översikt kan ni skicka en synpunkt till mig.'
 
-/** QR-koden ritas som en enda SVG-bana; fyra rutors vit marginal krävs för
-    att alla kameror ska hitta den. */
-function QrCode({ text, size = 190 }: { text: string; size?: number }) {
-  const { d, n } = useMemo(() => {
-    const qr = qrcode(0, 'M')
-    qr.addData(text)
-    qr.make()
-    const count = qr.getModuleCount()
-    let path = ''
-    for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) path += `M${c + 4},${r + 4}h1v1h-1z`
-    return { d: path, n: count + 8 }
-  }, [text])
+function QrCode({ text, size = 150 }: { text: string; size?: number }) {
+  const { d, n } = useMemo(() => qrPath(text), [text])
   return (
     <svg viewBox={`0 0 ${n} ${n}`} width={size} height={size} role="img" aria-label="QR-kod med appens adress"
       shapeRendering="crispEdges" style={{ background: '#fff', borderRadius: 10, border: '1.5px solid #EDEAE2', flexShrink: 0 }}>
@@ -109,22 +92,23 @@ function PinHelp() {
 export function InvitePanel({ onGo }: { onGo(tab: 'barn' | 'sakerhet'): void }) {
   const url = appUrl()
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div style={{ maxWidth: 760 }}>
       <div style={card}>
-        <h4 style={h4}>✉️ En annan familj</h4>
+        <h4 style={{ ...h4, fontSize: 18 }}>🎁 Ge bort appen till en annan familj</h4>
         <p style={body}>
-          De får en egen, tom app på sin egen enhet, med egen PIN-kod och egna barn. Ni ser aldrig varandras barn.
-          <strong> Appen är gjord för iPad;</strong> på iPhone och andra telefoner fungerar inte allt.
+          De får en egen, tom app på sin iPad, med egen PIN-kod och egna barn. Ni ser aldrig varandras barn.
+          <strong> Det krävs en iPad;</strong> på telefon fungerar inte allt.
         </p>
-        <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
-          <QrCode text={url} />
-          <div style={{ flex: 1, minWidth: 220 }}>
-            <p style={body}><strong>Sitter ni bredvid varandra?</strong> Låt dem rikta sin iPads kamera mot koden.</p>
-            <p style={{ ...body, marginBottom: 8 }}><strong>På avstånd?</strong> Skicka inbjudan. Stegen de behöver står i texten.</p>
-            <ShareButtons text={INVITE_TEXT} url={url} shareLabel="Skicka inbjudan" copyLabel="Kopiera inbjudan" />
-          </div>
+        <GiftCardMaker url={url} />
+      </div>
+
+      <div style={{ ...card, display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+        <QrCode text={url} />
+        <div style={{ flex: 1, minWidth: 220 }}>
+          <h4 style={h4}>Sitter ni bredvid varandra?</h4>
+          <p style={body}>Låt dem rikta sin iPads kamera mot koden, så öppnas appen direkt.</p>
+          <p style={{ ...body, margin: 0, color: '#5E6070', wordBreak: 'break-all', userSelect: 'text' }}>{url}</p>
         </div>
-        <p style={{ ...body, margin: '12px 0 0', color: '#5E6070', wordBreak: 'break-all', userSelect: 'text' }}>{url}</p>
       </div>
 
       <div style={card}>

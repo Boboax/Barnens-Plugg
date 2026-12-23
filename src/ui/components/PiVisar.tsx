@@ -7,6 +7,7 @@ import { generateTask } from '../../generators'
 import { freshSeed } from '../../generators/rng'
 import { prewarmSpeak, speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { useStore } from '../store'
+import { useReadAloud } from '../useReadAloud'
 import { Pi } from './Pi'
 import { Icon } from './Icon'
 import { TaskVisualView } from './TaskVisualView'
@@ -92,6 +93,10 @@ export function PiVisar({ momentId, onDone, onSkip = onDone }: { momentId: strin
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage])
+  // Filmen startar på barnets tryck, så den som inte läser måste få höra det.
+  useReadAloud('Nytt äventyr! Tryck på den stora pilen, så visar jag en liten film.', stage === 'idea' && lesson && youngest)
+  const shown = stage === 'examples' ? examples[step] : undefined
+  useReadAloud(shown ? `${shown.spokenPrompt ?? shown.prompt}. ${shown.explanation}` : '', shown !== undefined && youngest)
   useEffect(() => () => stopSpeaking(), [])
 
   // Molnrösten: förvärm exemplets uppläsning så knappen svarar direkt.

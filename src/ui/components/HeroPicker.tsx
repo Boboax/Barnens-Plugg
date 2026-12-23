@@ -3,6 +3,7 @@ import { HERO_KINDS, HEROES } from '../../domain/heroes'
 import type { HeroKind } from '../../domain/types'
 import { sfx } from '../../sound'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
+import { useReadAloud } from '../useReadAloud'
 import { HeroImg, Icon } from './Icon'
 
 /* Barnets allra första steg (dec 2026): välj hjälte. Valet låg tidigare bara
@@ -11,8 +12,11 @@ import { HeroImg, Icon } from './Icon'
    hjälten som går in i äventyret. Föräldern kan byta när som helst under
    Barn & tid. Inget låses upp och inget kostar: alla figurer är lika fria. */
 
-export function HeroPicker({ name, onPick, onSkip }: { name: string; onPick(hero: HeroKind): void; onSkip(): void }) {
+const SPOKEN = `Hej! Vem vill du vara? Välj en hjälte: ${HERO_KINDS.map((k) => HEROES[k].label).join(', ')}. Tryck sedan på knappen längst ner.`
+
+export function HeroPicker({ name, readAloud, onPick, onSkip }: { name: string; readAloud: boolean; onPick(hero: HeroKind): void; onSkip(): void }) {
   const [chosen, setChosen] = useState<HeroKind>()
+  useReadAloud(SPOKEN, readAloud)
   // Uppläsningen får inte fortsätta in i nästa vy.
   useEffect(() => stopSpeaking, [])
   return (
@@ -27,7 +31,7 @@ export function HeroPicker({ name, onPick, onSkip }: { name: string; onPick(hero
           <button
             className="chip" aria-label="Lyssna" style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}
             // Namnet läses inte upp: med molnröst skulle det annars skickas iväg.
-            onClick={() => speak(`Hej! Vem vill du vara? Välj en hjälte: ${HERO_KINDS.map((k) => HEROES[k].label).join(', ')}. Tryck sedan på knappen längst ner.`)}
+            onClick={() => speak(SPOKEN)}
           ><Icon name="ljud" size={20} /></button>
         )}
       </div>
@@ -37,7 +41,7 @@ export function HeroPicker({ name, onPick, onSkip }: { name: string; onPick(hero
           return (
             <button
               key={k} role="radio" aria-checked={on} className="card"
-              onClick={() => { sfx.klick(); setChosen(k) }}
+              onClick={() => { sfx.klick(); setChosen(k); if (readAloud) speak(HEROES[k].label) }}
               style={{
                 padding: '12px 6px 10px', fontFamily: 'inherit', color: '#35302E',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
