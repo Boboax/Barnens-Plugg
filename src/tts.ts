@@ -13,6 +13,8 @@
    per enhet (röster skiljer sig mellan enheter).
    ============================================================ */
 
+import { extractPcm, toSamples } from './tts-audio'
+
 const VOICE_LS_KEY = 'barnens-plugg-rost'
 
 /** Specialvärde i röstvalet: Geminis moln-TTS (mänsklig kvalitet). */
@@ -107,6 +109,11 @@ const toSpoken = (text: string): string =>
     .replaceAll('=', ' är lika med ')
     .replaceAll('__', ' vad ')
     .replaceAll('%', ' procent')
+    .replace(/(\d)\s?–\s?(\d)/g, '$1 till $2')
+    // Bilder och pilar i texten: annars läses "🔥" som "eld" mitt i meningen.
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}▶→←✓]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 /* ============================================================
    Moln-TTS via Gemini — mänsklig röstkvalitet.
@@ -137,8 +144,41 @@ async function ttsCandidates(): Promise<string[]> {
     return [...TTS_FALLBACK_MODELS]
   }
 }
-const TTS_VOICE = 'Leda' // varm, ungdomlig — passar Pi
+/** Googles färdiga röster som kan passa Pi. Föräldern lyssnar och väljer. */
+export const PI_VOICES = [
+  { id: 'Leda', label: 'Ungdomlig (som förut)' },
+  { id: 'Sulafat', label: 'Varm' },
+  { id: 'Achernar', label: 'Mjuk' },
+  { id: 'Vindemiatrix', label: 'Mild' },
+  { id: 'Aoede', label: 'Lätt och ledig' },
+  { id: 'Puck', label: 'Pigg' },
+] as const
+const PI_VOICE_LS_KEY = 'barnens-plugg-pi-rost'
+export function piVoice(): string {
+  try {
+    const saved = localStorage.getItem(PI_VOICE_LS_KEY)
+    if (PI_VOICES.some((v) => v.id === saved)) return saved!
+  } catch { /* privat läge */ }
+  return PI_VOICES[0].id
+}
+export function setPiVoice(id: string): void {
+  try { localStorage.setItem(PI_VOICE_LS_KEY, id) } catch { /* privat läge */ }
+  audioCache.clear() // minnescachen har bara texten som nyckel
+}
 const TTS_TIMEOUT_MS = 10_000
+/** Hur Pi låter. Skickas i ett eget fält som aldrig läses upp (nyare
+    modeller); äldre modeller får bara texten. Språket står här, eftersom
+    Googles språkfält inte tar emot svenska. */
+const TTS_STYLE = 'Swedish (rikssvenska) with natural Swedish prosody. A warm, friendly storyteller speaking to a six-year-old: '
+  + 'calm and clear, gently playful, with small natural pauses. Never exaggerated.'
+/** Ändras stilen: höj versionen, så hämtas nya inspelningar. De gamla ligger
+    kvar som reserv när nätet eller kvoten är slut. */
+const TTS_RECORDING = 'v2'
+
+/** Vilken röst som senast lät, och varför. Bara för föräldraläget. */
+export type VoiceReport = { kind: 'moln'; model?: string } | { kind: 'lokal'; why: 'vald' | 'kvot' | 'fel' }
+let lastVoice: VoiceReport | null = null
+export const voiceReport = (): VoiceReport | null => lastVoice
 
 let cloudApiKey: string | null = null
 /** Googles gratiskvot för röst är liten. Svarar molnet "för många anrop"
@@ -148,7 +188,7 @@ let cloudPausedUntil = 0
 const CLOUD_PAUSE_MS = 5 * 60_000
 class QuotaError extends Error {}
 let audioCtx: AudioContext | null = null
-let currentSource: AudioBufferSourceNode | null = null
+let currentSource: { node: AudioBufferSourceNode; gain: GainNode } | null = null
 let speakToken = 0
 const audioCache = new Map<string, AudioBuffer>()
 const AUDIO_CACHE_MAX = 60
@@ -199,49 +239,86 @@ function rememberAudio(text: string, buffer: AudioBuffer): void {
   audioCache.set(text, buffer)
 }
 
-function pcmBytesToAudioBuffer(ctx: AudioContext, bytes: Uint8Array, sampleRate: number): AudioBuffer {
-  const samples = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2))
-  const buffer = ctx.createBuffer(1, samples.length, sampleRate)
-  const channel = buffer.getChannelData(0)
-  for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 32768
+function toAudioBuffer(ctx: AudioContext, bytes: Uint8Array, fallbackRate: number): AudioBuffer {
+  const audio = extractPcm(bytes, fallbackRate)
+  const samples = toSamples(audio)
+  if (samples.length === 0) throw new Error('tomt ljud')
+  const buffer = ctx.createBuffer(1, samples.length, audio.rate)
+  buffer.copyToChannel(samples, 0)
   return buffer
 }
 
-async function fetchCloudAudio(text: string): Promise<AudioBuffer> {
+/** Pågående hämtningar: uppgiften förvärms när den visas och läses upp strax
+    efter. Utan den här blev det två anrop för samma text, och kvoten tog
+    slut dubbelt så fort. */
+const inFlight = new Map<string, Promise<AudioBuffer>>()
+
+function fetchCloudAudio(text: string): Promise<AudioBuffer> {
+  const key = storeKey(text)
+  const running = inFlight.get(key)
+  if (running) return running
+  const job = loadCloudAudio(text).finally(() => inFlight.delete(key))
+  inFlight.set(key, job)
+  return job
+}
+
+async function loadCloudAudio(text: string): Promise<AudioBuffer> {
   const ctx = ensureAudioCtx()
   if (!ctx || !cloudApiKey || !cloudVoiceEnabled()) throw new Error('moln-TTS ej konfigurerad')
   const cached = audioCache.get(text)
   if (cached) return cached
   const stored = await readStoredAudio(text)
   if (stored) {
-    const buffer = pcmBytesToAudioBuffer(ctx, stored.pcm, stored.rate)
+    const buffer = toAudioBuffer(ctx, stored.pcm, stored.rate)
     rememberAudio(text, buffer)
     return buffer
   }
+  try {
+    return await requestCloudAudio(ctx, text)
+  } catch (err) {
+    // Hellre en äldre inspelning än enhetens röst när nät eller kvot är slut.
+    const older = await readStoredAudio(text, olderKey(text))
+    if (older) return toAudioBuffer(ctx, older.pcm, older.rate)
+    throw err
+  }
+}
 
+/** Ett anrop till en röstmodell. withStyle: den nyare formen med röststil. */
+const ttsBody = (text: string, voice: string, withStyle: boolean): string => JSON.stringify({
+  contents: [{ role: 'user', parts: [withStyle ? { text, speechMetadata: { style: TTS_STYLE } } : { text }] }],
+  generationConfig: {
+    responseModalities: ['AUDIO'],
+    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+  },
+})
+
+/** Modeller som sagt nej till röststilen: fråga dem inte igen. */
+const plainModels = new Set<string>()
+
+async function requestCloudAudio(ctx: AudioContext, text: string): Promise<AudioBuffer> {
+  if (!cloudApiKey) throw new Error('moln-TTS ej konfigurerad')
+  // Rösten bestäms när frågan ställs: den kan bytas medan svaret är på väg.
+  const voice = piVoice()
   if (Date.now() < cloudPausedUntil) throw new QuotaError('molnrösten vilar (kvot)')
   const models = await ttsCandidates()
   let lastError: Error = new Error('okänt TTS-fel')
   for (const model of models) {
     try {
-      const controller = new AbortController()
-      const timer = window.setTimeout(() => controller.abort(), TTS_TIMEOUT_MS)
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cloudApiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } },
-            },
-          }),
-        },
-      )
-      window.clearTimeout(timer)
+      const ask = async (withStyle: boolean): Promise<Response> => {
+        const controller = new AbortController()
+        const timer = window.setTimeout(() => controller.abort(), TTS_TIMEOUT_MS)
+        try {
+          return await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cloudApiKey!)}`,
+            { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: ttsBody(text, voice, withStyle) },
+          )
+        } finally { window.clearTimeout(timer) }
+      }
+      let res = await ask(!plainModels.has(model))
+      if (res.status === 400 && !plainModels.has(model)) {
+        plainModels.add(model)
+        res = await ask(false)
+      }
       if (res.status === 429) {
         cloudPausedUntil = Date.now() + CLOUD_PAUSE_MS
         throw new QuotaError(`TTS ${model}: kvoten slut`)
@@ -254,10 +331,10 @@ async function fetchCloudAudio(text: string): Promise<AudioBuffer> {
       if (!inline?.data) throw new Error(`TTS ${model}: tomt ljudsvar`)
       const rate = Number(/rate=(\d+)/.exec(inline.mimeType ?? '')?.[1] ?? 24000)
       const pcm = base64ToBytes(inline.data)
-      const buffer = pcmBytesToAudioBuffer(ctx, pcm, rate)
+      const buffer = toAudioBuffer(ctx, pcm, rate)
       workingTtsModel = model
-      rememberAudio(text, buffer)
-      void storeAudio(text, pcm, rate)
+      if (voice === piVoice()) rememberAudio(text, buffer)
+      void storeAudio(text, pcm, rate, voice)
       return buffer
     } catch (err) {
       if (err instanceof QuotaError) throw err
@@ -315,6 +392,7 @@ export function speak(text: string, voiceURI?: string, onEnd?: () => void): void
   const done = (): void => { if (token === speakToken) onEnd?.() }
 
   if (!wantsCloud(wanted)) {
+    lastVoice = { kind: 'lokal', why: 'vald' }
     speakLocal(spoken, wanted, done)
     return
   }
@@ -324,15 +402,19 @@ export function speak(text: string, voiceURI?: string, onEnd?: () => void): void
       const ctx = ensureAudioCtx()
       if (!ctx) { done(); return }
       const source = ctx.createBufferSource()
+      const gain = ctx.createGain()
       source.buffer = buffer
-      source.connect(ctx.destination)
+      source.connect(gain).connect(ctx.destination)
       source.onended = done
       source.start()
-      currentSource = source
+      currentSource = { node: source, gain }
+      lastVoice = { kind: 'moln', model: workingTtsModel ?? undefined }
     })
     .catch((err) => {
       console.warn('Moln-TTS föll tillbaka till lokal röst:', err)
-      if (token === speakToken) speakLocal(spoken, undefined, done)
+      if (token !== speakToken) return
+      lastVoice = { kind: 'lokal', why: err instanceof QuotaError ? 'kvot' : 'fel' }
+      speakLocal(spoken, undefined, done)
     })
 }
 
@@ -372,7 +454,14 @@ export function stopSpeaking(): void {
   speakToken++
   if (ttsAvailable()) window.speechSynthesis.cancel()
   if (currentSource) {
-    try { currentSource.stop() } catch { /* redan stoppad */ }
+    // Tona ut på 40 ms: ett tvärt stopp mitt i ett ord knäpper i högtalaren.
+    try {
+      const { node, gain } = currentSource
+      const now = gain.context.currentTime
+      gain.gain.setValueAtTime(1, now)
+      gain.gain.linearRampToValueAtTime(0, now + 0.04)
+      node.stop(now + 0.05)
+    } catch { /* redan stoppad */ }
     currentSource = null
   }
 }
@@ -389,7 +478,9 @@ export function stopSpeaking(): void {
 
 const TTS_DB = 'barnens-plugg-tts'
 const TTS_STORE = 'ljud'
-const storeKey = (text: string): string => `${TTS_VOICE}|${text}`
+const storeKey = (text: string, voice = piVoice()): string => `${TTS_RECORDING}|${voice}|${text}`
+/** Inspelningar från före dec 2026. */
+const olderKey = (text: string): string => `Leda|${text}`
 let ttsDb: Promise<IDBDatabase | null> | null = null
 
 function openTtsDb(): Promise<IDBDatabase | null> {
@@ -406,12 +497,12 @@ function openTtsDb(): Promise<IDBDatabase | null> {
   return ttsDb
 }
 
-async function readStoredAudio(text: string): Promise<{ pcm: Uint8Array; rate: number } | null> {
+async function readStoredAudio(text: string, key = storeKey(text)): Promise<{ pcm: Uint8Array; rate: number } | null> {
   const db = await openTtsDb()
   if (!db) return null
   return new Promise((resolve) => {
     try {
-      const req = db.transaction(TTS_STORE, 'readonly').objectStore(TTS_STORE).get(storeKey(text))
+      const req = db.transaction(TTS_STORE, 'readonly').objectStore(TTS_STORE).get(key)
       req.onsuccess = () => {
         const v = req.result as { pcm: ArrayBuffer; rate: number } | undefined
         resolve(v ? { pcm: new Uint8Array(v.pcm), rate: v.rate } : null)
@@ -421,12 +512,12 @@ async function readStoredAudio(text: string): Promise<{ pcm: Uint8Array; rate: n
   })
 }
 
-async function storeAudio(text: string, pcm: Uint8Array, rate: number): Promise<void> {
+async function storeAudio(text: string, pcm: Uint8Array, rate: number, voice: string): Promise<void> {
   const db = await openTtsDb()
   if (!db) return
   try {
     const copy = pcm.slice().buffer
-    db.transaction(TTS_STORE, 'readwrite').objectStore(TTS_STORE).put({ pcm: copy, rate }, storeKey(text))
+    db.transaction(TTS_STORE, 'readwrite').objectStore(TTS_STORE).put({ pcm: copy, rate }, storeKey(text, voice))
   } catch { /* full lagring — rösten hämtas då från molnet nästa gång */ }
 }
 

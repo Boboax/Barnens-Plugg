@@ -156,6 +156,11 @@ publikt för Pages på gratisplanen.
 - **Uppläsning av sig självt** (dec 2026, `ui/useReadAloud.ts`): förskoleklass
   hör allt; åk 1 hör rutor, ledtrådar och frågor med ord, men inte "7 + 5 = ?".
   Ny ruta som ett yngre barn möter: använd `useReadAloud` + `needsReadAloud`.
+- **Molnröstens ljud** (dec 2026): Googles nyare röstmodeller svarar med en
+  hel WAV-fil, med metadata EFTER ljudet. Allt ljud går genom `extractPcm`
+  (`src/tts-audio.ts`), annars sprakar det när texten är uppläst. Röststilen
+  skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
+  Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
 - **Ny hjälte** (dec 2026): en rad i `domain/heroes.ts` + nyckeln i
   `HeroKind`, och först när alla 12 bilder finns (testet vaktar). Hårdkoda
   aldrig hjältenamn någon annanstans. Barnet väljer hjälte som sitt första

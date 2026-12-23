@@ -10,7 +10,7 @@ import { LESSONS, sceneSpoken } from '../../domain/lessons'
 import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
-import { CLOUD_VOICE, cloudAudioStored, cloudTtsAvailable, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable } from '../../tts'
+import { CLOUD_VOICE, cloudAudioStored, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable, PI_VOICES, piVoice, setPiVoice, voiceReport } from '../../tts'
 import { CopyButton } from '../components/SetupHelp'
 import { hashReadKey, newReadKey } from '../../engine/analysis-share'
 import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
@@ -625,6 +625,15 @@ function VoicePicker() {
   const [voices, setVoices] = useState(swedishVoices())
   const [selected, setSelected] = useState(preferredVoiceURI() ?? '')
   const [cloudOn, setCloudOn] = useState(cloudVoiceEnabled())
+  const cloud = hasGeminiKey && cloudOn
+  const [pi, setPi] = useState(piVoice())
+  // Vilken röst som faktiskt lät: annars gick det inte att veta om man hörde
+  // AI-rösten eller iPadens reserv när Googles kvot var slut.
+  const [report, setReport] = useState(voiceReport())
+  useEffect(() => {
+    const timer = window.setInterval(() => setReport(voiceReport()), 800)
+    return () => window.clearInterval(timer)
+  }, [])
 
   // Röstlistan kan ladda asynkront — och Safari lämnar den TOM tills
   // något faktiskt talat. Väck den och håll utkik så länge fliken visas.
@@ -678,7 +687,7 @@ function VoicePicker() {
       )}
       {/* Väljaren visas alltid när något finns att välja — molnrösten får
           aldrig gömmas bara för att de lokala rösterna inte laddat än. */}
-      {(voices.length > 0 || cloudTtsAvailable()) && (
+      {(voices.length > 0 || cloud) && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <select
             value={selected}
@@ -690,8 +699,8 @@ function VoicePicker() {
             }}
             style={{ flex: 1, minWidth: 220, fontSize: 14, fontWeight: 700, padding: '8px 12px', borderRadius: 10, border: '2px solid #EDEAE2' }}
           >
-            <option value="">Automatiskt (bästa tillgängliga{cloudTtsAvailable() ? ' = Pi:s molnröst' : ''})</option>
-            {cloudTtsAvailable() && (
+            <option value="">Automatiskt (bästa tillgängliga{cloud ? ' = Pi:s molnröst' : ''})</option>
+            {cloud && (
               <option value={CLOUD_VOICE}>🌟 Pi:s molnröst — bäst kvalitet (Gemini, kräver internet)</option>
             )}
             {voices.map((v) => (
@@ -705,14 +714,34 @@ function VoicePicker() {
           </button>
         </div>
       )}
-      <PrepareLessonVoices usesCloud={cloudTtsAvailable() && (selected === '' || selected === CLOUD_VOICE)} />
+      {cloud && (selected === '' || selected === CLOUD_VOICE) && (
+        <label style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 13.5, fontWeight: 700 }}>
+          Så låter Pi
+          <select
+            value={pi}
+            onChange={(e) => { setPiVoice(e.target.value); setPi(e.target.value); speakSample(CLOUD_VOICE) }}
+            style={{ flex: 1, minWidth: 180, fontSize: 14, fontWeight: 700, padding: '8px 12px', borderRadius: 10, border: '2px solid #EDEAE2' }}
+          >
+            {PI_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+          </select>
+        </label>
+      )}
+      {report && (
+        <p role="status" style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: '#5E6070' }}>
+          Senast lästes med {report.kind === 'moln' ? `Googles AI-röst${report.model ? ` (${report.model})` : ''}.`
+            : report.why === 'kvot' ? 'iPadens egen röst, för att Googles gratiskvot är slut för stunden.'
+            : report.why === 'fel' ? 'iPadens egen röst, för att Googles röst inte svarade.'
+            : 'iPadens egen röst.'}
+        </p>
+      )}
+      <PrepareLessonVoices key={pi} usesCloud={cloud && (selected === '' || selected === CLOUD_VOICE)} />
       {ttsAvailable() && voices.length === 0 && (
         <p style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: '#B4552E' }}>
           Inga lokala svenska röster hittade ännu.{' '}
           <button onClick={searchAgain} style={{ fontWeight: 800, color: '#4A56C6', textDecoration: 'underline' }}>
             Sök igen
           </button>
-          {cloudTtsAvailable() ? ' — Pi:s molnröst ovan fungerar ändå!' : ''}
+          {cloud ? ' — Pi:s molnröst ovan fungerar ändå!' : ''}
         </p>
       )}
     </div>
