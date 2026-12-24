@@ -30,7 +30,7 @@ const FOLLOWUP_TEXT =
   '1. Spara en säkerhetskopia: Föräldraläge → Säkerhet → Exportera nu. Framstegen finns bara på er enhet.\n' +
   '2. Välj en kontrollfråga på samma sida, ifall ni glömmer PIN-koden.\n' +
   '3. Titta i Översikt, där står vad som går bra och var det hakar.\n' +
-  'Krånglar något? Längst ner i Översikt kan ni skicka en synpunkt till mig.'
+  'Krånglar något? Längst ner i Översikt skickar ni buggar och förslag till Bobo.'
 
 function QrCode({ text, size = 150 }: { text: string; size?: number }) {
   const { d, n } = useMemo(() => qrPath(text), [text])

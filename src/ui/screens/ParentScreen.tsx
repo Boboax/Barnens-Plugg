@@ -1824,6 +1824,7 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
           för uppläsningen, för alla barn (kan stängas av under Uppläsningsröst): då skickas texten i varje uppgift som visas dit (rösten förbereds innan
           barnet trycker på Lyssna), och i textuppgifter kan barnens förnamn stå med. Och om familjesynk är PÅ speglas speldatat till din
           egen synktjänst hos Cloudflare (din lagring, din kod — se Säkerhet ovan).
+          Skriver du en synpunkt i Översikt och trycker på Skicka till Bobo skickas texten, appens version och enhetstypen, inget annat.
         </p>
         <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>
           Version {__APP_VERSION__} · byggd {__BUILD_TIME__} UTC

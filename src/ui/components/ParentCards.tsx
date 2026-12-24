@@ -4,6 +4,7 @@
    Villkoren bor i engine/onboarding.ts. Korten ger föräldern
    information — de ändrar aldrig barnens tid, framsteg eller belöningar.
    ============================================================ */
+import { FEEDBACK_MAX_CHARS, sendFeedback } from '../../engine/feedback'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { NEWS } from '../../domain/news'
 import { inFirstWeeks, pendingSetup, unreadNews } from '../../engine/onboarding'
@@ -105,24 +106,43 @@ export function NewsArchive() {
   )
 }
 
-/** Föräldern skriver och skickar själv. Bara version och enhetstyp läggs
-    till, och det visas i klartext — appen samlar aldrig in något. */
+/** Föräldern skriver och trycker själv på skicka. Bara version och enhetstyp
+    läggs till, och det visas i klartext. Går det inte fram (inget nät) finns
+    texten kvar och kan skickas på annat sätt. */
 export function FeedbackCard() {
   const [text, setText] = useState('')
+  const [state, setState] = useState<'skriver' | 'skickar' | 'framme' | 'fel'>('skriver')
   const facts = `Version ${__APP_VERSION__}, ${deviceName(navigator.userAgent, navigator.maxTouchPoints)}, ${runsStandalone() ? 'från hemskärmen' : 'i webbläsaren'}`
+  const send = async (): Promise<void> => {
+    setState('skickar')
+    const ok = await sendFeedback({ text: text.trim(), app: facts })
+    setState(ok ? 'framme' : 'fel')
+    if (ok) setText('')
+  }
   return (
     <div style={card}>
-      <h4 style={h4}>💬 Skicka en synpunkt</h4>
+      <h4 style={h4}>💬 Krånglar något, eller har du ett förslag?</h4>
       <p style={{ ...body, marginBottom: 8 }}>
-        Krånglar något, eller saknar du något? Skriv här och skicka till den som bjöd in er. Undvik gärna barnens namn.
+        Skriv till Bobo, som gjort appen. Vill du ha svar, skriv vem du är. Undvik barnens namn.
       </p>
       <textarea
-        value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="Din synpunkt"
-        placeholder="Vad hände, och på vilken skärm?"
+        value={text} onChange={(e) => { setText(e.target.value); setState('skriver') }} rows={3} maxLength={FEEDBACK_MAX_CHARS} aria-label="Din synpunkt"
+        placeholder="Vad hände, och på vilken skärm? Eller vad saknar du?"
         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '10px 12px', borderRadius: 10, border: '2px solid #EDEAE2', color: '#2A2F3A', background: '#fff', resize: 'vertical' }}
       />
-      <p style={{ ...body, fontSize: 12.5, color: '#5E6070', margin: '6px 0 10px' }}>Läggs till: {facts}. Inget om barnen följer med.</p>
-      <ShareButtons text={`Synpunkt på Räknarnas rike:\n${text.trim()}\n\n(${facts})`} shareLabel="Skicka …" copyLabel="Kopiera texten" disabled={!text.trim()} />
+      <p style={{ ...body, fontSize: 12.5, color: '#5E6070', margin: '6px 0 10px' }}>Läggs till: {facts}. Inget om barnen följer med, och texten sparas högst ett år.</p>
+      <button className="btn btn-primary" disabled={!text.trim() || state === 'skickar'} onClick={() => void send()}>
+        {state === 'skickar' ? 'Skickar …' : 'Skicka till Bobo'}
+      </button>
+      <p role="status" style={{ ...body, fontWeight: 700, margin: state === 'framme' || state === 'fel' ? '10px 0 0' : 0 }}>
+        {state === 'framme' && 'Tack! Det är skickat.'}
+        {state === 'fel' && 'Det gick inte att skicka just nu. Texten finns kvar: prova igen, eller skicka den på annat sätt.'}
+      </p>
+      {state === 'fel' && (
+        <div style={{ marginTop: 10 }}>
+          <ShareButtons text={`Synpunkt på Räknarnas rike:\n${text.trim()}\n\n(${facts})`} shareLabel="Skicka på annat sätt" copyLabel="Kopiera texten" quiet />
+        </div>
+      )}
     </div>
   )
 }
