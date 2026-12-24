@@ -14,6 +14,17 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
+    date: '2026-12-24',
+    title: 'Ge bort appen i julklapp',
+    lines: [
+      'Under Bjud in gör du ett presentkort med namn och kod att skriva ut eller skicka. Det finns för jul, födelsedag och bara för att.',
+      'Namnen hamnar bara på kortet. De sparas inte, och de finns inte i länken.',
+      'Åk 1 får nu frågor med ord, ledtrådar och slutkort upplästa av sig själva, precis som förskoleklassen.',
+      'Googles AI-röst sprakar inte längre efter texten och läser mjukare. Under Uppläsningsröst väljer du hur Pi låter. Tryck sedan på Förbered filmerna igen.',
+      'Översikt säger till om ett nytt barn hamnat långt från sin årskurs, och hur ni gör om starten.',
+    ],
+  },
+  {
     date: '2026-12-22d',
     title: 'Årsväktarna är målade, och hela riket förändras',
     lines: [

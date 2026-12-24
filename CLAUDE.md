@@ -146,6 +146,21 @@ publikt för Pages på gratisplanen.
   BARA appens adress (QR, dela, kopiera) — lägg aldrig till namn, kod eller
   spårning i länken. På en tom platta/telefon i webbläsaren visas
   `InstallFirst` FÖRE PIN-koden, eftersom hemskärmsappen har egen lagring.
+- **Presentkortet** (dec 2026): `ui/giftCard.ts` ritar kortet (A5, 1480×2100)
+  på enheten av appens egna målningar, `domain/gift-card.ts` har texterna.
+  Namnen föräldern skriver hamnar bara i bilden och meddelandet; de sparas
+  aldrig och läggs aldrig i länken. Förälderns beslut: skriv inte att appen är
+  gratis eller gjord av en förälder, bara "gjort av Bobo". Lova inte lägret i
+  förväg, det är en överraskning. `public/delning.jpg` är länkens
+  förhandsbild (jpg precachas inte, så den belastar inte installationen).
+- **Uppläsning av sig självt** (dec 2026, `ui/useReadAloud.ts`): förskoleklass
+  hör allt; åk 1 hör rutor, ledtrådar och frågor med ord, men inte "7 + 5 = ?".
+  Ny ruta som ett yngre barn möter: använd `useReadAloud` + `needsReadAloud`.
+- **Molnröstens ljud** (dec 2026): Googles nyare röstmodeller svarar med en
+  hel WAV-fil, med metadata EFTER ljudet. Allt ljud går genom `extractPcm`
+  (`src/tts-audio.ts`), annars sprakar det när texten är uppläst. Röststilen
+  skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
+  Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
 - **Ny hjälte** (dec 2026): en rad i `domain/heroes.ts` + nyckeln i
   `HeroKind`, och först när alla 12 bilder finns (testet vaktar). Hårdkoda
   aldrig hjältenamn någon annanstans. Barnet väljer hjälte som sitt första

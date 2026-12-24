@@ -17,6 +17,7 @@ import { ScratchPad, type ScratchPadHandle } from './ScratchPad'
 import { TaskVisualView } from './TaskVisualView'
 import { Uppstallning } from './Uppstallning'
 import { useStore } from '../store'
+import { needsReadAloud, readsTaskAloud } from '../useReadAloud'
 
 /* ============================================================
    Uppgiftslöparen — visar en uppgift, tar emot svaret och
@@ -107,6 +108,8 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
   // FK (~6 år) läser inte flytande → stor, tydlig uppläsningsknapp med etikett.
   const { activeChild } = useStore()
   const fk = activeChild?.schoolYear === 'F'
+  const hears = needsReadAloud(activeChild?.schoolYear)
+  const hearsTask = readsTaskAloud(activeChild?.schoolYear, task.prompt)
   const spoken = `${bossTurn ? `${bossTurnSpeech(bossTurn)} ` : ''}${task.spokenPrompt ?? task.prompt}`
   const [value, setValue] = useState('')
   // 'retry' = ledtrådssteget efter första felsvaret (bara övningsläget). Barnet
@@ -156,19 +159,19 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     prewarmSpeak(task.spokenPrompt ?? task.prompt) // molnrösten: ljudet klart innan knapptrycket
     // Förskoleklassen läser inte: frågan läses upp av sig själv. Att behöva
     // trycka Lyssna på varje uppgift gav gissningar på bilden (dec 2026).
-    if (!fk || !ttsAvailable() || isMuted()) return
+    if (!hearsTask || !ttsAvailable() || isMuted()) return
     const t = window.setTimeout(() => speak(spoken), 450)
     return () => window.clearTimeout(t)
-  }, [task, fk])
+  }, [task, hearsTask])
   useEffect(() => {
-    if (fk && hintLine && ttsAvailable() && !isMuted()) speak(hintLine)
-  }, [fk, hintLine])
+    if (hears && hintLine && ttsAvailable() && !isMuted()) speak(hintLine)
+  }, [hears, hintLine])
   // Samma sak med facit: förr visades "Först är det 4. En till: det blir 5."
   // tyst för den som inte läser.
   const missedIt = phase === 'feedback' && lastResult?.correct === false
   useEffect(() => {
-    if (fk && missedIt && mode === 'ovning' && ttsAvailable() && !isMuted()) speak(task.explanation)
-  }, [fk, missedIt, mode, task])
+    if (hears && missedIt && mode === 'ovning' && ttsAvailable() && !isMuted()) speak(task.explanation)
+  }, [hears, missedIt, mode, task])
 
   const needsNegative = task.answer.kind === 'numeric' && task.answer.value < 0
   const needsDecimal = task.answer.kind === 'numeric' && !Number.isInteger(task.answer.value)

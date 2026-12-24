@@ -129,8 +129,8 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
           utan kostnad. Steg för steg för nyckeln står vid AI-chatten under Barn & tid.
           <br /><br />
           Flera enheter? Familjesynken under Säkerhet låter barnen fortsätta på en annan platta. Den kräver en egen
-          liten tjänst hos Cloudflare; stegen står där. Vill du bjuda in en annan familj finns en QR-kod och
-          en färdig inbjudan under Bjud in; de får en helt egen familj på sin egen enhet.
+          liten tjänst hos Cloudflare; stegen står där. Vill du bjuda in en annan familj gör du ett
+          presentkort med QR-kod under Bjud in; de får en helt egen familj på sin egen enhet.
         </p>
       </div>
 

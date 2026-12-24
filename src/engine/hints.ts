@@ -21,7 +21,7 @@ const HINTS: Record<string, string> = {
   'antal-0-10': 'Peka på en sak i taget och räkna högt. Det sista talet du säger är svaret.',
   'talrad-0-20': 'Titta på talraden. Vilket tal kommer precis före, och vilket precis efter?',
   'dela-upp-tal': 'Hur många är det i den ena delen? Räkna vidare därifrån tills du når hela talet.',
-  'talrad-0-100': 'Titta på raden i hundrarutan. Efter 9 börjar ett nytt tiotal.',
+  'talrad-0-100': 'Räkna högt i ordning. Efter 9 börjar ett nytt tiotal.',
   'talkamrater-10': 'Tänk på dina tio fingrar. Hur många fattas upp till tio?',
   'addition-0-10': 'Börja på det största talet och räkna uppåt, ett steg i taget.',
   'subtraktion-0-10': 'Börja på det första talet och ta bort en i taget. Hur många är kvar?',

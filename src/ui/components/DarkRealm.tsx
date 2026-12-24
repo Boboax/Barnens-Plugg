@@ -19,12 +19,26 @@ function Walker({ hero, size }: { hero?: HeroKind; size: number }) {
 }
 
 /** Remsan ovanför uppgiften. progress 0–1. */
-export function DarkRealmStrip({ progress, hero }: { progress: number; hero?: HeroKind }) {
+export function DarkRealmStrip({ progress, hero, say }: { progress: number; hero?: HeroKind; say?: string }) {
   const at = 5 + progress * 90
   return (
     <div className="dark-realm" role="img" aria-label="Riket tänds bit för bit" style={{ backgroundImage: `url(${MAP})` }}>
       <span className="dark-realm__night" style={{ left: `${at}%` }} />
       <span className="dark-realm__walker" style={{ left: `${at}%` }}><Walker hero={hero} size={74} /></span>
+      {/* På den sida där hjälten inte går, så att bubblan inte täcker den. */}
+      {say && <span key={say} className={`dark-realm__say pop${at > 50 ? ' dark-realm__say--left' : ''}`} role="status">{say}</span>}
+    </div>
+  )
+}
+
+/** Pis berättelse före första kluringen: riket ligger i mörker. */
+export function RealmDark({ hero }: { hero?: HeroKind }) {
+  return (
+    <div className="realm-lit realm-lit--dark" role="img" aria-label="Riket ligger i mörker">
+      <img src={MAP} alt="" />
+      <span className="realm-lit__night" />
+      <span className="realm-lit__walker"><Walker hero={hero} size={150} /></span>
+      <span className="realm-lit__pi"><Pi mood="glad" size={92} /></span>
     </div>
   )
 }

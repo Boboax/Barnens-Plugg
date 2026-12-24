@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { nextDiagnosisTask, diagnosisBackbone, searchState, DIAGNOSIS_MAX_MS } from '../../engine/diagnosis'
 import { taskKey } from '../../engine/session'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
-import { DarkRealmStrip, RealmLit } from '../components/DarkRealm'
+import { DarkRealmStrip, RealmDark, RealmLit } from '../components/DarkRealm'
 import { HeroPicker } from '../components/HeroPicker'
 import { Icon } from '../components/Icon'
 import { Pi } from '../components/Pi'
 import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { useStore } from '../store'
+import { needsReadAloud, useReadAloud } from '../useReadAloud'
 
 /* ============================================================
    Startdiagnosen — "Vi lär känna varandra".
@@ -63,6 +64,7 @@ export function DiagnosisScreen() {
   if (passDone) {
     return (
       <Card>
+        <ReadAloud text="Du tände hela riket! Nu känner jag dig, och jag vet var vi ska börja. Tryck på knappen, så går vi till kartan." on={needsReadAloud(child.schoolYear)} />
         <RealmLit hero={child.hero} />
         <h2 style={h2}>Du tände hela riket, {child.name}!</h2>
         <p style={p}>Nu känner jag dig, och jag vet var vi ska börja.</p>
@@ -76,7 +78,7 @@ export function DiagnosisScreen() {
   if (!started && !child.hero && !heroSkipped && probeCount === 0) {
     return (
       <HeroPicker
-        name={child.name}
+        name={child.name} readAloud={needsReadAloud(child.schoolYear)}
         onPick={(hero) => store.updateChild(child.id, { hero })}
         onSkip={() => setHeroSkipped(true)}
       />
@@ -86,15 +88,20 @@ export function DiagnosisScreen() {
   if (!started) {
     return (
       <Card>
-        <Pi mood="glad" size={110} />
-        <h2 style={h2}>Hej {child.name}! Jag är Pi.</h2>
+        <ReadAloud text={probeCount > 0 ? RESUME_SPOKEN : INTRO_SPOKEN} on={needsReadAloud(child.schoolYear)} />
+        {probeCount > 0
+          ? <div style={{ display: 'flex', width: 'min(560px, 88vw)' }}><DarkRealmStrip progress={Math.min(0.92, probeCount / 22)} hero={child.hero} /></div>
+          : <RealmDark hero={child.hero} />}
+        <h2 style={h2}>{probeCount > 0 ? `Välkommen tillbaka, ${child.name}!` : `Hej ${child.name}! Jag är Pi.`}</h2>
         <p style={p}>
+          {/* Efter en paus: utan det här ser det ut som att allt är borta. */}
+          {probeCount > 0 ? <>Ljusen du tände lyser än, och vi fortsätter där du var. Varje kluring tänder en bit till, vad du än svarar! </> : <>
           Alla ljus i riket har slocknat. Varje kluring du provar tänder en bit till,
-          vad du än svarar! Är något helt nytt trycker du på <strong>Det här är nytt för mig</strong>.
+          vad du än svarar! </>}Är något helt nytt trycker du på <strong>Det här är nytt för mig</strong>.
         </p>
         {/* Ett förskolebarn kan inte läsa texten själv. */}
         {ttsAvailable() && (
-          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(INTRO_SPOKEN)}><Icon name="ljud" size={20} /> Lyssna</button>
+          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(probeCount > 0 ? RESUME_SPOKEN : INTRO_SPOKEN)}><Icon name="ljud" size={20} /> Lyssna</button>
         )}
         <button className="btn btn-primary" onClick={() => { stopSpeaking(); startRef.current = Date.now(); setStarted(true) }}>Nu kör vi! ▶</button>
       </Card>
@@ -131,7 +138,7 @@ export function DiagnosisScreen() {
     <div className="screen-fade" style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: 'calc(10px + env(safe-area-inset-top)) 16px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
         <button className="chip" onClick={store.leaveChild}>✕ Paus</button>
-        <DarkRealmStrip progress={progress} hero={child.hero} />
+        <DarkRealmStrip progress={progress} hero={child.hero} say={LIT[probeCount]} />
         {/* Utan den här vägen måste ett barn gissa på det som är nytt, och en
             gissning som råkar bli rätt placerar det för högt. Räknas precis
             som ett fel svar, men visar aldrig att det är det. */}
@@ -147,9 +154,21 @@ export function DiagnosisScreen() {
   )
 }
 
+/** Pi ropar till när en ny trakt tänds: efter ANTAL kluringar, aldrig efter
+    rätt svar (se DarkRealm.tsx). Platserna följer kartan från vänster. */
+const LIT: Readonly<Record<number, string>> = {
+  2: 'Ser du? Det ljusnar!', 5: 'Titta, dalen lyser!', 10: 'Nu lyser skogen!', 15: 'Hamnen är tänd!', 20: 'Till och med öknen lyser!',
+}
+
 /** Utan barnets namn: med molnröst skulle det annars skickas iväg. */
+const RESUME_SPOKEN = 'Välkommen tillbaka! Ljusen du tände lyser än, och vi fortsätter där du var. Varje kluring tänder en bit till, vad du än svarar!'
 const INTRO_SPOKEN = 'Hej! Jag är Pi. Alla ljus i riket har slocknat. Varje kluring du provar tänder en bit till, vad du än svarar! '
   + 'Är något helt nytt för dig, tryck på knappen längst upp till höger. Det är precis som det ska.'
+
+function ReadAloud({ text, on }: { text: string; on: boolean }) {
+  useReadAloud(text, on)
+  return null
+}
 
 const h2: React.CSSProperties = { fontSize: 26, fontWeight: 900, margin: 0, textAlign: 'center' }
 const p: React.CSSProperties = { color: 'var(--muted)', fontWeight: 700, maxWidth: 440, margin: 0, textAlign: 'center' }
