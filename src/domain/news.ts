@@ -14,7 +14,7 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
-    date: '2026-12-23',
+    date: '2026-12-24',
     title: 'Ge bort appen i julklapp',
     lines: [
       'Under Bjud in gör du ett presentkort med namn och kod att skriva ut eller skicka. Det finns för jul, födelsedag och bara för att.',
