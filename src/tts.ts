@@ -14,6 +14,7 @@
    ============================================================ */
 
 import { extractPcm, toSamples } from './tts-audio'
+import { musicBack, quietMusic, voiceContext } from './sound'
 
 const VOICE_LS_KEY = 'barnens-plugg-rost'
 
@@ -68,6 +69,7 @@ export function kickVoiceList(): void {
     const kick = new SpeechSynthesisUtterance('hej')
     kick.volume = 0
     kick.rate = 2
+    localVoiceUsed = true
     window.speechSynthesis.speak(kick)
     window.setTimeout(() => window.speechSynthesis.cancel(), 150)
   } catch { /* ofarligt */ }
@@ -187,7 +189,6 @@ let cloudApiKey: string | null = null
 let cloudPausedUntil = 0
 const CLOUD_PAUSE_MS = 5 * 60_000
 class QuotaError extends Error {}
-let audioCtx: AudioContext | null = null
 let currentSource: { node: AudioBufferSourceNode; gain: GainNode } | null = null
 let speakToken = 0
 const audioCache = new Map<string, AudioBuffer>()
@@ -215,13 +216,7 @@ export function setCloudVoiceEnabled(on: boolean): void {
 export const cloudTtsConfigured = (): boolean => cloudApiKey !== null
 export const cloudTtsAvailable = (): boolean => cloudApiKey !== null && cloudVoiceEnabled()
 
-function ensureAudioCtx(): AudioContext | null {
-  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!AC) return null
-  if (!audioCtx) audioCtx = new AC()
-  if (audioCtx.state === 'suspended') void audioCtx.resume()
-  return audioCtx
-}
+const ensureAudioCtx = voiceContext
 
 /** Gemini-TTS svarar med rå PCM (16-bit, 24 kHz mono) i base64. */
 function base64ToBytes(base64: string): Uint8Array {
@@ -344,6 +339,10 @@ async function requestCloudAudio(ctx: AudioContext, text: string): Promise<Audio
   throw lastError
 }
 
+/** Har enhetens röst fått något att säga sedan den senast tystades? */
+let localVoiceUsed = false
+let quietGuard = 0
+
 function speakLocal(text: string, voiceURI?: string, onEnd?: () => void): void {
   if (!ttsAvailable()) { onEnd?.(); return }
   const utterance = new SpeechSynthesisUtterance(text)
@@ -354,10 +353,18 @@ function speakLocal(text: string, voiceURI?: string, onEnd?: () => void): void {
       : pickVoice()
   if (voice) utterance.voice = voice
   utterance.rate = 0.92 // något lugnare för barn
-  if (onEnd) {
-    utterance.onend = onEnd
-    utterance.onerror = onEnd
+  const mine = speakToken
+  const finish = (): void => {
+    if (mine === speakToken) { window.clearTimeout(quietGuard); localVoiceUsed = false; musicBack('enhetens röst') }
+    onEnd?.()
   }
+  utterance.onend = finish
+  utterance.onerror = finish
+  quietMusic('enhetens röst')
+  // iPad glömmer ibland att säga att rösten är klar: sången ska ändå tillbaka.
+  window.clearTimeout(quietGuard)
+  quietGuard = window.setTimeout(() => { if (mine === speakToken) musicBack('enhetens röst') }, 5000 + text.length * 120)
+  localVoiceUsed = true
   window.speechSynthesis.speak(utterance)
 }
 
@@ -388,9 +395,16 @@ function playBuffer(buffer: AudioBuffer, done: () => void): void {
   const gain = ctx.createGain()
   source.buffer = buffer
   source.connect(gain).connect(ctx.destination)
-  source.onended = done
+  source.onended = () => { if (currentSource?.node === source) { currentSource = null; musicBack('rösten') } done() }
+  quietMusic('rösten')
   source.start()
   currentSource = { node: source, gain }
+  // iPad kan säga att ljudet är igång fast klockan står still efter ett
+  // avbrott. Starta då om ljudmotorn — uppläsningen fortsätter där den var.
+  const from = ctx.currentTime
+  window.setTimeout(() => {
+    if (currentSource?.node === source && ctx.currentTime === from) void ctx.suspend().then(() => ctx.resume()).catch(() => { /* nästa tryck väcker */ })
+  }, 500)
 }
 
 /** En filmscen: den inlästa rösten (ui/lessonVoice.ts), alltid, oavsett
@@ -446,8 +460,12 @@ export function speak(text: string, voiceURI?: string, onEnd?: () => void): void
  * filmen läser upp sina scener en stund efteråt (från en effekt och
  * timers), och då förblev både Web Audio och talsyntesen tysta (yngsta barnets
  * film, okt 2026). En tyst mikrobit i gesten räcker för resten av besöket.
+ *
+ * deviceVoice: väck även enhetens egen röst. Bara när den faktiskt ska läsa:
+ * den tar över iPadens ljud, och då tystnade både sången och den inlästa
+ * rösten (dec 2026).
  */
-export function primeAudio(): void {
+export function primeAudio(deviceVoice: boolean): void {
   try {
     const ctx = typeof window !== 'undefined' ? ensureAudioCtx() : null
     if (ctx) {
@@ -458,10 +476,11 @@ export function primeAudio(): void {
       src.start()
     }
   } catch { /* ofarligt */ }
-  if (ttsAvailable()) {
+  if (deviceVoice && ttsAvailable()) {
     try {
       const u = new SpeechSynthesisUtterance(' ')
       u.volume = 0
+      localVoiceUsed = true
       window.speechSynthesis.speak(u)
     } catch { /* ofarligt */ }
   }
@@ -474,7 +493,13 @@ export function speakSample(voiceURI?: string): void {
 
 export function stopSpeaking(): void {
   speakToken++
-  if (ttsAvailable()) window.speechSynthesis.cancel()
+  // Avbryt bara om enhetens röst använts: på iPad river ett onödigt avbrott
+  // ner ljudet för sången och den inlästa rösten.
+  if (localVoiceUsed && ttsAvailable()) window.speechSynthesis.cancel()
+  localVoiceUsed = false
+  window.clearTimeout(quietGuard)
+  musicBack('enhetens röst')
+  musicBack('rösten')
   if (currentSource) {
     // Tona ut på 40 ms: ett tvärt stopp mitt i ett ord knäpper i högtalaren.
     try {

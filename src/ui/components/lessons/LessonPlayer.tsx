@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { lessonFor, sceneDurationMs, sceneSpoken } from '../../../domain/lessons'
 import { primeAudio, speakRecorded, stopSpeaking, ttsAvailable } from '../../../tts'
 import { lessonAudio } from '../../lessonVoice'
+import { musicBack, quietMusic } from '../../../sound'
 import { LESSON_VISUALS } from './visuals'
 import '../../../styles/lessons.css'
 
@@ -48,10 +49,20 @@ export function LessonPlayer({ momentId }: { momentId: string }) {
     speakScene(sceneSpoken(sc), () => onSpeechEnd.current?.())
   }
 
+  // Sången är tyst hela filmen, även i pauserna mellan scenerna.
+  useEffect(() => {
+    if (!playing) return
+    quietMusic('film')
+    return () => musicBack('film')
+  }, [playing])
+
+  /** Någon scens inlästa ljud gick inte att hämta: enhetens röst läser den. */
+  const needsDeviceVoice = useRef(false)
   // Hela filmens ljud hämtas när den öppnas (cirka 200 kB) — då spelar varje
   // scen direkt, och filmen går att se igen utan nät.
   useEffect(() => {
-    scenes.forEach((s) => void lessonAudio(sceneSpoken(s)).catch(() => { /* enhetens röst läser */ }))
+    needsDeviceVoice.current = false
+    scenes.forEach((s) => void lessonAudio(sceneSpoken(s)).catch(() => { needsDeviceVoice.current = true }))
     return () => stopSpeaking()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [momentId])
@@ -104,7 +115,7 @@ export function LessonPlayer({ momentId }: { momentId: string }) {
   if (!lesson || !Visual || !scene) return null
 
   const play = (): void => {
-    primeAudio() // i själva trycket — annars förblir rösten tyst på iPad
+    primeAudio(needsDeviceVoice.current) // i själva trycket — annars förblir rösten tyst på iPad
     const from = ended ? 0 : step
     speakInGesture(from)
     setStarted(true)
@@ -113,7 +124,7 @@ export function LessonPlayer({ momentId }: { momentId: string }) {
   }
   const pause = (): void => { stopSpeaking(); setPlaying(false) }
   const goTo = (i: number): void => {
-    primeAudio()
+    primeAudio(needsDeviceVoice.current)
     stopSpeaking()
     const to = Math.max(0, Math.min(scenes.length - 1, i))
     if (playing) speakInGesture(to)

@@ -13,6 +13,8 @@ export type MusicMood = 'varld' | 'boss' | 'blixt'
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let musicBus: GainNode | null = null
+/** All musik går genom den här: tonas ner medan något läses upp. */
+let duckGain: GainNode | null = null
 let sfxBus: GainNode | null = null
 let unlocked = false
 let pendingMood: MusicMood | null = null
@@ -52,13 +54,72 @@ function ensure(): AudioContext | null {
     master.connect(ctx.destination)
     musicBus = ctx.createGain()
     musicBus.gain.value = musicVolume * CHIP_MAX
-    musicBus.connect(master)
+    duckGain = ctx.createGain()
+    duckGain.gain.value = quietFor.size > 0 ? 0 : 1
+    duckGain.connect(master)
+    musicBus.connect(duckGain)
     sfxBus = ctx.createGain()
     sfxBus.gain.value = sfxVolume * SFX_MAX
     sfxBus.connect(master)
+    ctx.onstatechange = recover
   }
-  if (ctx.state === 'suspended') void ctx.resume()
+  wake()
   return ctx
+}
+
+/** iPad har ett eget läge, 'interrupted', när något annat tar över ljudet
+    (talsyntesen, ett samtal). Väck därför allt som inte redan spelar. */
+function wake(): void {
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !audioHidden) void ctx.resume().catch(() => { /* kräver en pekning: unlockAudio provar igen */ })
+}
+
+/** Ljudet avbröts utifrån: väck det igen. Medan enhetens egen röst talar
+    äger den ljudet, då väntar vi tills den är klar (musicBack). */
+function recover(): void {
+  if (unlocked && !quietFor.has('enhetens röst')) wake()
+}
+
+/* ---------- Sången tonas ut medan något läses upp ----------
+   Låten stannar inte, den fortsätter ljudlöst: att pausa och starta den får
+   iPad att byta ljudläge, och då kunde både låten och rösten tystna
+   (förälderns iakttagelse dec 2026). */
+export type QuietReason = 'rösten' | 'enhetens röst' | 'film'
+const quietFor = new Set<QuietReason>()
+let backTimer: number | null = null
+const FADE_OUT_S = 0.15 // tidskonstant: tyst efter ungefär en halv sekund
+const FADE_IN_S = 0.6
+/** Kort andhämtning innan sången kommer tillbaka, så att den inte pumpar
+    upp och ner mellan två meningar. */
+const MUSIC_BACK_MS = 1200
+
+function fadeMusic(to: 0 | 1): void {
+  if (ctx && duckGain) duckGain.gain.setTargetAtTime(to, ctx.currentTime, to === 0 ? FADE_OUT_S : FADE_IN_S)
+  for (const t of [trkStart, trkTheme, trkBoss[0], trkBoss[1]]) if (t && !routed.has(t)) t.volume = to * musicVolume * MUSIC_MAX
+}
+
+export function quietMusic(reason: QuietReason): void {
+  quietFor.add(reason)
+  if (backTimer !== null) { window.clearTimeout(backTimer); backTimer = null }
+  fadeMusic(0)
+}
+
+export function musicBack(reason: QuietReason): void {
+  if (!quietFor.delete(reason) || quietFor.size > 0) return
+  if (backTimer !== null) window.clearTimeout(backTimer)
+  backTimer = window.setTimeout(() => {
+    backTimer = null
+    wake()
+    fadeMusic(1)
+    // Avbröts låten av iPad under tiden ska den komma igång igen av sig själv.
+    if (mCurrent?.paused && !mCurrent.ended && !musicPaused && !audioHidden && unlocked) gesturePlay(mCurrent)
+  }, MUSIC_BACK_MS)
+}
+
+/** Uppläsningens utgång. Samma ljudmotor som musiken: med två motorer
+    slogs de om ljudet på iPad. Går förbi "ljud av", som bara gäller musik
+    och effekter — barnet som inte läser själv behöver rösten ändå. */
+export function voiceContext(): AudioContext | null {
+  return ensure()
 }
 
 /** Effektutgången (låst upp vid första pekningen) — för vännernas läten,
@@ -69,10 +130,11 @@ export function sfxOutput(): { ctx: AudioContext; bus: GainNode } | null {
   return c && sfxBus ? { ctx: c, bus: sfxBus } : null
 }
 
-/** Anropas vid första pekningen — låser upp ljudet på iOS. */
+/** Anropas vid varje pekning — låser upp ljudet på iOS första gången, och
+    väcker det om något har avbrutit det sedan dess. */
 export function unlockAudio(): void {
   const c = ensure()
-  if (!c) return
+  if (!c || unlocked) return
   unlocked = true
   if (mCurrent) routeTrack(mCurrent)
   if (pendingMood) {
@@ -115,7 +177,7 @@ let trkTheme: HTMLAudioElement | null = null
 const trkBoss: (HTMLAudioElement | null)[] = [null, null]
 
 function mkTrack(url: string, loop: boolean): HTMLAudioElement {
-  const a = new Audio(url); a.loop = loop; a.preload = 'auto'; a.volume = musicVolume * MUSIC_MAX; return a
+  const a = new Audio(url); a.loop = loop; a.preload = 'auto'; a.volume = quietFor.size > 0 ? 0 : musicVolume * MUSIC_MAX; return a
 }
 
 /* iPad (Safari) ignorerar HTMLAudioElement.volume — den är alltid 1 där,
@@ -132,7 +194,7 @@ function routeTrack(a: HTMLAudioElement): void {
     if (!trackGain) {
       trackGain = ctx.createGain()
       trackGain.gain.value = musicVolume * MUSIC_MAX
-      trackGain.connect(master)
+      trackGain.connect(duckGain ?? master)
     }
     ctx.createMediaElementSource(a).connect(trackGain)
     a.volume = 1 // volymen styrs nu av förstärkaren, inte elementet
@@ -196,6 +258,7 @@ function playBossLoop(): void {
 
 /** Väljer musikscen efter appens läge. Idempotent: samma scen återupptar bara. */
 export function setMusicScene(scene: MusicScene): void {
+  musicPaused = false
   if (scene === mScene) {
     if (mCurrent && !muted && mCurrent.paused) gesturePlay(mCurrent)
     return
@@ -214,7 +277,8 @@ export function setMusicScene(scene: MusicScene): void {
 }
 
 /** Pausar musiken utan att glömma scenen (t.ex. när Pi somnar). */
-export function pauseMusic(): void { mCurrent?.pause() }
+export function pauseMusic(): void { musicPaused = true; mCurrent?.pause() }
+let musicPaused = false
 
 /* ---------- Volymreglage (barnvänliga) ---------- */
 
@@ -225,7 +289,7 @@ export const getSfxVolume = (): number => sfxVolume
 export function setMusicVolume(v: number): void {
   musicVolume = clamp01(v)
   try { localStorage.setItem(LS_MUSIC, String(musicVolume)) } catch { /* privat läge */ }
-  for (const t of [trkStart, trkTheme, trkBoss[0], trkBoss[1]]) if (t && !routed.has(t)) t.volume = musicVolume * MUSIC_MAX
+  for (const t of [trkStart, trkTheme, trkBoss[0], trkBoss[1]]) if (t && !routed.has(t)) t.volume = quietFor.size > 0 ? 0 : musicVolume * MUSIC_MAX
   if (trackGain) trackGain.gain.value = musicVolume * MUSIC_MAX
   if (musicBus) musicBus.gain.value = musicVolume * CHIP_MAX
 }
@@ -263,7 +327,7 @@ function onAppHide(): void {
 function onAppShow(): void {
   if (!audioHidden) return
   audioHidden = false
-  if (ctx && ctx.state === 'suspended') void ctx.resume()
+  wake()
   if (wasPlayingBeforeHide && mCurrent && !muted) gesturePlay(mCurrent)
   wasPlayingBeforeHide = false
 }
