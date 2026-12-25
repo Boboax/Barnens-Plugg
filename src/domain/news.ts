@@ -17,7 +17,7 @@ export const NEWS: readonly NewsItem[] = [
     date: '2026-12-25b',
     title: 'Filmerna har fått en egen röst',
     lines: [
-      'Alla genomgångar är inlästa med en tydligare, datorgjord röst (Harper från Microsoft). Det behövs ingen AI-nyckel, och inget skickas iväg.',
+      'Alla genomgångar är inlästa med en tydligare, datorgjord röst (Sofie från Microsoft). Det behövs ingen AI-nyckel, och inget skickas iväg.',
       'Ska ni vara utan internet: Föräldraläge → Barn & tid → Uppläsningsröst → Spara alla filmer. Uppgifterna läses som förut av den röst du valt.',
     ],
   },

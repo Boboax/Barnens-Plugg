@@ -15,9 +15,8 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const REGION = process.env.AZURE_SPEECH_REGION ?? 'swedencentral'
-const VOICE = 'sv-SE-Harper:MAI-Voice-2.1'
-const STYLE = 'educational'
-const RATE = '-6%'
+const VOICE = 'sv-SE-Sofie:DragonLatestNeural'
+const RATE = '-12%' // barntempo, cirka 11 tecken i sekunden
 
 const tmp = mkdtempSync(join(tmpdir(), 'las-in-'))
 const run = (cmd, args, input) => new Promise((ok, no) => {
@@ -27,7 +26,7 @@ const run = (cmd, args, input) => new Promise((ok, no) => {
 const xml = (t) => t.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 async function record(text, file) {
-  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='http://www.w3.org/2001/mstts' xml:lang='sv-SE'><voice name='${VOICE}'><mstts:express-as style='${STYLE}'><prosody rate='${RATE}'>${xml(text)}</prosody></mstts:express-as></voice></speak>`
+  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='sv-SE'><voice name='${VOICE}'><prosody rate='${RATE}'>${xml(text)}</prosody></voice></speak>`
   const wav = join(tmp, `${file.replace(/\W/g, '_')}.wav`)
   const key = process.env.AZURE_SPEECH_KEY
   const code = String(await run('curl', ['-s', '-m', '60', '--retry', '4', '--retry-delay', '3', '-o', wav, '-w', '%{http_code}', '-X', 'POST',

@@ -165,7 +165,7 @@ publikt för Pages på gratisplanen.
   skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
   Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
 - **Filmernas inlästa röst** (dec 2026, `domain/lesson-voice.ts`): alla 348
-  filmscener är inlästa med Microsofts röst Harper (`public/rost`, cirka 11 MB,
+  filmscener är inlästa med Microsofts röst Sofie HD (`public/rost`, cirka 11 MB,
   utanför installationen; `ui/lessonVoice.ts` hämtar och sparar). Ändras en
   scens text faller `src/lesson-voice.test.ts`: kör `scripts/las-in-filmer.mjs`
   och ta bort den gamla filen. Lyssna alltid av nya tagningar, särskilt tal.

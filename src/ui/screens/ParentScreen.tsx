@@ -770,7 +770,7 @@ function LessonVoiceRow() {
   return (
     <div style={{ marginTop: 12, borderTop: '1.5px solid #EDEAE2', paddingTop: 10 }}>
       <p style={{ margin: '0 0 8px', fontSize: 13.5, lineHeight: 1.55, color: '#35302E' }}>
-        <strong>🎬 Filmerna</strong> är redan inlästa med en datorgjord röst (Harper från Microsoft). De låter likadant
+        <strong>🎬 Filmerna</strong> är redan inlästa med en datorgjord röst (Sofie från Microsoft). De låter likadant
         vad du än väljer här ovanför. En film hämtas när den öppnas första gången; spara alla om ni ska vara utan internet.
       </p>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>

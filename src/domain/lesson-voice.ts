@@ -1,10 +1,14 @@
 /* ============================================================
    Filmernas inlästa röst (förälderns val, dec 2026).
 
-   Alla filmscener är inlästa en gång med Microsofts röst Harper och följer
+   Alla filmscener är inlästa en gång med Microsofts röst Sofie och följer
    med appen som ljudfiler. Då låter filmerna lika för alla familjer, utan
    AI-nyckel och utan att någon text lämnar plattan. Uppgifterna har nya tal
    varje gång och läses fortfarande av enhetens röst.
+
+   Harper, en flerspråkig röst, provades först men uttalade ”nio” och ”hundra”
+   konstigt. Taligenkänning märker inte sådant: låt en människa lyssna på
+   räkneorden innan en ny röst väljs.
 
    Filen heter efter texten. Ändras en scen saknas alltså dess ljud, testet
    (src/lesson-voice.test.ts) säger till, och scripts/las-in-filmer.mjs läser
@@ -12,7 +16,7 @@
    plattorna sina sparade gamla filer.
    ============================================================ */
 
-export const LESSON_VOICE = 'harper-1'
+export const LESSON_VOICE = 'sofie-1'
 
 /** Kort, stabilt namn för en text (cyrb53). Samma i appen, skriptet och testet. */
 export function voiceFileName(text: string): string {
