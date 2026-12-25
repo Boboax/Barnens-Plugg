@@ -14,7 +14,7 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
-    date: '2026-12-24b',
+    date: '2026-12-25',
     title: 'Skicka buggar och förslag direkt',
     lines: [
       'Längst ner i Översikt skriver du till Bobo och trycker på Skicka. Bara texten, appens version och enhetstypen följer med, inget om barnen.',
