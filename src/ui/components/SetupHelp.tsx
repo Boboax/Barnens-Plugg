@@ -77,6 +77,35 @@ export function SyncHowTo() {
   )
 }
 
+/** Vad Alva är och hur man provar henne (dec 2026, på förälderns begäran).
+    Varningen är viktig: Safari visar sällan nedladdade röster för webbappar,
+    och den vanliga rösten kan försvinna när den större laddas ner. Då blir
+    appen tyst för ett barn som inte läser själv. */
+export function AboutAlva() {
+  return (
+    <>
+      <p style={{ ...body, margin: '0 0 6px', color: '#35302E' }}>
+        <strong>Vad är Alva?</strong> Apples egen svenska röst. Hon är gratis och läser direkt på iPaden, utan
+        internet och utan att någon text skickas iväg. Hon låter lite mer som en dator än en AI-röst. Finns hon i
+        listan här nedanför: välj henne och tryck på Lyssna. Valet gäller bara den här enheten.
+      </p>
+      <HowTo title="Kan Alva låta bättre?">
+        <p style={{ ...body, margin: 0 }}>
+          Apple har en större version, ”Alva (förbättrad)”, som låter naturligare. Men på många iPads kommer appar som
+          den här inte åt nedladdade röster, och då kan även den vanliga Alva försvinna ur listan. Prova därför när
+          barnen inte ska räkna.
+        </p>
+        <ol style={steps}>
+          <li>Öppna iPadens Inställningar → Tillgänglighet → Talat innehåll → Röster → Svenska → Alva och ladda ner den förbättrade. Menyn kan heta lite olika.</li>
+          <li>Stäng appen helt och öppna den igen.</li>
+          <li>Kom tillbaka hit, välj Alva i listan och tryck på Lyssna.</li>
+          <li>Syns hon inte, eller blir det tyst? Ta bort den nedladdade rösten på samma ställe i Inställningar och starta om appen.</li>
+        </ol>
+      </HowTo>
+    </>
+  )
+}
+
 export function AiKeyHowTo() {
   return (
     <HowTo title="Så skaffar du en Gemini-nyckel — steg för steg (ca 5 min)">

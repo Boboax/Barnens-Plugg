@@ -164,6 +164,9 @@ publikt för Pages på gratisplanen.
   (`src/tts-audio.ts`), annars sprakar det när texten är uppläst. Röststilen
   skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
   Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
+- **iPadens röster** (dec 2026): Safari visar sällan NEDLADDADE röster för
+  webbappar, och en nedladdad variant kan få den vanliga att försvinna.
+  Rekommendera det därför aldrig utan varningen i `AboutAlva` (`SetupHelp.tsx`).
 - **Ny hjälte** (dec 2026): en rad i `domain/heroes.ts` + nyckeln i
   `HeroKind`, och först när alla 12 bilder finns (testet vaktar). Hårdkoda
   aldrig hjältenamn någon annanstans. Barnet väljer hjälte som sitt första

@@ -18,6 +18,7 @@ export const NEWS: readonly NewsItem[] = [
     title: 'Skicka buggar och förslag direkt',
     lines: [
       'Längst ner i Översikt skriver du till Bobo och trycker på Skicka. Bara texten, appens version och enhetstypen följer med, inget om barnen.',
+      'Under Uppläsningsröst står nu vad rösten Alva är. Rådet att ladda ner en större röst är rättat: det fungerar inte på alla iPads.',
     ],
   },
   {
