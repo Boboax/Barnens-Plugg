@@ -57,7 +57,7 @@ src/engine/       Adaptiv motor: rating, spaced repetition, pass, diagnos,
                   bossar, blixt, rapport, belöningar. Rena funktioner.
 src/storage/      IndexedDB + localStorage-reserv, PIN-hash, export/import.
 src/chat/         ChatProvider-gränssnitt (fas 5). Pi "sover" tills vidare.
-src/sound.ts      Web Audio-syntetiserad musik/effekter. Inga ljudfiler.
+src/sound.ts      Appens enda ljudmotor: låtarna, effekter, uttoning.
 src/ui/           React. store.tsx är enda bryggan motor↔UI↔lagring.
                   components/lessons/ = minilektionerna ("filmerna",
                   texter i domain/lessons.ts, bild per scen i visuals.tsx).
@@ -164,6 +164,18 @@ publikt för Pages på gratisplanen.
   (`src/tts-audio.ts`), annars sprakar det när texten är uppläst. Röststilen
   skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
   Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
+- **Filmernas inlästa röst** (dec 2026, `domain/lesson-voice.ts`): alla 348
+  filmscener är inlästa med Microsofts röst Sofie HD (`public/rost`, cirka 11 MB,
+  utanför installationen; `ui/lessonVoice.ts` hämtar och sparar). Ändras en
+  scens text faller `src/lesson-voice.test.ts`: kör `scripts/las-in-filmer.mjs`
+  och ta bort den gamla filen. Lyssna alltid av nya tagningar, särskilt tal.
+  Villkoren: prisnivå S0, och föräldern ska få veta att rösten är datorgjord
+  (raden under Uppläsningsröst och guiden) — ta aldrig bort det.
+- **En enda ljudmotor** (dec 2026, `sound.ts`): sång, effekter och uppläsning
+  delar AudioContext (`voiceContext`). Skapa aldrig en egen: på iPad slogs två
+  om ljudet och båda tystnade. All uppläsning går genom `tts.ts`, som tonar ut
+  sången (`quietMusic`/`musicBack`) — låten spelar vidare ljudlöst, pausa den
+  inte. Väck eller avbryt aldrig `speechSynthesis` i onödan (`primeAudio`).
 - **iPadens röster** (dec 2026): Safari visar sällan NEDLADDADE röster för
   webbappar, och en nedladdad variant kan få den vanliga att försvinna.
   Rekommendera det därför aldrig utan varningen i `AboutAlva` (`SetupHelp.tsx`).

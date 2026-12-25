@@ -59,8 +59,14 @@ export function App() {
   // iOS släpper ljudet först efter en användargest.
   useEffect(() => {
     const unlock = (): void => unlockAudio()
-    window.addEventListener('pointerdown', unlock, { once: true })
-    return () => window.removeEventListener('pointerdown', unlock)
+    // Varje pekning, inte bara den första: avbryts ljudet (samtal, talsyntes)
+    // krävs en ny gest för att väcka det. pointerup är den gest Safari godtar.
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('pointerup', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('pointerup', unlock)
+    }
   }, [])
 
   // Tysta musiken när appen göms/stängs (annars spelar mp3-låten kvar i

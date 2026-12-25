@@ -10,7 +10,8 @@ import { LESSONS, sceneSpoken } from '../../domain/lessons'
 import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
-import { CLOUD_VOICE, cloudAudioStored, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, prepareCloudAudio, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable, PI_VOICES, piVoice, setPiVoice, voiceReport } from '../../tts'
+import { savedLessonAudio, saveLessonAudio } from '../lessonVoice'
+import { CLOUD_VOICE, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable, PI_VOICES, piVoice, setPiVoice, voiceReport } from '../../tts'
 import { CopyButton } from '../components/SetupHelp'
 import { hashReadKey, newReadKey } from '../../engine/analysis-share'
 import { daysSinceBackup, exportAnalysis, exportHousehold, importHousehold } from '../../storage/backup'
@@ -662,8 +663,7 @@ function VoicePicker() {
       <h4 style={h4}>🔊 Uppläsningsröst</h4>
       <p style={{ margin: '0 0 8px', fontSize: 13, color: '#8B8FA0', fontWeight: 600, lineHeight: 1.5 }}>
         <strong>Bäst kvalitet:</strong> lägg in en Gemini-nyckel (under AI-chatten nedan) — då läser Pi
-        med en mjuk AI-röst automatiskt. Tryck sedan "Förbered filmerna" så sparas rösten på iPaden
-        och filmerna fungerar även utan internet.
+        upp uppgifterna med en mjuk AI-röst automatiskt.
       </p>
       <AboutAlva />
       {hasGeminiKey && (
@@ -726,13 +726,12 @@ function VoicePicker() {
       )}
       {report && (
         <p role="status" style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: '#5E6070' }}>
-          Senast lästes med {report.kind === 'moln' ? `Googles AI-röst${report.model ? ` (${report.model})` : ''}.`
+          Senast lästes med {report.kind === 'inspelad' ? 'filmernas inlästa röst.' : report.kind === 'moln' ? `Googles AI-röst${report.model ? ` (${report.model})` : ''}.`
             : report.why === 'kvot' ? 'iPadens egen röst, för att Googles gratiskvot är slut för stunden.'
             : report.why === 'fel' ? 'iPadens egen röst, för att Googles röst inte svarade.'
             : 'iPadens egen röst.'}
         </p>
       )}
-      <PrepareLessonVoices key={pi} usesCloud={cloud && (selected === '' || selected === CLOUD_VOICE)} />
       {ttsAvailable() && voices.length === 0 && (
         <p style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: '#B4552E' }}>
           Inga lokala svenska röster hittade ännu.{' '}
@@ -742,58 +741,45 @@ function VoicePicker() {
           {cloud ? ' — Pi:s molnröst ovan fungerar ändå!' : ''}
         </p>
       )}
+      <LessonVoiceRow />
     </div>
   )
 }
 
-/** "Förbered filmerna": hämtar molnrösten för alla filmscener en gång och
-    sparar ljudet på iPaden — sedan spelas filmerna med AI-rösten direkt,
-    även utan internet, utan nya anrop. */
-function PrepareLessonVoices({ usesCloud }: { usesCloud: boolean }) {
+/** Filmerna är inlästa (domain/lesson-voice.ts). Att rösten är datorgjord
+    ska stå klart för föräldern — det är också Microsofts villkor. */
+function LessonVoiceRow() {
   const texts = useMemo(() => Object.values(LESSONS).flatMap((l) => l.scenes.map(sceneSpoken)), [])
-  const [stored, setStored] = useState<number | null>(null)
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
-  const [quota, setQuota] = useState(false)
+  const [saved, setSaved] = useState<number | null>(null)
+  const [running, setRunning] = useState(false)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (!usesCloud) return
     let alive = true
-    void Promise.all(texts.map(cloudAudioStored)).then((r) => { if (alive) setStored(r.filter(Boolean).length) })
+    void savedLessonAudio(texts).then((n) => { if (alive) setSaved(n) })
     return () => { alive = false }
-  }, [usesCloud, texts])
-  if (!usesCloud) {
-    return (
-      <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#8B8FA0', fontWeight: 600 }}>
-        🎬 Filmerna läses med vald lokal röst. Med en Gemini-nyckel och "Automatiskt" eller "Pi:s molnröst" får de AI-rösten.
-      </p>
-    )
+  }, [texts])
+  const all = saved !== null && saved >= texts.length
+  const save = async (): Promise<void> => {
+    setRunning(true)
+    setFailed(false)
+    const n = await saveLessonAudio(texts, setSaved)
+    setSaved(n)
+    setFailed(n < texts.length)
+    setRunning(false)
   }
-  const allDone = stored !== null && stored >= texts.length
   return (
-    <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-      <button
-        className="btn btn-ghost"
-        disabled={progress !== null}
-        onClick={() => {
-          setProgress({ done: 0, total: texts.length })
-          setQuota(false)
-          void prepareCloudAudio(texts, (done, total) => setProgress({ done, total })).then((r) => {
-            setStored(r.done)
-            setQuota(r.quota)
-            setProgress(null)
-          })
-        }}
-      >🎬 {allDone ? 'Filmerna är förberedda ✓ (uppdatera)' : 'Förbered filmerna med AI-rösten'}</button>
-      <span style={{ fontSize: 12.5, fontWeight: 700, color: '#5B6070' }}>
-        {progress
-          ? `Hämtar … ${progress.done} av ${progress.total} (låt fliken vara öppen)`
-          : stored !== null ? `${stored} av ${texts.length} scener sparade på iPaden` : ''}
-      </span>
-      {quota && (
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: '#B4552E', width: '100%' }}>
-          Googles gratiskvot för AI-röst tog slut för stunden. Det som hunnit sparas finns kvar — tryck igen
-          senare (eller i morgon) så fortsätter det där det slutade. Under tiden läser iPadens röst.
+    <div style={{ marginTop: 12, borderTop: '1.5px solid #EDEAE2', paddingTop: 10 }}>
+      <p style={{ margin: '0 0 8px', fontSize: 13.5, lineHeight: 1.55, color: '#35302E' }}>
+        <strong>🎬 Filmerna</strong> är redan inlästa med en datorgjord röst (Sofie från Microsoft). De låter likadant
+        vad du än väljer här ovanför. En film hämtas när den öppnas första gången; spara alla om ni ska vara utan internet.
+      </p>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        {!all && <button className="btn btn-ghost" disabled={running} onClick={() => void save()}>{running ? 'Sparar …' : 'Spara alla filmer (cirka 11 MB)'}</button>}
+        <span role="status" style={{ fontSize: 13, fontWeight: 700, color: '#5B6070' }}>
+          {all ? 'Alla filmer är sparade på enheten ✓' : saved !== null ? `${saved} av ${texts.length} scener sparade` : ''}
+          {failed && ' — alla kom inte med. Kontrollera internet och tryck igen.'}
         </span>
-      )}
+      </div>
     </div>
   )
 }
