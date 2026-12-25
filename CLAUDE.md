@@ -42,7 +42,9 @@ uttryckligen förstått avvägningen (dokumenterad i `docs/PEDAGOGIK.md`).
    familjesynken till förälderns EGEN Cloudflare Worker. Slår föräldern på
    direktläsningen (dec 2026, `functions/analys.ts`) kan den som har
    läsnyckeln läsa det AVIDENTIFIERADE analysunderlaget, aldrig mer än så.
-   Av från början, aldrig för inbjudna familjer. Synkhemligheten,
+   Av från början, aldrig för inbjudna familjer. En synpunkt (dec 2026,
+   `docs/SYNPUNKTER.md`) skickas bara när en förälder skriver och trycker
+   "Skicka till Bobo": texten, version och enhetstyp, inget annat. Synkhemligheten,
    PIN-hashen och AI-nyckeln lämnar aldrig enheten (`stripDeviceSecrets`).
 7. **Allt UI-språk är svenska**, åldersanpassat, med uppläsningsstöd (TTS).
 
@@ -133,9 +135,10 @@ publikt för Pages på gratisplanen.
   familj måste känna till ska in där.
 - **Nytt i appen:** märker föräldrar en ändring, lägg en post i
   `domain/news.ts` med publiceringsdagens datum. "Prova en uppgift"
-  (`TrialRun`) och synpunkter (`FeedbackCard`) sparar och skickar inget
-  själva: provet får aldrig bokföras, synpunkten går via förälderns egen
-  delningsmeny. Lägg aldrig in en mottagaradress i repot.
+  (`TrialRun`) får aldrig bokföras. Synpunkter (`FeedbackCard`) skickas bara
+  på förälderns tryck, till en EGEN lagring skild från synken; lägg aldrig
+  till fält om barnen eller hushållet. Lägg aldrig in en e-postadress eller
+  ett telefonnummer i repot.
 - **Appen är gjord för iPad** (förälderns beslut dec 2026). På telefon
   fungerar inte allt: i bosstrider och kunskapskoll hamnar frågan nedanför
   figurerna. Det är ett medvetet val att SÄGA det (inbjudan, `InstallFirst`,
@@ -161,6 +164,9 @@ publikt för Pages på gratisplanen.
   (`src/tts-audio.ts`), annars sprakar det när texten är uppläst. Röststilen
   skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
   Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
+- **iPadens röster** (dec 2026): Safari visar sällan NEDLADDADE röster för
+  webbappar, och en nedladdad variant kan få den vanliga att försvinna.
+  Rekommendera det därför aldrig utan varningen i `AboutAlva` (`SetupHelp.tsx`).
 - **Ny hjälte** (dec 2026): en rad i `domain/heroes.ts` + nyckeln i
   `HeroKind`, och först när alla 12 bilder finns (testet vaktar). Hårdkoda
   aldrig hjältenamn någon annanstans. Barnet väljer hjälte som sitt första

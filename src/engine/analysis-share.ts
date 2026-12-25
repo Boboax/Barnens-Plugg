@@ -22,11 +22,14 @@ export const hashReadKey = async (key: string): Promise<string> =>
 /** 256 bitar slump: går inte att gissa, och säger inget om familjekoden. */
 export const newReadKey = (): string => `rr-${hex(crypto.getRandomValues(new Uint8Array(32)))}`
 
+/** Stämmer nyckeln med den föräldern slagit på? */
+export async function hasReadKey(household: Household | null, key: string): Promise<boolean> {
+  const wanted = household?.analysisShare?.keyHash
+  return Boolean(household && Array.isArray(household.children) && wanted && key) && (await hashReadKey(key)) === wanted
+}
+
 /** Underlaget om nyckeln stämmer, annars undefined. Svaret skiljer medvetet
     inte på fel nyckel, avstängt och tomt moln. */
 export async function readShared(household: Household | null, key: string, now: Date): Promise<ReturnType<typeof analysisSnapshot> | undefined> {
-  const wanted = household?.analysisShare?.keyHash
-  if (!household || !Array.isArray(household.children) || !wanted || !key) return undefined
-  if ((await hashReadKey(key)) !== wanted) return undefined
-  return analysisSnapshot(household, now)
+  return household && (await hasReadKey(household, key)) ? analysisSnapshot(household, now) : undefined
 }

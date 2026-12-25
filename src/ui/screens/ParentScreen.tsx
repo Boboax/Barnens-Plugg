@@ -26,7 +26,7 @@ import { useAppUpdate } from '../useAppUpdate'
 import { ParentGuide } from '../components/ParentGuide'
 import { InvitePanel } from '../components/InvitePanel'
 import { FeedbackCard, FirstWeeksNote, NewsArchive, ParentNotes } from '../components/ParentCards'
-import { AiKeyHowTo, SyncHowTo } from '../components/SetupHelp'
+import { AboutAlva, AiKeyHowTo, SyncHowTo } from '../components/SetupHelp'
 import { momentById, YEAR_ORDER } from '../../domain/curriculum'
 import { placement } from '../../engine/diagnosis'
 import { blunderFor } from '../../domain/boss-blunders'
@@ -664,10 +664,8 @@ function VoicePicker() {
         <strong>Bäst kvalitet:</strong> lägg in en Gemini-nyckel (under AI-chatten nedan) — då läser Pi
         med en mjuk AI-röst automatiskt. Tryck sedan "Förbered filmerna" så sparas rösten på iPaden
         och filmerna fungerar även utan internet.
-        <br /><strong>Bra offline-röst:</strong> hämta "Alva (förbättrad)" på iPaden gratis via
-        Inställningar → Tillgänglighet → Talat innehåll → Röster → Svenska, och starta om appen.
-        Röstvalet sparas per enhet.
       </p>
+      <AboutAlva />
       {hasGeminiKey && (
         <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, lineHeight: 1.45, color: '#35302E' }}>
           <input
@@ -1824,6 +1822,7 @@ function AboutCard({ onOpenGuide }: { onOpenGuide(): void }) {
           för uppläsningen, för alla barn (kan stängas av under Uppläsningsröst): då skickas texten i varje uppgift som visas dit (rösten förbereds innan
           barnet trycker på Lyssna), och i textuppgifter kan barnens förnamn stå med. Och om familjesynk är PÅ speglas speldatat till din
           egen synktjänst hos Cloudflare (din lagring, din kod — se Säkerhet ovan).
+          Skriver du en synpunkt i Översikt och trycker på Skicka till Bobo skickas texten, appens version och enhetstypen, inget annat.
         </p>
         <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: '#8B8FA0' }}>
           Version {__APP_VERSION__} · byggd {__BUILD_TIME__} UTC
