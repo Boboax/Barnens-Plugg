@@ -176,7 +176,7 @@ const TTS_STYLE = 'Swedish (rikssvenska) with natural Swedish prosody. A warm, f
 const TTS_RECORDING = 'v2'
 
 /** Vilken röst som senast lät, och varför. Bara för föräldraläget. */
-export type VoiceReport = { kind: 'moln'; model?: string } | { kind: 'lokal'; why: 'vald' | 'kvot' | 'fel' }
+export type VoiceReport = { kind: 'inspelad' } | { kind: 'moln'; model?: string } | { kind: 'lokal'; why: 'vald' | 'kvot' | 'fel' }
 let lastVoice: VoiceReport | null = null
 export const voiceReport = (): VoiceReport | null => lastVoice
 
@@ -381,6 +381,36 @@ export function prewarmSpeak(text: string): void {
 const wantsCloud = (wanted: string | undefined): boolean =>
   cloudTtsAvailable() && (wanted === CLOUD_VOICE || !wanted)
 
+function playBuffer(buffer: AudioBuffer, done: () => void): void {
+  const ctx = ensureAudioCtx()
+  if (!ctx) { done(); return }
+  const source = ctx.createBufferSource()
+  const gain = ctx.createGain()
+  source.buffer = buffer
+  source.connect(gain).connect(ctx.destination)
+  source.onended = done
+  source.start()
+  currentSource = { node: source, gain }
+}
+
+/** En filmscen: den inlästa rösten (ui/lessonVoice.ts), alltid, oavsett
+    röstvalet. Saknas ljudet läser den vanliga rösten. */
+export function speakRecorded(text: string, load: () => Promise<ArrayBuffer>, onEnd: () => void): void {
+  stopSpeaking()
+  const token = ++speakToken
+  const done = (): void => { if (token === speakToken) onEnd() }
+  const ctx = ensureAudioCtx()
+  if (!ctx) { speak(text, undefined, onEnd); return }
+  void load()
+    .then((bytes) => ctx.decodeAudioData(bytes))
+    .then((buffer) => {
+      if (token !== speakToken) return
+      playBuffer(buffer, done)
+      lastVoice = { kind: 'inspelad' }
+    })
+    .catch(() => { if (token === speakToken) speak(text, undefined, onEnd) })
+}
+
 /** Läs upp en text på svenska — moln-röst om vald, annars lokal.
     onEnd anropas när uppläsningen är klar (inte om den avbryts av
     stopSpeaking/ny uppläsning) — filmerna väntar in rösten med den. */
@@ -399,15 +429,7 @@ export function speak(text: string, voiceURI?: string, onEnd?: () => void): void
   void fetchCloudAudio(spoken)
     .then((buffer) => {
       if (token !== speakToken) return // barnet gick vidare — släng
-      const ctx = ensureAudioCtx()
-      if (!ctx) { done(); return }
-      const source = ctx.createBufferSource()
-      const gain = ctx.createGain()
-      source.buffer = buffer
-      source.connect(gain).connect(ctx.destination)
-      source.onended = done
-      source.start()
-      currentSource = { node: source, gain }
+      playBuffer(buffer, done)
       lastVoice = { kind: 'moln', model: workingTtsModel ?? undefined }
     })
     .catch((err) => {
@@ -519,31 +541,4 @@ async function storeAudio(text: string, pcm: Uint8Array, rate: number, voice: st
     const copy = pcm.slice().buffer
     db.transaction(TTS_STORE, 'readwrite').objectStore(TTS_STORE).put({ pcm: copy, rate }, storeKey(text, voice))
   } catch { /* full lagring — rösten hämtas då från molnet nästa gång */ }
-}
-
-/** Finns texten redan sparad med molnrösten? */
-export async function cloudAudioStored(text: string): Promise<boolean> {
-  return (await readStoredAudio(toSpoken(text))) !== null
-}
-
-/** Hämtar och sparar molnrösten för alla texter (föräldraläget: "Förbered
-    filmerna"). En i taget, så att nyckelns kvot inte överbelastas. Tar
-    Googles gratiskvot slut avbryts hämtningen — det som hunnit sparas
-    finns kvar, och nästa tryck fortsätter där det slutade. */
-export async function prepareCloudAudio(
-  texts: string[],
-  onProgress: (done: number, total: number) => void,
-): Promise<{ done: number; quota: boolean }> {
-  let done = 0
-  for (const text of texts) {
-    const spoken = toSpoken(text)
-    try {
-      if (!(await readStoredAudio(spoken))) await fetchCloudAudio(spoken)
-      done++
-    } catch (err) {
-      if (err instanceof QuotaError) { onProgress(done, texts.length); return { done, quota: true } }
-    }
-    onProgress(done, texts.length)
-  }
-  return { done, quota: false }
 }

@@ -1,12 +1,13 @@
 import { grantWork, WORK_WATCH_S } from '../../workPulse'
 import { useEffect, useRef, useState } from 'react'
 import { lessonFor, sceneDurationMs, sceneSpoken } from '../../../domain/lessons'
-import { prewarmSpeak, primeAudio, speak, stopSpeaking, ttsAvailable } from '../../../tts'
+import { primeAudio, speakRecorded, stopSpeaking, ttsAvailable } from '../../../tts'
+import { lessonAudio } from '../../lessonVoice'
 import { LESSON_VISUALS } from './visuals'
 import '../../../styles/lessons.css'
 
 /* Spelaren för en minilektion: en "film" i scener. Varje scen läses upp
-   med barnets valda röst, undertexten står kvar på en ljus platta (barn
+   av den inlästa rösten, undertexten står kvar på en ljus platta (barn
    som inte hör, eller läser hellre själva) och bilden animeras fram.
 
    Filmen startar på barnets tryck — dels för att iPad bara tillåter
@@ -14,9 +15,11 @@ import '../../../styles/lessons.css'
    börjar. Paus, bakåt, framåt och "se igen" finns alltid: en film man
    inte kan spola tillbaka i blir ett hinder, inte en hjälp. */
 
+const speakScene = (text: string, onEnd: () => void): void => speakRecorded(text, () => lessonAudio(text), onEnd)
+
 /** Paus efter att rösten läst klart, innan nästa scen. */
 const SCENE_PAUSE_MS = 900
-/** Reservtid utöver den beräknade lästiden (molnrösten hämtas först). */
+/** Reservtid utöver den beräknade lästiden (ljudet kan behöva hämtas först). */
 const SPEECH_GRACE_MS = 8000
 
 export function hasLesson(momentId: string): boolean {
@@ -42,24 +45,19 @@ export function LessonPlayer({ momentId }: { momentId: string }) {
     if (!sc || !ttsAvailable()) return
     startedInGesture.current = i
     onSpeechEnd.current = null
-    speak(sceneSpoken(sc), undefined, () => onSpeechEnd.current?.())
+    speakScene(sceneSpoken(sc), () => onSpeechEnd.current?.())
   }
 
-  // Molnrösten: förvärm de två första scenerna, sedan alltid nästa — inte
-  // alla på en gång, Googles gratiskvot klarar bara några anrop i minuten.
+  // Hela filmens ljud hämtas när den öppnas (cirka 200 kB) — då spelar varje
+  // scen direkt, och filmen går att se igen utan nät.
   useEffect(() => {
-    scenes.slice(0, 2).forEach((s) => prewarmSpeak(sceneSpoken(s)))
+    scenes.forEach((s) => void lessonAudio(sceneSpoken(s)).catch(() => { /* enhetens röst läser */ }))
     return () => stopSpeaking()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [momentId])
-  useEffect(() => {
-    const next = scenes[step + 1]
-    if (next) prewarmSpeak(sceneSpoken(next))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step])
 
   // Nästa scen kommer när rösten läst klart (plus en liten paus att titta)
-  // — inte efter en gissad lästid: molnrösten tar en stund att hämta och
+  // — inte efter en gissad lästid: ljudet kan ta en stund att hämta och
   // läser i sin egen takt, och då klipptes den av eller lämnade tystnad.
   // Animationen får alltid sin minsta tid, och en reservklocka för det fall
   // att talsyntesen aldrig säger "klar" (händer på iPad).
@@ -93,7 +91,7 @@ export function LessonPlayer({ momentId }: { momentId: string }) {
         startedInGesture.current = null
         onSpeechEnd.current = afterSpeech
       } else {
-        speak(sceneSpoken(scene), undefined, afterSpeech)
+        speakScene(sceneSpoken(scene), afterSpeech)
       }
       timers.push(window.setTimeout(advance, sceneDurationMs(scene) + SPEECH_GRACE_MS))
     } else {

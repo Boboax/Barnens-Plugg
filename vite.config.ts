@@ -80,7 +80,9 @@ export default defineConfig({
             options: { cacheName: campArt.cache },
           },
           {
-            urlPattern: ({ url }) => url.pathname.endsWith('.mp3'),
+            // Filmernas röst sköter sin egen cache (ui/lessonVoice.ts); här skulle
+            // den tränga ut låtarna.
+            urlPattern: ({ url }) => url.pathname.endsWith('.mp3') && !url.pathname.includes('/rost/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'lat-cache',
