@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { mix, sheer } from '../tints'
 import { sfx } from '../../sound'
 import type { BarModelRow, TaskVisual } from '../../domain/types'
 import { isObjektIcon, ObjektIcon } from './Icon'
@@ -383,7 +384,7 @@ function Klocka({ hours, minutes }: { hours: number; minutes: number }) {
 
 /** Stora, tydliga geometriska former (inte emojis — de blir små och otydliga). */
 function Form({ shape }: { shape: 'cirkel' | 'triangel' | 'kvadrat' | 'rektangel' | 'femhorning' | 'sexhorning' }) {
-  const fill = 'color-mix(in srgb, var(--primary) 22%, #fff)'
+  const fill = mix('primary', 22)
   const stroke = 'var(--primary)'
   const polygon = (sides: number): string =>
     Array.from({ length: sides })
@@ -625,9 +626,9 @@ function Vinkel({ degrees, rot = 0 }: { degrees: number; rot?: number }) {
    djup). Rätblocket ritas tydligt avlångt så det skiljer sig från kuben. */
 function Kropp({ body }: { body: 'klot' | 'kub' | 'cylinder' | 'kon' | 'pyramid' | 'ratblock' }) {
   const P = 'var(--primary)'
-  const light = 'color-mix(in srgb, var(--primary) 30%, #fff)'
-  const mid = 'color-mix(in srgb, var(--primary) 55%, #fff)'
-  const dark = 'color-mix(in srgb, var(--primary) 78%, #fff)'
+  const light = mix('primary', 30)
+  const mid = mix('primary', 55)
+  const dark = mix('primary', 78)
   return (
     <svg viewBox="0 0 160 150" width={170} style={{ maxWidth: '100%' }} aria-hidden="true">
       {body === 'klot' && (
@@ -682,7 +683,7 @@ function Kropp({ body }: { body: 'klot' | 'kub' | 'cylinder' | 'kon' | 'pyramid'
 /* Figur med streckad spegellinje genom centrum. Rektangeln ritas avlång (~2:1)
    så dess falska diagonal blir tydlig. Linjen bedöms av barnet — facit i koden. */
 function Spegel({ shape, axis }: { shape: 'cirkel' | 'kvadrat' | 'rektangel' | 'triangel' | 'hjarta'; axis: 'lodrat' | 'vagrat' | 'diagonal' }) {
-  const fill = 'color-mix(in srgb, var(--primary) 20%, #fff)'
+  const fill = mix('primary', 20)
   const stroke = 'var(--primary)'
   const C = 80
   const figure = (() => {
@@ -720,7 +721,7 @@ function Rektangel({ w, h, unit }: { w: number; h: number; unit: string }) {
     <div style={{ display: 'flex', justifyContent: 'center' }}>
       <div style={{ position: 'relative', padding: '4px 40px 26px 4px' }}>
         <div style={{
-          width: pw, height: ph, background: 'color-mix(in srgb, var(--primary) 14%, transparent)',
+          width: pw, height: ph, background: sheer('primary', 14),
           border: '3px solid var(--primary)', borderRadius: 6,
           borderStyle: h === 0 ? 'dashed' : 'solid',
         }} />
