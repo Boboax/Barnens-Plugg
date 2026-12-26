@@ -176,6 +176,10 @@ publikt för Pages på gratisplanen.
   om ljudet och båda tystnade. All uppläsning går genom `tts.ts`, som tonar ut
   sången (`quietMusic`/`musicBack`) — låten spelar vidare ljudlöst, pausa den
   inte. Väck eller avbryt aldrig `speechSynthesis` i onödan (`primeAudio`).
+- **AI-tjänst** (dec 2026): Claude är förstaval, Gemini går att välja men med
+  Googles åldersgräns utskriven — rekommendera det aldrig. OpenAI är valt bort
+  (kräver särskild lagringsinställning för barn under 13). Raden om att Pi är en
+  AI i `ChatPanel` och regel 7 i systemprompten får aldrig tas bort.
 - **iPadens röster** (dec 2026): Safari visar sällan NEDLADDADE röster för
   webbappar, och en nedladdad variant kan få den vanliga att försvinna.
   Rekommendera det därför aldrig utan varningen i `AboutAlva` (`SetupHelp.tsx`).

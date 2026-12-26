@@ -108,7 +108,12 @@ function geminiConfigFor(id: string): Record<string, unknown> {
 
 export const lastGeminiModelUsed = (): string | null => workingGeminiModel
 
-const CLAUDE_MODEL = 'claude-haiku-4-5-20251001'
+const CLAUDE_MODEL = 'claude-haiku-5-5'
+// Haiku 5.5 tänker innan den svarar, och tänkandet ryms i samma tak som
+// svaret. Med det gamla taket (320, och 10 för JA/NEJ) kunde svaret bli tomt.
+// Replikernas längd styrs av systemprompten, inte av taket.
+const CLAUDE_ANSWER_TOKENS = 1500
+const CLAUDE_FILTER_TOKENS = 400
 const MAX_HISTORY = 8 // meddelanden som skickas med (kostnad + fokus + kortare = snabbare)
 const REQUEST_TIMEOUT_MS = 15_000 // barn ska aldrig stirra på "Pi funderar …" i evighet
 
@@ -117,7 +122,7 @@ const dataUrlToBase64 = (dataUrl: string): string => dataUrl.split(',')[1] ?? ''
 /** Typat chattfel så olika orsaker kan få olika barnvänliga svar. */
 export class ChatError extends Error {
   constructor(
-    public kind: 'nyckel' | 'kvot' | 'natverk',
+    public kind: 'nyckel' | 'kvot' | 'natverk' | 'avbojt',
     detail: string,
   ) {
     super(detail)
@@ -308,8 +313,9 @@ async function geminiGenerate(apiKey: string, system: string | null, turns: { ro
 async function claudeGenerate(apiKey: string, system: string | null, turns: { role: 'user' | 'model'; text: string; imagePng?: string }[], opts: GenerateOpts = {}): Promise<string> {
   const body = {
     model: CLAUDE_MODEL,
-    max_tokens: opts.maxTokens ?? 320,
-    temperature: 0.6,
+    // Ämnesfiltret är en enkel JA/NEJ-fråga; svaret till barnet får tänka mer.
+    max_tokens: opts.preferLite ? CLAUDE_FILTER_TOKENS : CLAUDE_ANSWER_TOKENS,
+    output_config: { effort: opts.preferLite ? 'low' : 'medium' },
     ...(system ? { system } : {}),
     messages: turns.map((t) => ({
       role: t.role === 'model' ? 'assistant' : 'user',
@@ -334,7 +340,9 @@ async function claudeGenerate(apiKey: string, system: string | null, turns: { ro
     body: JSON.stringify(body),
   })
   if (!res.ok) throw new ChatError(statusToKind(res.status), `Claude ${res.status}: ${await errorDetail(res)}`)
-  const data = (await res.json()) as { content?: { type: string; text?: string }[] }
+  const data = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[] }
+  // Modellens egna skydd sa nej: det är varken nyckelfel eller nätfel.
+  if (data.stop_reason === 'refusal') throw new ChatError('avbojt', 'Claude avböjde meddelandet')
   const text = data.content?.filter((c) => c.type === 'text').map((c) => c.text ?? '').join('').trim()
   if (!text) throw new ChatError('natverk', 'Tomt svar från Claude')
   return text
@@ -353,7 +361,10 @@ function makeProvider(name: string, generate: Generate, apiKey: string): ChatPro
       if (!latest || latest.role !== 'child') {
         return { text: OFFLINE_LINE, refusedOffTopic: false }
       }
-      const turns = history.slice(-MAX_HISTORY).map((m) => ({
+      // Samtalet måste börja med barnet: ett fönster som börjar med Pis svar
+      // nekas av Claude, och då sa appen att nyckeln var fel (dec 2026).
+      const recent = history.slice(-MAX_HISTORY)
+      const turns = recent.slice(recent.findIndex((m) => m.role === 'child')).map((m) => ({
         role: m.role === 'child' ? ('user' as const) : ('model' as const),
         text: m.text,
         imagePng: m.imagePngDataUrl,
@@ -366,7 +377,9 @@ function makeProvider(name: string, generate: Generate, apiKey: string): ChatPro
           ? Promise.resolve('on-topic')
           : generate(apiKey, null, [{ role: 'user', text: buildClassifyPrompt(latest.text) }], { maxTokens: 10, preferLite: true })
               .then(parseClassification)
-              .catch(() => 'on-topic' as const) // filterfel: släpp igenom — huvudprompten är själv sträng
+              // Filterfel: släpp igenom — huvudprompten är själv sträng. Men har
+              // modellen avböjt meddelandet ska det aldrig vidare.
+              .catch((e: unknown) => (e instanceof ChatError && e.kind === 'avbojt' ? 'off-topic' as const : 'on-topic' as const))
 
         let released = sendOpts?.skipFilter ?? false
         let held = ''
@@ -399,6 +412,7 @@ function makeProvider(name: string, generate: Generate, apiKey: string): ChatPro
         }
         throw answer.e
       } catch (err) {
+        if (err instanceof ChatError && err.kind === 'avbojt') return { text: REFUSAL_LINE, refusedOffTopic: true }
         console.warn('Chattfel:', err) // felsökningsspår för föräldern (Safari-konsolen)
         return { text: errorToLine(err), refusedOffTopic: false }
       }
