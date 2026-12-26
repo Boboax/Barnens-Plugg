@@ -17,7 +17,7 @@ import { Icon, type IconName, BelongIcon, isBelongIcon } from '../components/Ico
 import { Pi } from '../components/Pi'
 import { RealmMap } from '../components/RealmMap'
 import { newMapChanges } from '../../domain/map-changes'
-import { GUIDE, MAP_BUTTON, MAP_INTRO } from '../../domain/spoken-lines'
+import { bossWakes, GUIDE, GUIDE_FULL, MAP_BUTTON, MAP_INTRO } from '../../domain/spoken-lines'
 import { Ambience } from '../components/Ambience'
 import { SoundToggle } from '../components/SoundToggle'
 import { TestPanel } from '../testlage/TestPanel'
@@ -191,16 +191,16 @@ function HomeInner({ child }: { child: ChildProfile }) {
   const isFK = child.schoolYear === 'F'
   // Pi-guidebubblans text i två former: full (uppläsning + åk1+) och kort (FK).
   const guideFull = guardianIsNextStep && guardian && pendingGuardian !== undefined
-    ? `Alla moment i ${yearLabel(pendingGuardian)} är klara! ${guardian.name} vaktar porten till nästa årskurs. Tryck så tar jag dig till väktarstriden!`
+    ? GUIDE_FULL.guardian(yearLabel(pendingGuardian), guardian.name)
     : blixtIsNextStep && pendingBlixt
-    ? `Dags för blixtpasset ${blixtConfig(pendingBlixt).title}! Visa ditt flyt så öppnas vägen vidare. Tryck så kör vi!`
+    ? GUIDE_FULL.blixt(blixtConfig(pendingBlixt).title)
     : checkIsNextStep && currentMoment
-    ? `Du är redo! Visa vad du kan i ${currentMoment.title} — klarar du kollen blir momentet klart. Tryck så kör vi!`
+    ? GUIDE_FULL.check(currentMoment.title)
     : currentMoment && traveling && currentWorld
-    ? `Vi är framme i ${currentWorld.name}! 🧭 Här väntar: ${currentMoment.title}. Tryck på knappen så börjar vi!`
-    : currentMoment
-    ? `${hasStarted ? 'Vi fortsätter med' : 'Nästa'}: ${currentMoment.title}${currentWorld ? ` i ${currentWorld.name}` : ''}. Tryck på knappen så tar jag dig dit!`
-    : 'Tryck på knappen så börjar vi träna tillsammans!'
+    ? GUIDE_FULL.arrived(currentWorld.name, currentMoment.title)
+    : currentMoment && currentWorld
+    ? GUIDE_FULL.next(currentMoment.title, currentWorld.name, hasStarted)
+    : GUIDE_FULL.start
   const guideShort = guardianIsNextStep && guardian
     ? GUIDE.guardian
     : blixtIsNextStep
@@ -227,7 +227,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
       ? world.chapters[lastChapter]
       : world.chapters[Math.max(0, lastChapter - 1)]
     : worldAllMomentsDone
-      ? `Alla moment i ${world.name} är klara — ${world.boss.name} vaknar! Dags att möta bossen.`
+      ? bossWakes(world.name, world.boss.name)
       : sagaLine(world, sagaYear)
 
   // Räkna bara repetition som passet faktiskt tar upp — fjärranår filtreras

@@ -1,3 +1,4 @@
+import { CAMP } from '../../../domain/spoken-lines'
 import { speak, ttsAvailable } from '../../../tts'
 import { useState } from 'react'
 import type { ChildProfile } from '../../../domain/types'
@@ -134,7 +135,7 @@ function Wardrobe({ child, canInteract, onChange, onMessage }: {
         </div>
         <h3 className="display">{active.name}</h3>
         {ttsAvailable() && (
-          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(ownsOutfit(child, active) ? `${active.name}. Den finns i din garderob.` : `${active.name}. Den kostar ${active.price} mynt. Du har ${coins} mynt.`)}>🔊 Lyssna</button>
+          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(ownsOutfit(child, active) ? `${active.name}. ${CAMP.owned}` : `${active.name}. ${CAMP.costs(active.price)} ${CAMP.have(coins)}`)}>🔊 Lyssna</button>
         )}
         <button
           className="btn btn-primary"

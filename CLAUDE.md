@@ -165,15 +165,19 @@ publikt för Pages på gratisplanen.
   skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
   Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
 - **Den inlästa rösten** (dec 2026, `domain/lesson-voice.ts`): filmerna,
-  ledtrådarna, Pis rutor för de yngsta och förskoleklassens frågor och
-  förklaringar är inlästa med Microsofts röst Sofie HD (`public/rost`,
+  ledtrådarna, Pis rutor, berättelsen, bossarnas och väktarnas repliker,
+  räknefelen, Kvällslägret och förskoleklassens frågor och förklaringar är
+  inlästa med Microsofts röst Sofie HD (`public/rost`,
   utanför installationen; `recorded-voice.ts` hämtar och sparar). Listan är
   `src/voice-texts.ts`; Pis fasta rader bor i `domain/spoken-lines.ts`. `speak`
   väljer själv: är hela texten inläst (även som flera bitar, `recordedParts`)
   hörs Sofie, annars rösten föräldern valt. Aldrig halva med var sin röst.
   Ändras en text eller en generator för förskoleklass faller
   `src/lesson-voice.test.ts`: kör `scripts/las-in-filmer.mjs` och ta bort den
-  gamla filen. Texter med namn läses aldrig in. Lyssna alltid av nya
+  gamla filen. En ny replik, saga eller lägertext ska in i samma lista, och
+  text som byggs ihop ("X säger:", priser, resultat) i `spoken-lines.ts`, så
+  att bitarna stämmer. Texter med namn läses aldrig in (inte heller en väns
+  namn som barnet hittat på, bara appens egna förslag). Lyssna alltid av nya
   tagningar, särskilt tal; uttal rättas i `forReading`, inte i texten.
   Villkoren: prisnivå S0, och föräldern ska få veta att rösten är datorgjord
   (raden under Uppläsningsröst och guiden) — ta aldrig bort det.

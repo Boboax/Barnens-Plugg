@@ -2,12 +2,16 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { MOMENTS } from './domain/curriculum'
+import { BOSS_BLUNDERS } from './domain/boss-blunders'
 import { LESSON_VOICE, voicePath } from './domain/lesson-voice'
-import { END, END_TITLES } from './domain/spoken-lines'
+import { BATTLE, CAMP, END, END_TITLES, says } from './domain/spoken-lines'
 import { recordedParts, toSpoken } from './domain/spoken-text'
 import type { DifficultyLevel } from './domain/types'
+import { WORLDS } from './domain/worlds'
+import { bossAnswer } from './engine/boss-turn'
 import { generateTask } from './generators'
 import { resetNamePool, setNamePool } from './generators/helpers'
+import { bossTurnSpeech } from './ui/components/BossTurn'
 import { recordingOf } from './recorded-voice'
 import { forReading, voiceTexts } from './voice-texts'
 
@@ -60,6 +64,42 @@ describe('uppläsningen väljer inläst ljud', () => {
     expect(recordingOf(card)).toHaveLength(5)
   })
 
+  it('bossarnas repliker, räknefel och avsked är inlästa, med namnet före', () => {
+    for (const { boss } of WORLDS) {
+      expect(recordingOf(`${says(boss.name)} ${boss.taunt}`), boss.name).toHaveLength(2)
+      // Slutkortet har citattecken kring repliken: samma fil ändå.
+      expect(recordingOf(`${BATTLE.beaten(boss.name)} "${boss.defeatLine}"`), boss.name).toHaveLength(2)
+    }
+    for (const [said, ask, answer] of Object.values(BOSS_BLUNDERS).flat()) {
+      expect(recordingOf(`${says('Växlartrollet')} ${said} ${ask}`), said).toHaveLength(2)
+      expect(recordingOf(answer), answer).toHaveLength(1)
+    }
+    expect(recordingOf(`${BATTLE.almost} ${BATTLE.lost(4, 8, 6)} ${BATTLE.checkAgain}`)).not.toBeNull()
+  })
+
+  it('bossens tur i förskoleklass är inläst tillsammans med frågan', () => {
+    let n = 0
+    const missing: string[] = []
+    for (const m of MOMENTS.filter((x) => x.year === 'F')) {
+      for (let seed = 1; seed <= 150; seed++) {
+        const t = generateTask(m.generatorId!, ((seed % 7) + 1) as DifficultyLevel, seed * 15_485_863)
+        const said = bossAnswer(t)
+        if (!said) continue
+        n++
+        const text = `${bossTurnSpeech({ worldId: m.worldId, said, turn: seed })} ${t.spokenPrompt ?? t.prompt}`
+        if (!recordingOf(text)) missing.push(text)
+      }
+    }
+    expect(n).toBeGreaterThan(200)
+    expect(missing.length / n, missing.slice(0, 5).join(' | ')).toBeLessThan(0.01)
+  })
+
+  it('boden är inläst, och en väns namn bara när det är appens eget förslag', () => {
+    expect(recordingOf(`${CAMP.goods('Månkudde', 'En mjuk plats under en broderad måne.')} ${CAMP.costs(60)} ${CAMP.have(140)}`)).toHaveLength(3)
+    expect(recordingOf(`${CAMP.grown('Mossa', 'Ung')} ${CAMP.learned} Addition 0–10.`)).not.toBeNull()
+    expect(recordingOf(`${CAMP.grown('Testvännen', 'Ung')} ${CAMP.learned}`)).toBeNull()
+  })
+
   it('saknas en enda bit läses hela texten av enhetens röst, aldrig hälften var', () => {
     expect(recordingOf(`${END_TITLES.good} Den här meningen är inte inläst.`)).toBeNull()
     expect(recordedParts('A. B. C.', (p) => p === 'A' || p === 'B. C.')).toEqual(['A', 'B. C.'])
@@ -79,6 +119,10 @@ describe('uppläsningen väljer inläst ljud', () => {
   it('uttalet rättas bara i inläsningen', () => {
     expect(forReading('det är 1 kula. Är den på väg MOT 1 kort?')).toBe('det är en kula. Är den på väg mot ett kort?')
     expect(forReading('Först är det 3. En till: 47, 100.')).toBe('Först är det tre. En till: fyrtiosju, hundra.')
+    expect(forReading('0,12 är inte 3/5, och 1/2 & 1,5 är inte 2 005 i (2, 5).')).toBe('noll komma tolv är inte tre femtedelar, och en halv och ett komma fem är inte tvåtusen fem i två, fem.')
+    expect(forReading('135! 612, 3x, skala 1:1000')).toBe('etthundratrettiofem! sexhundratolv, tre x, skala ett till tusen')
+    expect(forReading('Ssss … mitt nässsta steg! Hm. Fsss!')).toBe('⟦sːː⟧ … mitt nästa steg! ⟦hmː⟧. ⟦sːː⟧!')
+    expect(toSpoken('3 · 4 = ?')).toBe('3 gånger 4 är lika med vad')
     expect(toSpoken('Vad är 3 + 4?. Bra! ⭐')).toBe('Vad är 3 plus 4? Bra!')
   })
 })

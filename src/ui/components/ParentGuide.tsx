@@ -126,7 +126,7 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
         <p style={body}>
           AI-chatten ”Mattekompisen Pi” är avstängd tills du lägger in en egen AI-nyckel under Barn & tid. Vi rekommenderar Claude.
           Allt annat — uppgifter, förklaringar, filmer, uppläsning och rapporter — fungerar utan nyckel och
-          utan kostnad. Rösten i filmerna, ledtrådarna och förskoleklassens uppgifter är datorgjord. Steg för steg för nyckeln står vid AI-chatten under Barn & tid.
+          utan kostnad. Rösten i filmerna, ledtrådarna, berättelsen och förskoleklassens uppgifter, och hos bossarna, är datorgjord. Steg för steg för nyckeln står vid AI-chatten under Barn & tid.
           <br /><br />
           Flera enheter? Familjesynken under Säkerhet låter barnen fortsätta på en annan platta. Den kräver en egen
           liten tjänst hos Cloudflare; stegen står där. Vill du bjuda in en annan familj gör du ett

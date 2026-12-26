@@ -752,13 +752,13 @@ function LessonVoiceRow() {
   return (
     <div style={{ marginTop: 12, borderTop: '1.5px solid #EDEAE2', paddingTop: 10 }}>
       <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55, color: '#35302E' }}>
-        <strong>🎬 Filmerna, ledtrådarna, Pis rutor för de yngsta och det mesta i förskoleklassens uppgifter</strong> är
+        <strong>🎬 Filmerna, ledtrådarna, berättelsen, bossarna, Pis rutor och det mesta i förskoleklassens uppgifter</strong> är
         redan inlästa med en datorgjord röst (Sofie från Microsoft). De låter likadant vad du än väljer här ovanför.
         Övriga uppgifter har nya tal varje gång och läses av rösten du valt. Ljudet hämtas när det behövs första gången;
         spara det om ni ska vara utan internet.
       </p>
-      <SaveVoice label="Filmerna" size="cirka 11 MB" paths={films} />
-      <SaveVoice label="Ledtrådar och förskoleklass" size="cirka 46 MB" paths={others} />
+      <SaveVoice label="Filmerna" size="cirka 12 MB" paths={films} />
+      <SaveVoice label="Allt annat som är inläst" size="cirka 81 MB" paths={others} />
     </div>
   )
 }

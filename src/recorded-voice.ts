@@ -2,7 +2,7 @@ import { recordedParts } from './domain/spoken-text'
 import { voicePath } from './domain/lesson-voice'
 
 /* Hämtar de inlästa ljuden (domain/lesson-voice.ts) och sparar dem på enheten.
-   Ljudet följer INTE med installationen (tillsammans drygt 57 MB): en fil
+   Ljudet följer INTE med installationen (tillsammans drygt 92 MB): en fil
    hämtas när den behövs, och föräldern kan spara allt på en gång.
    Utan nät och utan sparat ljud läser enhetens röst, som förut. */
 

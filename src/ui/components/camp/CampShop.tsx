@@ -1,3 +1,4 @@
+import { CAMP } from '../../../domain/spoken-lines'
 import { speak, ttsAvailable } from '../../../tts'
 import { petStage } from '../../../engine/pet-home'
 import { useEffect, useRef } from 'react'
@@ -93,7 +94,7 @@ export function CampShop({ child, canInteract, tab, onTab, selectedId, onSelect,
                 <p>{chosen.description}</p>
                 {/* Yngsta barnet läser inte själv — boden ska gå att lyssna på. */}
                 {ttsAvailable() && (
-                  <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(`${chosen.name}. ${chosen.description} Den kostar ${chosen.price} mynt. Du har ${coins} mynt.`)}>🔊 Lyssna</button>
+                  <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(`${CAMP.goods(chosen.name, chosen.description)} ${CAMP.costs(chosen.price)} ${CAMP.have(coins)}`)}>🔊 Lyssna</button>
                 )}
                 <p>{chosen.kind === 'tent'
                   ? 'Tältet ställs upp vid elden, och vännerna kan bo där.'

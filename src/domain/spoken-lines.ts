@@ -1,4 +1,5 @@
 import { HERO_KINDS, HEROES } from './heroes'
+import { beaten } from './worlds'
 
 /* ============================================================
    Det Pi säger till den som inte läser (förskoleklass, åk 1).
@@ -84,4 +85,53 @@ export const PLAIN_HINTS = {
   read: 'Läs alla svaren en gång till innan du väljer.',
   again: 'Räkna en gång till, lugnt och fint. Du klarar det!',
   almost: 'Nästan!',
+} as const
+
+/** Samma ruta från årskurs 1: fylligare text. */
+export const GUIDE_FULL = {
+  guardian: (year: string, name: string): string => `Alla moment i ${year} är klara! ${name} vaktar porten till nästa årskurs. Tryck så tar jag dig till väktarstriden!`,
+  blixt: (title: string): string => `Dags för blixtpasset ${title}! Visa ditt flyt så öppnas vägen vidare. Tryck så kör vi!`,
+  check: (moment: string): string => `Du är redo! Visa vad du kan i ${moment} — klarar du kollen blir momentet klart. Tryck så kör vi!`,
+  arrived: (world: string, moment: string): string => `Vi är framme i ${world}! 🧭 Här väntar: ${moment}. Tryck på knappen så börjar vi!`,
+  next: (moment: string, world: string, started: boolean): string => `${started ? 'Vi fortsätter med' : 'Nästa'}: ${moment} i ${world}. Tryck på knappen så tar jag dig dit!`,
+  start: 'Tryck på knappen så börjar vi träna tillsammans!',
+} as const
+
+/** Vem som talar. Läses som en egen bit före repliken (recordedParts). */
+export const says = (name: string): string => `${name} säger:`
+
+/** Slutkorten efter en strid eller en koll. */
+export const BATTLE = {
+  lost: (correct: number, total: number, needed: number): string => `${correct} av ${total} rätt — du behövde ${needed}.`,
+  bows: (name: string): string => `${name} bugar!`,
+  beaten: (name: string): string => `${name} är ${beaten(name)}!`,
+  stands: (name: string): string => `${name} står emot … än!`,
+  checkAgain: 'Försök igen direkt, eller träna lite till först — du väljer!',
+  guardianAgain: 'Du får försöka hur många gånger du vill. Väktaren väntar tålmodigt!',
+  bossAgain: 'Du får försöka hur många gånger du vill!',
+  almost: 'Nästan!',
+  diamond: 'Diamantnivån klarad!',
+  diamondWon: (moment: string): string => `Du klarade de allra svåraste uppgifterna i ${moment}. Diamanten är din!`,
+  diamondNear: 'Nästan vid diamanten!',
+  diamondAgain: 'Diamanten väntar — prova igen när du vill!',
+} as const
+
+/** Kartans rad när en hel värld är klar men bossen kvar. */
+export const bossWakes = (world: string, boss: string): string => `Alla moment i ${world} är klara — ${boss} vaknar! Dags att möta bossen.`
+
+/** Kvällslägret. */
+export const PET_NAME_IDEAS = ['Knopp', 'Gnista', 'Tuss', 'Stjärna', 'Pigg', 'Lyckan', 'Mulle', 'Smulan'] as const
+export const CAMP = {
+  rustle: (world: string): string => `På vägen tillbaka från ${world} hör du något bakom en sten …`,
+  look: 'Titta bakom stenen!',
+  met: (species: string, world: string): string => `En ${species.toLowerCase()} från ${world}!`,
+  nameIt: 'Vill du ge din nya vän ett namn?',
+  pickName: 'Tryck på ett namn, och sedan på den stora knappen.',
+  goods: (name: string, description: string): string => `${name}. ${description}`,
+  costs: (price: number): string => `Den kostar ${price} mynt.`,
+  have: (coins: number): string => `Du har ${coins} mynt.`,
+  owned: 'Den finns i din garderob.',
+  grown: (pet: string, stage: string): string => `${pet} har växt! Nu är ${pet} ${stage.toLowerCase()}.`,
+  learned: 'Det hände för att du lärde dig nya saker!',
+  grows: 'Varje sak du lär dig får din vän att växa.',
 } as const
