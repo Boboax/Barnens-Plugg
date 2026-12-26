@@ -121,7 +121,7 @@ export function AiKeyHowTo({ provider }: { provider: 'gemini' | 'claude' }) {
       <HowTo title="Så skaffar du en Claude-nyckel — steg för steg (ca 5 min)">
         <ol style={steps}>
           <li>Öppna platform.claude.com och skapa ett konto (en vuxens). Det är ett eget konto, även om du redan använder Claude-appen.</li>
-          <li>Köp krediter under Billing. Minsta köp är 5 dollar, och det räcker uppskattningsvis till omkring tusen frågor. Krediterna gäller i ett år. Slå bara på automatisk påfyllning om du vill det.</li>
+          <li>Köp krediter under Billing. Minsta köp är 5 dollar, och det räcker uppskattningsvis till flera tusen frågor. Krediterna gäller i ett år. Slå bara på automatisk påfyllning om du vill det.</li>
           <li>Öppna platform.claude.com/settings/keys och skapa en ny nyckel. Välj hur länge den ska gälla.</li>
           <li>Kopiera nyckeln direkt (en lång rad tecken).</li>
           <li>Klistra in den i fältet här nedanför och tryck Spara. Tryck sedan ”Testa anslutningen”.</li>

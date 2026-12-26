@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { buildClassifyPrompt, buildSystemPrompt, parseClassification, MAX_MESSAGES_PER_DAY, KEY_ERROR_LINE, OFFLINE_LINE, QUOTA_LINE } from './prompts'
-import { ChatError, errorToLine, pickChatModels, statusToKind, type GeminiModelInfo } from './providers'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { buildClassifyPrompt, buildSystemPrompt, parseClassification, MAX_MESSAGES_PER_DAY, KEY_ERROR_LINE, OFFLINE_LINE, QUOTA_LINE, REFUSAL_LINE } from './prompts'
+import { ChatError, createClaudeProvider, errorToLine, pickChatModels, statusToKind, type GeminiModelInfo } from './providers'
 import { messagesLeftToday } from './index'
-import type { ChatContext } from './adapter'
+import type { ChatContext, ChatMessage } from './adapter'
 import type { Household } from '../domain/types'
 
 const ctx: ChatContext = {
@@ -153,5 +153,51 @@ describe('Pi skriver vanlig text', () => {
 
   it('räknar kommentarer om Pis svar som on-topic', () => {
     expect(buildClassifyPrompt('Det blev konstig text')).toContain('konstig text')
+  })
+})
+
+describe('Claude-anropet', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  type Body = { model: string; max_tokens: number; output_config: { effort: string }; system?: string; messages: { role: string }[] } & Record<string, unknown>
+  const stub = (reply: (b: Body) => unknown): Body[] => {
+    const sent: Body[] = []
+    vi.stubGlobal('window', globalThis)
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      const b = JSON.parse(init.body) as Body
+      sent.push(b)
+      return new Response(JSON.stringify(reply(b)), { status: 200 })
+    })
+    return sent
+  }
+  const talk = (n: number): ChatMessage[] => Array.from({ length: n }, (_, i) => ({ role: i % 2 ? 'ai' : 'child', text: `rad ${i}` }))
+  const text = (t: string) => ({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: t }] })
+
+  it('skickar inga inställningar som modellen nekar, och ger plats åt tänkandet', async () => {
+    const sent = stub((b) => text(b.system ? 'Vad ser du först?' : 'JA'))
+    const reply = await createClaudeProvider('nyckel').send(ctx, talk(1))
+    expect(reply).toEqual({ text: 'Vad ser du först?', refusedOffTopic: false })
+    expect(sent).toHaveLength(2)
+    for (const b of sent) {
+      for (const banned of ['temperature', 'top_p', 'top_k', 'fallbacks']) expect(b).not.toHaveProperty(banned)
+      expect(b.max_tokens).toBeGreaterThanOrEqual(400)
+    }
+  })
+
+  it('börjar alltid med barnet, även i långa samtal', async () => {
+    const sent = stub((b) => text(b.system ? 'Bra tänkt!' : 'JA'))
+    for (const n of [1, 7, 9, 11, 15]) await createClaudeProvider('nyckel').send(ctx, talk(n))
+    for (const b of sent) {
+      expect(b.messages[0].role).toBe('user')
+      expect(b.messages[b.messages.length - 1].role).toBe('user')
+    }
+  })
+
+  it('ger det vänliga avböjandet när modellen säger nej, i svaret eller i filtret', async () => {
+    const no = { stop_reason: 'refusal', content: [] }
+    const refused = { text: REFUSAL_LINE, refusedOffTopic: true }
+    stub((b) => (b.system ? no : text('JA')))
+    expect(await createClaudeProvider('nyckel').send(ctx, talk(1))).toEqual(refused)
+    stub((b) => (b.system ? text('Hej!') : no))
+    expect(await createClaudeProvider('nyckel').send(ctx, talk(1))).toEqual(refused)
   })
 })
