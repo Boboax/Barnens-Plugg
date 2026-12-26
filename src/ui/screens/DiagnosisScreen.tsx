@@ -9,6 +9,7 @@ import { Pi } from '../components/Pi'
 import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { useStore } from '../store'
 import { needsReadAloud, useReadAloud } from '../useReadAloud'
+import { DIAGNOSIS } from '../../domain/spoken-lines'
 
 /* ============================================================
    Startdiagnosen — "Vi lär känna varandra".
@@ -64,7 +65,7 @@ export function DiagnosisScreen() {
   if (passDone) {
     return (
       <Card>
-        <ReadAloud text="Du tände hela riket! Nu känner jag dig, och jag vet var vi ska börja. Tryck på knappen, så går vi till kartan." on={needsReadAloud(child.schoolYear)} />
+        <ReadAloud text={DIAGNOSIS.done} on={needsReadAloud(child.schoolYear)} />
         <RealmLit hero={child.hero} />
         <h2 style={h2}>Du tände hela riket, {child.name}!</h2>
         <p style={p}>Nu känner jag dig, och jag vet var vi ska börja.</p>
@@ -88,7 +89,7 @@ export function DiagnosisScreen() {
   if (!started) {
     return (
       <Card>
-        <ReadAloud text={probeCount > 0 ? RESUME_SPOKEN : INTRO_SPOKEN} on={needsReadAloud(child.schoolYear)} />
+        <ReadAloud text={probeCount > 0 ? DIAGNOSIS.resume : DIAGNOSIS.intro} on={needsReadAloud(child.schoolYear)} />
         {probeCount > 0
           ? <div style={{ display: 'flex', width: 'min(560px, 88vw)' }}><DarkRealmStrip progress={Math.min(0.92, probeCount / 22)} hero={child.hero} /></div>
           : <RealmDark hero={child.hero} />}
@@ -101,7 +102,7 @@ export function DiagnosisScreen() {
         </p>
         {/* Ett förskolebarn kan inte läsa texten själv. */}
         {ttsAvailable() && (
-          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(probeCount > 0 ? RESUME_SPOKEN : INTRO_SPOKEN)}><Icon name="ljud" size={20} /> Lyssna</button>
+          <button className="chip" style={{ minHeight: 44 }} onClick={() => speak(probeCount > 0 ? DIAGNOSIS.resume : DIAGNOSIS.intro)}><Icon name="ljud" size={20} /> Lyssna</button>
         )}
         <button className="btn btn-primary" onClick={() => { stopSpeaking(); startRef.current = Date.now(); setStarted(true) }}>Nu kör vi! ▶</button>
       </Card>
@@ -161,10 +162,6 @@ const LIT: Readonly<Record<number, string>> = {
 }
 
 /** Utan barnets namn: med molnröst skulle det annars skickas iväg. */
-const RESUME_SPOKEN = 'Välkommen tillbaka! Ljusen du tände lyser än, och vi fortsätter där du var. Varje kluring tänder en bit till, vad du än svarar!'
-const INTRO_SPOKEN = 'Hej! Jag är Pi. Alla ljus i riket har slocknat. Varje kluring du provar tänder en bit till, vad du än svarar! '
-  + 'Är något helt nytt för dig, tryck på knappen längst upp till höger. Det är precis som det ska.'
-
 function ReadAloud({ text, on }: { text: string; on: boolean }) {
   useReadAloud(text, on)
   return null

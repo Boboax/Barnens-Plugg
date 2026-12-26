@@ -7,10 +7,11 @@ import { CHECK_CORRECT_TO_WIN } from '../../engine/session'
 import { DailyReport } from './DailyReport'
 import { petSpecies } from '../../domain/pet-home'
 import { LESSONS, sceneSpoken } from '../../domain/lessons'
+import { voicePath } from '../../domain/lesson-voice'
 import { rewardProgress } from '../../engine/rewards'
 import { BLIXT_TESTS, blixtTarget, blixtTimed, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from '../../engine/blixt'
 import { pingProvider } from '../../chat/providers'
-import { savedLessonAudio, saveLessonAudio } from '../lessonVoice'
+import { otherRecordings, savedRecordings, saveRecordings } from '../../recorded-voice'
 import { CLOUD_VOICE, cloudVoiceEnabled, setCloudVoiceEnabled, kickVoiceList, preferredVoiceURI, setPreferredVoice, speakSample, swedishVoices, ttsAvailable, PI_VOICES, piVoice, setPiVoice, voiceReport } from '../../tts'
 import { CopyButton } from '../components/SetupHelp'
 import { hashReadKey, newReadKey } from '../../engine/analysis-share'
@@ -722,7 +723,7 @@ function VoicePicker() {
       )}
       {report && (
         <p role="status" style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: '#5E6070' }}>
-          Senast lästes med {report.kind === 'inspelad' ? 'filmernas inlästa röst.' : report.kind === 'moln' ? `Googles AI-röst${report.model ? ` (${report.model})` : ''}.`
+          Senast lästes med {report.kind === 'inspelad' ? 'den inlästa rösten (Sofie).' : report.kind === 'moln' ? `Googles AI-röst${report.model ? ` (${report.model})` : ''}.`
             : report.why === 'kvot' ? 'iPadens egen röst, för att Googles gratiskvot är slut för stunden.'
             : report.why === 'fel' ? 'iPadens egen röst, för att Googles röst inte svarade.'
             : 'iPadens egen röst.'}
@@ -742,40 +743,52 @@ function VoicePicker() {
   )
 }
 
-/** Filmerna är inlästa (domain/lesson-voice.ts). Att rösten är datorgjord
-    ska stå klart för föräldern — det är också Microsofts villkor. */
+/** Filmerna, ledtrådarna och förskoleklassens uppgifter är inlästa
+    (domain/lesson-voice.ts). Att rösten är datorgjord ska stå klart för
+    föräldern — det är också Microsofts villkor. */
 function LessonVoiceRow() {
-  const texts = useMemo(() => Object.values(LESSONS).flatMap((l) => l.scenes.map(sceneSpoken)), [])
+  const films = useMemo(() => [...new Set(Object.values(LESSONS).flatMap((l) => l.scenes.map((s) => voicePath(sceneSpoken(s)))))], [])
+  const others = useMemo(() => otherRecordings(Object.values(LESSONS).flatMap((l) => l.scenes.map(sceneSpoken))), [])
+  return (
+    <div style={{ marginTop: 12, borderTop: '1.5px solid #EDEAE2', paddingTop: 10 }}>
+      <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.55, color: '#35302E' }}>
+        <strong>🎬 Filmerna, ledtrådarna, Pis rutor för de yngsta och det mesta i förskoleklassens uppgifter</strong> är
+        redan inlästa med en datorgjord röst (Sofie från Microsoft). De låter likadant vad du än väljer här ovanför.
+        Övriga uppgifter har nya tal varje gång och läses av rösten du valt. Ljudet hämtas när det behövs första gången;
+        spara det om ni ska vara utan internet.
+      </p>
+      <SaveVoice label="Filmerna" size="cirka 11 MB" paths={films} />
+      <SaveVoice label="Ledtrådar och förskoleklass" size="cirka 46 MB" paths={others} />
+    </div>
+  )
+}
+
+function SaveVoice({ label, size, paths }: { label: string; size: string; paths: string[] }) {
   const [saved, setSaved] = useState<number | null>(null)
   const [running, setRunning] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let alive = true
-    void savedLessonAudio(texts).then((n) => { if (alive) setSaved(n) })
+    void savedRecordings(paths).then((n) => { if (alive) setSaved(n) })
     return () => { alive = false }
-  }, [texts])
-  const all = saved !== null && saved >= texts.length
+  }, [paths])
+  const total = paths.length
+  const all = saved !== null && saved >= total
   const save = async (): Promise<void> => {
     setRunning(true)
     setFailed(false)
-    const n = await saveLessonAudio(texts, setSaved)
+    const n = await saveRecordings(paths, setSaved)
     setSaved(n)
-    setFailed(n < texts.length)
+    setFailed(n < total)
     setRunning(false)
   }
   return (
-    <div style={{ marginTop: 12, borderTop: '1.5px solid #EDEAE2', paddingTop: 10 }}>
-      <p style={{ margin: '0 0 8px', fontSize: 13.5, lineHeight: 1.55, color: '#35302E' }}>
-        <strong>🎬 Filmerna</strong> är redan inlästa med en datorgjord röst (Sofie från Microsoft). De låter likadant
-        vad du än väljer här ovanför. En film hämtas när den öppnas första gången; spara alla om ni ska vara utan internet.
-      </p>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        {!all && <button className="btn btn-ghost" disabled={running} onClick={() => void save()}>{running ? 'Sparar …' : 'Spara alla filmer (cirka 11 MB)'}</button>}
-        <span role="status" style={{ fontSize: 13, fontWeight: 700, color: '#5B6070' }}>
-          {all ? 'Alla filmer är sparade på enheten ✓' : saved !== null ? `${saved} av ${texts.length} scener sparade` : ''}
-          {failed && ' — alla kom inte med. Kontrollera internet och tryck igen.'}
-        </span>
-      </div>
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+      {!all && <button className="btn btn-ghost" disabled={running} onClick={() => void save()}>{running ? 'Sparar …' : `Spara: ${label} (${size})`}</button>}
+      <span role="status" style={{ fontSize: 13, fontWeight: 700, color: '#5B6070' }}>
+        {all ? `${label}: allt är sparat på enheten ✓` : saved !== null ? `${saved} av ${total} sparade` : ''}
+        {failed && ' — allt kom inte med. Kontrollera internet och tryck igen.'}
+      </span>
     </div>
   )
 }

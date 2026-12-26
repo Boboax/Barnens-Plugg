@@ -14,6 +14,15 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
+    date: '2026-12-26b',
+    title: 'Samma röst i ledtrådar och förskoleklassens uppgifter',
+    lines: [
+      'Ledtrådarna, Pis rutor för de yngsta och det mesta i förskoleklassens uppgifter läses nu av samma datorgjorda röst som filmerna (Sofie från Microsoft).',
+      'Uppgifter från årskurs 1 har nya tal varje gång och läses som förut av rösten du valt. Det gäller också uppgifter med ditt barns namn: namnet lämnar inte plattan för inläsningen.',
+      'Ska ni vara utan internet: Föräldraläge → Barn & tid → Uppläsningsröst → Spara.',
+    ],
+  },
+  {
     date: '2026-12-26',
     title: 'Claude rekommenderas för AI-chatten',
     lines: [

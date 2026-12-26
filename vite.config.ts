@@ -2,8 +2,10 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import pkg from './package.json'
 import { testlageEnabled } from './src/testlage-flag'
+import { LESSON_VOICE } from './src/domain/lesson-voice'
 import { CAMP_ART_GLOB_IGNORES, campArtManifest } from './src/camp-art-build'
 
 // Versionsstämpel: paketversion + git-hash + byggtid — så att man alltid
@@ -25,6 +27,9 @@ const buildTime = new Date().toISOString().slice(0, 16).replace('T', ' ')
 // Lägrets bilder: utanför installationen, hämtas vid första besöket.
 const campArt = campArtManifest('public')
 
+// Vad som är inläst: appen slår upp här innan enhetens röst får läsa.
+const voiceFiles = readdirSync(`public/rost/${LESSON_VOICE}`).sort().map((f) => f.replace('.mp3', '')).join('')
+
 // Byggs för GitHub Pages under /Barnens-Plugg/ som standard.
 // Sätt BASE_PATH=/ för annan hosting (t.ex. egen domän eller lokal preview).
 const base = process.env.BASE_PATH ?? '/Barnens-Plugg/'
@@ -36,6 +41,7 @@ export default defineConfig({
     __BUILD_TIME__: JSON.stringify(buildTime),
     // Snabbknappar för test — bara på Cloudflares testadresser (se src/testlage-flag.ts).
     __TESTLAGE__: JSON.stringify(testlageEnabled(process.env)),
+    __VOICE_FILES__: JSON.stringify(voiceFiles),
     __CAMP_ART__: JSON.stringify({ cache: campArt.cache, files: campArt.files }),
   },
   plugins: [

@@ -4,6 +4,7 @@ import { sv } from '../../generators/helpers'
 import { grantWork, WORK_ANSWER_S } from '../workPulse'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MisconceptionTag, Task } from '../../domain/types'
+import { PLAIN_HINTS } from '../../domain/spoken-lines'
 import { columnarLayout, type ColumnarCheck } from '../../engine/columnar'
 import { matchMisconception } from '../../engine/progress'
 import { misconceptionInfo } from '../../engine/misconceptions'
@@ -193,18 +194,18 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
     const own = processHint(task.ref.generatorId, task.prompt)
     // Ett ifrån säger ATT det var nära, inte hur man kommer rätt: "Nästan!
     // Räkna en gång till" slog ut metodledtråden i 28 moment (dec 2026).
-    if (tag === 'en-fel' && own) return `Nästan! ${own}`
+    if (tag === 'en-fel' && own) return `${PLAIN_HINTS.almost} ${own}`
     if (tag && tag !== 'okand') return tagHint(tag, task.ref.generatorId, task.prompt) ?? misconceptionInfo(tag).childHint
     if (own) return own
     // Inte "räkna en gång till" här: alla bilder går inte att räkna i
     // (en kropp att namnge, en klocka att läsa av).
     if (task.visual.kind !== 'ingen') {
       return task.answer.kind === 'numeric'
-        ? 'Ta hjälp av bilden och räkna en gång till, lugnt och fint.'
-        : 'Titta noga på bilden en gång till — den hjälper dig.'
+        ? PLAIN_HINTS.count
+        : PLAIN_HINTS.look
     }
-    if (task.answer.kind === 'choice') return 'Läs alla svaren en gång till innan du väljer.'
-    return 'Räkna en gång till, lugnt och fint. Du klarar det!'
+    if (task.answer.kind === 'choice') return PLAIN_HINTS.read
+    return PLAIN_HINTS.again
   }
 
   const finish = (correct: boolean, given: number | string, step?: Extract<ColumnarCheck, { status: 'fel' }>): void => {

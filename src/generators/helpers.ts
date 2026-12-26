@@ -140,7 +140,7 @@ export const sv = (n: number): string =>
   n.toLocaleString('sv-SE', { maximumFractionDigits: 3 })
 
 /** Generiska namn till textuppgifter — kort, könsblandat, lätt att läsa. */
-const DEFAULT_NAMES = ['Elsa', 'Hugo', 'Lo', 'Ali', 'Maja', 'Nils', 'Siri', 'Omar', 'Vera', 'Otto', 'Alma', 'Juno']
+export const DEFAULT_NAMES = ['Elsa', 'Hugo', 'Lo', 'Ali', 'Maja', 'Nils', 'Siri', 'Omar', 'Vera', 'Otto', 'Alma', 'Juno']
 
 /*
  * Namnpool för textuppgifter. UI-lagret kan väva in barnets EGET namn

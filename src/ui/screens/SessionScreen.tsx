@@ -23,6 +23,7 @@ import { JourneyEnd, JourneyWalk } from '../components/JourneyStrip'
 import { Pi } from '../components/Pi'
 import { PiVisar } from '../components/PiVisar'
 import { momentIntro } from '../../domain/intros'
+import { END, END_TITLES, STOP_TEXT, stopSpeech } from '../../domain/spoken-lines'
 import { TaskRunner, type TaskResult } from '../components/TaskRunner'
 import { WorldGiftChest } from '../components/WorldGiftChest'
 import { todayISO, useStore } from '../store'
@@ -441,7 +442,7 @@ export function SessionScreen() {
     const strong = ratio >= 0.8
     // Under hälften rätt säger vi inte siffran: "0 av 8 rätt!" till en
     // sexåring är inget beröm (lärarens granskning dec 2026).
-    const score = ratio >= 0.5 ? `${correctCount} av ${slots.length} rätt` : ''
+    const score = ratio >= 0.5 ? END.score(correctCount, slots.length) : ''
     // Felfritt pass (minst 6 uppgifter) firas särskilt — noggrannhet, inte fart.
     const flawless = correctCount === slots.length && slots.length >= 6
     // Mjuk återkomstkrok: lågan växer i morgon (vana — aldrig fart/jämförelse).
@@ -465,7 +466,7 @@ export function SessionScreen() {
         <EndCard
           title="Superjobbat!"
           text={isFK
-            ? `${correctCount} av ${slots.length} rätt! ⭐ Visa Pi vad du kan!`
+            ? `${END.score(correctCount, slots.length)}! ⭐ ${END.show}`
             : `${correctCount} av ${slots.length} rätt! Nu vill Pi se vad du kan — klarar du kollen blir ${trainedMoment.title} klart. ✓`}
           buttonText={isFK ? 'Visa Pi! ▶' : 'Visa vad du kan för Pi ▶'}
           onDone={() => store.startBattle(trainedId, 'check')}
@@ -496,22 +497,22 @@ export function SessionScreen() {
     if (gateYear && trainedMoment && !alreadyDone) {
       const { name } = guardianForYear(gateYear)
       // En vän bakom stenen räcker som löfte: den kommer före väktaren.
-      nextStep = canMeetFriend(child, new Date()) ? '' : isFK ? `Nu väntar ${name}! ⚔` : `Nu väntar ${name} vid porten till nästa årskurs!`
+      nextStep = canMeetFriend(child, new Date()) ? '' : isFK ? END.guardian(name) : `Nu väntar ${name} vid porten till nästa årskurs!`
     } else if (trainedMoment && trained) {
       if (alreadyDone) {
         nextStep = isFK
-          ? 'Klart! ✓ Bra jobbat!'
+          ? END.done
           : `${trainedMoment.title} är klart! Vill du testa diamantnivån trycker du på noden på kartan.`
       } else if (strong && checkWaitsForTomorrow) {
         // Starkt första pass: kollen väntar till i morgon — det som sitter
         // efter en natts sömn är det som verkligen är inlärt.
         nextStep = isFK
-          ? 'I morgon vill Pi se vad du kan! 🌙'
+          ? END.tomorrow
           : `I morgon vill Pi se vad du kan i ${trainedMoment.title}. Det man sovit på sitter bäst!`
       } else if (store.sessionFocused) {
         // Fokuserad träning men inte stark nog än → mer träning, sedan Pis koll.
         nextStep = isFK
-          ? 'Träna lite till! 💪'
+          ? END.more
           : `Träna ${trainedMoment.title} lite till, så visar du snart Pi vad du kan!`
       } else {
         nextStep = isFK
@@ -520,16 +521,16 @@ export function SessionScreen() {
       }
     } else {
       nextStep = isFK
-        ? (strong ? 'Grymt! 🌟' : 'Bra kämpat! 💪')
+        ? (strong ? END.great : END.brave)
         : (strong ? 'Du är på väg att bemästra det här!' : 'Varje försök gör dig starkare — i morgon tar vi det igen!')
     }
     // Tog dagstiden slut UNDER passet (nåden lät det spelas klart)? Säg det
     // varmt här och gå till tids-slut-skärmen — inte till en låst karta.
     const timeOut = store.secondsLeftToday(child) <= 0
-    const timeNote = timeOut ? (isFK ? ' Nu är tiden slut — sov gott! 🌙' : ' Dagens tid är slut — i morgon fortsätter äventyret! 🌙') : ''
+    const timeNote = timeOut ? (isFK ? ` ${END.time}` : ' Dagens tid är slut — i morgon fortsätter äventyret! 🌙') : ''
     return (
       <EndCard
-        title={flawless ? 'Felfritt! ⭐' : strong ? 'Superjobbat!' : ratio >= 0.6 ? 'Bra jobbat!' : 'Bra kämpat!'}
+        title={flawless ? END_TITLES.flawless : strong ? END_TITLES.strong : ratio >= 0.6 ? END_TITLES.good : END_TITLES.brave}
         // FK: kort och varmt utan den längre streak-meningen.
         text={isFK
           ? `${chestPrefix}${score ? `${score}! ` : ''}${nextStep}${timeNote}`
@@ -539,7 +540,7 @@ export function SessionScreen() {
         // En väntande vän är passets bästa ögonblick: huvudknappen, inte en blek
         // sidoknapp. Säger knappen sten så går den till stenen, alltid.
         buttonText={canMeetFriend(child, new Date()) ? 'Det prasslar bakom en sten … ▶' : undefined}
-        spokenAfter={canMeetFriend(child, new Date()) ? 'Hör du? Det prasslar bakom en sten. Tryck på den stora knappen!' : ''}
+        spokenAfter={canMeetFriend(child, new Date()) ? END.friend : ''}
         // Lägerknappen bara när lägret faktiskt tar emot (öppet, snabbtitt
         // kvar eller en vän som väntar) — inte en dörr som stängs direkt.
         secondaryText={canMeetFriend(child, new Date()) ? undefined
@@ -830,35 +831,7 @@ type CardKind = StruggleKind | 'stilla'
 const NUDGE_S = 120
 const NUDGE_COLUMNAR_S = 240
 
-const STOP_TEXT: Record<CardKind, { title: string; text: string; fk: string }> = {
-  stilla: {
-    title: 'Hur går det? 🦉',
-    text: 'Ta den tid du behöver — det är bra att tänka efter. Vill du ha lite hjälp?',
-    fk: 'Hur går det? Vill du ha lite hjälp?',
-  },
-  gissar: {
-    title: 'Stopp en liten stund! 🦉',
-    text: 'Du svarar jättesnabbt. Läs uppgiften — eller tryck på högtalaren och lyssna — och tänk efter innan du svarar. Det är helt okej att det tar tid!',
-    fk: 'Lyssna på uppgiften och tänk efter. Det får ta tid!',
-  },
-  kampar: {
-    title: 'Det här verkar klurigt just nu',
-    text: 'Det är helt okej — det betyder att du lär dig något nytt. Vad vill du göra?',
-    fk: 'Det är okej. Vad vill du göra?',
-  },
-  'for-svart': {
-    title: 'Bra att du säger till! 💛',
-    text: 'Vi gör det lättare. Vad vill du göra?',
-    fk: 'Vad vill du göra?',
-  },
-}
-
 const STOP_WAIT_S = 4
-
-const stopSpeech = (kind: CardKind, fk: boolean): string => {
-  const t = STOP_TEXT[kind]
-  return `${t.title.replace(/[🦉💛]/gu, '').trim()}. ${fk ? t.fk : t.text}`
-}
 
 function StopCard({ kind, hasFilm, canEasier, isFK, onChoose }: {
   kind: CardKind; hasFilm: boolean; canEasier: boolean; isFK: boolean

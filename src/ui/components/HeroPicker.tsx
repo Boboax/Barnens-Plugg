@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { HERO_KINDS, HEROES } from '../../domain/heroes'
 import type { HeroKind } from '../../domain/types'
+import { HERO_CHOICE } from '../../domain/spoken-lines'
 import { sfx } from '../../sound'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { useReadAloud } from '../useReadAloud'
@@ -12,11 +13,9 @@ import { HeroImg, Icon } from './Icon'
    hjälten som går in i äventyret. Föräldern kan byta när som helst under
    Barn & tid. Inget låses upp och inget kostar: alla figurer är lika fria. */
 
-const SPOKEN = `Hej! Vem vill du vara? Välj en hjälte: ${HERO_KINDS.map((k) => HEROES[k].label).join(', ')}. Tryck sedan på knappen längst ner.`
-
 export function HeroPicker({ name, readAloud, onPick, onSkip }: { name: string; readAloud: boolean; onPick(hero: HeroKind): void; onSkip(): void }) {
   const [chosen, setChosen] = useState<HeroKind>()
-  useReadAloud(SPOKEN, readAloud)
+  useReadAloud(HERO_CHOICE, readAloud)
   // Uppläsningen får inte fortsätta in i nästa vy.
   useEffect(() => stopSpeaking, [])
   return (
@@ -31,7 +30,7 @@ export function HeroPicker({ name, readAloud, onPick, onSkip }: { name: string; 
           <button
             className="chip" aria-label="Lyssna" style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}
             // Namnet läses inte upp: med molnröst skulle det annars skickas iväg.
-            onClick={() => speak(SPOKEN)}
+            onClick={() => speak(HERO_CHOICE)}
           ><Icon name="ljud" size={20} /></button>
         )}
       </div>

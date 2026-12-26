@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { DifficultyLevel, Task } from '../../domain/types'
 import { momentById } from '../../domain/curriculum'
 import { momentIntro } from '../../domain/intros'
+import { NEW_ADVENTURE } from '../../domain/spoken-lines'
 import { generateTask } from '../../generators'
 import { freshSeed } from '../../generators/rng'
 import { prewarmSpeak, speak, stopSpeaking, ttsAvailable } from '../../tts'
@@ -94,7 +95,7 @@ export function PiVisar({ momentId, onDone, onSkip = onDone }: { momentId: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage])
   // Filmen startar på barnets tryck, så den som inte läser måste få höra det.
-  useReadAloud('Nytt äventyr! Tryck på den stora pilen, så visar jag en liten film.', stage === 'idea' && lesson && youngest)
+  useReadAloud(NEW_ADVENTURE, stage === 'idea' && lesson && youngest)
   const shown = stage === 'examples' ? examples[step] : undefined
   useReadAloud(shown ? `${shown.spokenPrompt ?? shown.prompt}. ${shown.explanation}` : '', shown !== undefined && youngest)
   useEffect(() => () => stopSpeaking(), [])
