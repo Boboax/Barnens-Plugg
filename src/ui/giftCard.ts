@@ -154,7 +154,11 @@ export async function drawGiftCard(canvas: HTMLCanvasElement, card: GiftCard): P
   // Nederst lämnas drygt 6 mm: många skrivare klipper kanten.
   const top = CARD_H - qr - 192
   ctx.fillStyle = '#fff'
-  ctx.beginPath(); ctx.roundRect(left, top, qr, qr, 28); ctx.fill()
+  ctx.beginPath()
+  // Rundade hörn finns från iPadOS 16; raka duger på en äldre.
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(left, top, qr, qr, 28)
+  else ctx.rect(left, top, qr, qr)
+  ctx.fill()
   ctx.strokeStyle = '#C9A24A'; ctx.lineWidth = 5; ctx.stroke()
   ctx.save()
   ctx.translate(left, top); ctx.scale(qr / n, qr / n)

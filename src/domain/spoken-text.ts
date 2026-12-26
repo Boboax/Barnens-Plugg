@@ -21,8 +21,11 @@ export const toSpoken = (text: string): string =>
     .replace(/([?!])\./g, '$1')
     .trim()
 
-/** Meningarna i den form de läses upp. */
-export const sentencesOf = (text: string): string[] => toSpoken(text).split(/(?<=(?:[.!?…]|säger:)["”]?)\s+/).filter(Boolean)
+/** Meningarna i den form de läses upp. Aldrig ett bakåtblickande mönster, (?<=…):
+    Safari före iPadOS 16.4 klarar det inte, och appen kraschade vid första
+    uppgiften hos en inbjuden familj (src/old-ipad.test.ts vaktar). */
+export const sentencesOf = (text: string): string[] =>
+  toSpoken(text).replace(/((?:[.!?…]|säger:)["”]?)\s+/g, '$1\n').split('\n').filter(Boolean)
 
 const unquoted = (s: string): string => s.replace(/^["”]|["”]$/g, '')
 
