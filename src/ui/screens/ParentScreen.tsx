@@ -661,10 +661,6 @@ function VoicePicker() {
   return (
     <div style={{ ...pcard, marginTop: 12 }}>
       <h4 style={h4}>🔊 Uppläsningsröst</h4>
-      <p style={{ margin: '0 0 8px', fontSize: 13, color: '#8B8FA0', fontWeight: 600, lineHeight: 1.5 }}>
-        <strong>Bäst kvalitet:</strong> lägg in en Gemini-nyckel (under AI-chatten nedan) — då läser Pi
-        upp uppgifterna med en mjuk AI-röst automatiskt.
-      </p>
       <AboutAlva />
       {hasGeminiKey && (
         <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, lineHeight: 1.45, color: '#35302E' }}>
@@ -699,7 +695,7 @@ function VoicePicker() {
           >
             <option value="">Automatiskt (bästa tillgängliga{cloud ? ' = Pi:s molnröst' : ''})</option>
             {cloud && (
-              <option value={CLOUD_VOICE}>🌟 Pi:s molnröst — bäst kvalitet (Gemini, kräver internet)</option>
+              <option value={CLOUD_VOICE}>🌟 Pi:s molnröst (Google, kräver internet)</option>
             )}
             {voices.map((v) => (
               <option key={v.voiceURI} value={v.voiceURI}>
@@ -789,7 +785,7 @@ function LessonVoiceRow() {
 function ChatConfig() {
   const store = useStore()
   const current = store.household.chat
-  const [provider, setProvider] = useState<'gemini' | 'claude'>(current?.provider ?? 'gemini')
+  const [provider, setProvider] = useState<'gemini' | 'claude'>(current?.provider ?? 'claude')
   const [key, setKey] = useState('')
   const [saved, setSaved] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; detail: string } | null>(null)
@@ -810,14 +806,14 @@ function ChatConfig() {
         {!current?.apiKey && <strong style={{ display: 'block', color: '#2A2F3A', marginBottom: 6 }}>Avstängd. Inget skickas någonstans om du inte själv lägger in en nyckel här.</strong>}
         Pi svarar sokratiskt (ledtrådar, aldrig facit), pratar bara matte och loggar allt under Säkerhet.
         Nyckeln sparas <strong>enbart på den här enheten</strong> — den hamnar aldrig i någon kod, på någon
-        server eller i backupfiler. Gemini har en gratis nivå (skaffa nyckel på aistudio.google.com);
-        Claude-nyckel skapas på console.anthropic.com.
+        server eller i backupfiler. Pi i chatten är en AI och kan ha fel; det står också i barnets chattruta.
+        Appen fungerar lika bra utan chatten.
       </p>
-      <AiKeyHowTo />
-      <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-        <button className="chip" onClick={() => setProvider('gemini')} style={provider === 'gemini' ? activeChip : {}}>Gemini (gratis nivå)</button>
-        <button className="chip" onClick={() => setProvider('claude')} style={provider === 'claude' ? activeChip : {}}>Claude</button>
+      <div role="group" aria-label="AI-tjänst" style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+        <button className="chip" aria-pressed={provider === 'claude'} onClick={() => setProvider('claude')} style={provider === 'claude' ? activeChip : {}}>Claude (rekommenderas)</button>
+        <button className="chip" aria-pressed={provider === 'gemini'} onClick={() => setProvider('gemini')} style={provider === 'gemini' ? activeChip : {}}>Gemini</button>
       </div>
+      <AiKeyHowTo provider={provider} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <input
           type="password"

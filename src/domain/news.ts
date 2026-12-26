@@ -14,6 +14,15 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
+    date: '2026-12-26',
+    title: 'Claude rekommenderas för AI-chatten',
+    lines: [
+      'Vill du ha chatten Pi är Claude nu förstavalet, med steg för steg under Barn & tid. Allt annat i appen fungerar som förut utan nyckel.',
+      'Gemini går fortfarande att välja, men Googles villkor tillåter inte att det används i appar för barn. En nyckel du redan lagt in ligger kvar.',
+      'I barnets chattruta står nu att Pi är en AI som kan ha fel.',
+    ],
+  },
+  {
     date: '2026-12-25b',
     title: 'Filmerna har fått en egen röst',
     lines: [

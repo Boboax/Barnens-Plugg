@@ -124,7 +124,7 @@ export function ParentGuide({ onGo, onClose }: { onGo(tab: GuideTarget): void; o
       <div style={card}>
         <h4 style={{ margin: '0 0 6px', fontSize: 14.5, fontWeight: 800 }}>Bra att veta</h4>
         <p style={body}>
-          AI-chatten ”Mattekompisen Pi” är avstängd tills du lägger in en egen AI-nyckel under Barn & tid.
+          AI-chatten ”Mattekompisen Pi” är avstängd tills du lägger in en egen AI-nyckel under Barn & tid. Vi rekommenderar Claude.
           Allt annat — uppgifter, förklaringar, filmer, uppläsning och rapporter — fungerar utan nyckel och
           utan kostnad. Rösten i filmerna är datorgjord. Steg för steg för nyckeln står vid AI-chatten under Barn & tid.
           <br /><br />

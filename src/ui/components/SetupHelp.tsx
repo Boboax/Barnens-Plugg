@@ -106,21 +106,47 @@ export function AboutAlva() {
   )
 }
 
-export function AiKeyHowTo() {
+/** Stegen för den tjänst föräldern valt. Claude är förstaval sedan dec 2026:
+    Googles villkor tillåter inte Gemini i appar för barn. */
+export function AiKeyHowTo({ provider }: { provider: 'gemini' | 'claude' }) {
+  const keep = (
+    <p style={{ ...body, margin: '8px 0 0', color: '#5E6070' }}>
+      Nyckeln sparas bara på den här enheten och följer inte med i säkerhetskopian eller synken — lägg in den på
+      varje enhet. Dela den inte med andra: det som skickas med nyckeln räknas på ditt konto. Knapparna byter ibland
+      namn; leta då efter ”API key”.
+    </p>
+  )
+  if (provider === 'claude') {
+    return (
+      <HowTo title="Så skaffar du en Claude-nyckel — steg för steg (ca 5 min)">
+        <ol style={steps}>
+          <li>Öppna platform.claude.com och skapa ett konto (en vuxens). Det är ett eget konto, även om du redan använder Claude-appen.</li>
+          <li>Köp krediter under Billing. Minsta köp är 5 dollar, och det räcker uppskattningsvis till omkring tusen frågor. Krediterna gäller i ett år. Slå bara på automatisk påfyllning om du vill det.</li>
+          <li>Öppna platform.claude.com/settings/keys och skapa en ny nyckel. Välj hur länge den ska gälla.</li>
+          <li>Kopiera nyckeln direkt (en lång rad tecken).</li>
+          <li>Klistra in den i fältet här nedanför och tryck Spara. Tryck sedan ”Testa anslutningen”.</li>
+          <li>Slå på chatten för de barn som ska ha den.</li>
+        </ol>
+        {keep}
+      </HowTo>
+    )
+  }
   return (
-    <HowTo title="Så skaffar du en Gemini-nyckel — steg för steg (ca 5 min)">
-      <ol style={steps}>
-        <li>Öppna aistudio.google.com och logga in med ett eget Google-konto (en vuxens).</li>
-        <li>Välj ”Get API key” och skapa en ny nyckel. Godkänn villkoren om Google frågar.</li>
-        <li>Kopiera nyckeln (en lång rad tecken).</li>
-        <li>Klistra in den i fältet här nedanför, välj Gemini och tryck Spara. Tryck sedan ”Testa anslutningen”.</li>
-        <li>Slå på chatten för de barn som ska ha den. Rösten väljer du under Uppläsningsröst.</li>
-      </ol>
-      <p style={{ ...body, margin: '8px 0 0', color: '#5E6070' }}>
-        Nyckeln sparas bara på den här enheten och följer inte med i säkerhetskopian eller synken — lägg in den på
-        varje enhet. Dela den inte med andra: det som skickas med nyckeln räknas på ditt konto. Google byter ibland
-        namn på knapparna; leta då efter ”API key”.
+    <>
+      <p style={{ ...body, padding: '9px 12px', borderRadius: 10, background: '#FDF1E3', border: '1.5px solid #E3B98A', color: '#5A3A18', fontWeight: 700 }}>
+        Googles villkor säger att Gemini inte får användas i appar som riktar sig till personer under 18 år. Därför
+        rekommenderar vi Claude.
       </p>
-    </HowTo>
+      <HowTo title="Så skaffar du en Gemini-nyckel — steg för steg (ca 5 min)">
+        <ol style={steps}>
+          <li>Öppna aistudio.google.com och logga in med ett eget Google-konto (en vuxens).</li>
+          <li>Välj ”Get API key” och skapa en ny nyckel. Läs villkoren innan du godkänner dem.</li>
+          <li>Kopiera nyckeln (en lång rad tecken).</li>
+          <li>Klistra in den i fältet här nedanför och tryck Spara. Tryck sedan ”Testa anslutningen”.</li>
+          <li>Slå på chatten för de barn som ska ha den. Rösten väljer du under Uppläsningsröst.</li>
+        </ol>
+        {keep}
+      </HowTo>
+    </>
   )
 }

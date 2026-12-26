@@ -99,6 +99,13 @@ describe('dynamiskt modellval', () => {
   })
 })
 
+describe('Pi är ärlig med att vara en AI', () => {
+  it('systemprompten förbjuder Pi att låtsas vara en människa, och frågan får ställas', () => {
+    expect(buildSystemPrompt(ctx)).toContain('Låtsas aldrig vara en människa')
+    expect(buildClassifyPrompt('är du en människa?')).toMatch(/ON-TOPIC[^\n]*människa/)
+  })
+})
+
 describe('dagstaket', () => {
   it('räknar bara barnets egna meddelanden idag', () => {
     const household = {

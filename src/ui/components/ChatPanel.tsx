@@ -105,6 +105,9 @@ export function ChatPanel({ context, messages, onMessagesChange, getScratch, onC
       </div>
 
       <div ref={listRef} style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {/* Barnet ska alltid veta att det är en AI som svarar (Anthropics krav
+            för appar till barn, dec 2026). Ta aldrig bort raden. */}
+        <p style={aiNote}>Pi i chatten är en AI, ett datorprogram och inte en människa. Ibland blir det fel. Fråga en vuxen om något känns konstigt.</p>
         {messages.length === 0 && (
           <div style={bubbleAi}>
             Hej {child.name}! Jag är Pi. Fråga mig om uppgiften, be om en ledtråd — eller visa mig din uträkning!
@@ -167,6 +170,10 @@ export function ChatPanel({ context, messages, onMessagesChange, getScratch, onC
   )
 }
 
+const aiNote: React.CSSProperties = {
+  margin: 0, padding: '7px 11px', borderRadius: 10, background: '#FBF4E2', border: '1px dashed #B79A62',
+  color: '#35302E', fontSize: 12.5, fontWeight: 700, lineHeight: 1.4,
+}
 /* Pis repliker: ljust pergament (som en lapp hon räcker fram). */
 const bubbleAi: React.CSSProperties = {
   background: 'linear-gradient(180deg, #FBF4E2, #F1E6CB)', border: '1.5px solid #C9B489',
