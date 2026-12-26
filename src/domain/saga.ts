@@ -80,3 +80,5 @@ export function sagaLine(world: World, year: SchoolYear | undefined): string {
 }
 
 export const hasSaga = (worldId: string, year: SchoolYear): boolean => !!SAGA[worldId]?.[year]
+
+export const sagaTexts = (): string[] => Object.values(SAGA).flatMap((w) => Object.values(w))

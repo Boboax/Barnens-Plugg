@@ -1,3 +1,4 @@
+import { CAMP, PET_NAME_IDEAS } from '../../domain/spoken-lines'
 import { useEffect, useRef, useState } from 'react'
 import { sfx } from '../../sound'
 import type { ChildProfile } from '../../domain/types'
@@ -362,8 +363,12 @@ function GrowthCard({ pet, stage, learned, onDone }: { pet: CampPet; stage: Retu
   // Säg VAD barnet lärde sig — då pekar firandet på lärandet, inte på lägret.
   const why = learned.length > 0
     ? `Det hände för att du lärde dig ${learned.map((t) => `”${t}”`).join(' och ')}.`
-    : 'Varje sak du lär dig får din vän att växa.'
-  const text = `${pet.name} har växt! Nu är ${pet.name} ${PET_STAGE_NAMES[stage].toLowerCase()}. ${why}`
+    : CAMP.grows
+  const text = `${CAMP.grown(pet.name, PET_STAGE_NAMES[stage])} ${why}`
+  // Momenten sägs ett och ett: då räcker de inlästa titlarna till alla par.
+  const spoken = learned.length > 0
+    ? `${CAMP.grown(pet.name, PET_STAGE_NAMES[stage])} ${CAMP.learned} ${learned.map((t) => `${t}.`).join(' ')}`
+    : text
   useEffect(() => { fireConfetti({ count: 90 }) }, [])
   return (
     <div className="camp-growth" role="dialog" aria-label={`${pet.name} har växt`}>
@@ -373,7 +378,7 @@ function GrowthCard({ pet, stage, learned, onDone }: { pet: CampPet; stage: Retu
         <h2 className="display">{pet.name} har växt!</h2>
         <p>{text.slice(text.indexOf('Nu är'))}</p>
         <div className="camp-growth__actions">
-          <button className="chip" onClick={() => speak(text)}>Lyssna</button>
+          <button className="chip" onClick={() => speak(spoken)}>Lyssna</button>
           <button className="btn btn-primary" onClick={onDone}>Hurra!</button>
         </div>
       </div>
@@ -381,12 +386,10 @@ function GrowthCard({ pet, stage, learned, onDone }: { pet: CampPet; stage: Retu
   )
 }
 
-const NAME_IDEAS = ['Knopp', 'Gnista', 'Tuss', 'Stjärna', 'Pigg', 'Lyckan', 'Mulle', 'Smulan']
-
 /** Artens eget namn först, sedan två till som skiftar mellan arterna. */
 function nameIdeas(defaultName: string, speciesId: string): string[] {
   const k = [...speciesId].reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
-  return [defaultName, NAME_IDEAS[k % NAME_IDEAS.length], NAME_IDEAS[(k + 3) % NAME_IDEAS.length]]
+  return [defaultName, PET_NAME_IDEAS[k % PET_NAME_IDEAS.length], PET_NAME_IDEAS[(k + 3) % PET_NAME_IDEAS.length]]
 }
 
 /** Upptäckten: något prasslar bakom en mossig sten i världen barnet just
@@ -407,10 +410,10 @@ function Discovery({ speciesId, worldId, onAdopt, onLater }: {
   useEffect(() => { sfx.prassel() }, [])
   const readAloud = needsReadAloud(useStore().activeChild?.schoolYear)
   const story = revealed
-    ? `En ${species.name.toLowerCase()} från ${world.name}! Vill du ge din nya vän ett namn?`
-    : `På vägen tillbaka från ${world.name} hör du något bakom en sten …`
+    ? `${CAMP.met(species.name, world.name)} ${CAMP.nameIt}`
+    : CAMP.rustle(world.name)
   // Mötet är passets bästa stund, och de yngsta kan inte läsa det (dec 2026).
-  const spoken = revealed ? `${story} Tryck på ett namn, och sedan på den stora knappen.` : `${story} Titta bakom stenen!`
+  const spoken = revealed ? `${story} ${CAMP.pickName}` : `${story} ${CAMP.look}`
   useReadAloud(spoken, readAloud && (!revealed || met), revealed ? 300 : 1200)
 
   return (

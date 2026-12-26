@@ -1,8 +1,9 @@
+import { BATTLE, END_TITLES, says } from '../../domain/spoken-lines'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { speak, ttsAvailable } from '../../tts'
 import type { Boss, Moment, Task } from '../../domain/types'
 import { MOMENTS, momentById } from '../../domain/curriculum'
-import { beaten, worldById } from '../../domain/worlds'
+import { worldById } from '../../domain/worlds'
 import { guardianForYear, yearLabel, type YearGuardian } from '../../domain/guardians'
 import {
   CHECK_CORRECT_TO_WIN, CHECK_TASK_COUNT,
@@ -242,6 +243,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   }
 
   if (finished) {
+    const lost = BATTLE.lost(correct, total, needed)
     // Det moment som missades flest gånger blir förslaget.
     const weakest = [...new Set(missed)].sort((x, y) => missed.filter((m) => m === y).length - missed.filter((m) => m === x).length)[0]
     const afterLoss = weakest
@@ -259,13 +261,13 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         ? <CheckWin moment={moment!} missed={missedTasks} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
         // Två vägar efter förlust — barnet väljer själv (och orden krockar
         // aldrig med knapparna): direkt omförsök eller ett fokuserat pass.
-        : <EndCard title={correct * 2 >= needed ? 'Nästan!' : 'Bra kämpat!'} text={`${correct} av ${total} rätt — du behövde ${needed}. Försök igen direkt, eller träna lite till först — du väljer!`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} extra={<MissedList tasks={missedTasks} />} />
+        : <EndCard title={correct * 2 >= needed ? BATTLE.almost : END_TITLES.brave} text={`${lost} ${BATTLE.checkAgain}`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} extra={<MissedList tasks={missedTasks} />} />
     }
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
       return won
-        ? <EndCard guest={guardianImage(guardian, '-bugar')} title={`${guardian.name} bugar!`} text={`"${guardian.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
-        : <EndCard title={`${guardian.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill. Väktaren väntar tålmodigt!`} {...afterLoss} />
+        ? <EndCard guest={guardianImage(guardian, '-bugar')} title={BATTLE.bows(guardian.name)} text={`"${guardian.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
+        : <EndCard title={BATTLE.stands(guardian.name)} text={`${lost} ${BATTLE.guardianAgain}`} {...afterLoss} />
     }
     if (kind === 'boss' && boss && world) {
       // Bossreliken: en unik, kosmetisk trofé (lägret och kartan) — sparas
@@ -283,12 +285,12 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       }
       // Världsbossen är trofé-klimaxen när HELA världen är klar.
       return won
-        ? <EndCard title={`${boss.name} är ${beaten(boss.name)}!`} text={`"${boss.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" extra={<MissedList tasks={missedTasks} />} />
-        : <EndCard title={`${boss.name} står emot … än!`} text={`${correct} av ${total} rätt — du behövde ${needed}. Du får försöka hur många gånger du vill!`} {...afterLoss} />
+        ? <EndCard title={BATTLE.beaten(boss.name)} text={`"${boss.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" extra={<MissedList tasks={missedTasks} />} />
+        : <EndCard title={BATTLE.stands(boss.name)} text={`${lost} ${BATTLE.bossAgain}`} {...afterLoss} />
     }
     return won
-      ? <EndCard title="Diamantnivån klarad!" text={`Du klarade de allra svåraste uppgifterna i ${moment!.title}. Diamanten är din!`} onDone={() => store.go('home')} celebrate />
-      : <EndCard title="Nästan vid diamanten!" text={`${correct} av ${total} rätt — du behövde ${needed}. Diamanten väntar — prova igen när du vill!`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" extra={<MissedList tasks={missedTasks} />} />
+      ? <EndCard title={BATTLE.diamond} text={BATTLE.diamondWon(moment!.title)} onDone={() => store.go('home')} celebrate />
+      : <EndCard title={BATTLE.diamondNear} text={`${lost} ${BATTLE.diamondAgain}`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" extra={<MissedList tasks={missedTasks} />} />
   }
 
   const filled = Math.min(correct, needed)
@@ -334,7 +336,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
             : <span>"{foe ? speech : 'Kristallen är hård. Men inte hårdare än du.'}"</span>}
           {foe && speech && ttsAvailable() && (
             // På samma rad: en egen rad sköt svarsknapparna under kanten på stående iPad.
-            <button className="chip" aria-label="Lyssna" style={{ flexShrink: 0, width: 36, height: 36, minHeight: 36, minWidth: 36, margin: '-3px -6px -3px 0', padding: 0, display: 'grid', placeItems: 'center' }} onClick={() => speak(`${foe.name} säger: ${speech}`)}><Icon name="ljud" size={16} /></button>
+            <button className="chip" aria-label="Lyssna" style={{ flexShrink: 0, width: 36, height: 36, minHeight: 36, minWidth: 36, margin: '-3px -6px -3px 0', padding: 0, display: 'grid', placeItems: 'center' }} onClick={() => speak(`${says(foe.name)} ${speech}`)}><Icon name="ljud" size={16} /></button>
           )}
         </div>
         <div className={friendly ? undefined : 'boss-enter'} style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

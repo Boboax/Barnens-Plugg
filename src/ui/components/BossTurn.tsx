@@ -1,3 +1,4 @@
+import { says } from '../../domain/spoken-lines'
 import { worldById } from '../../domain/worlds'
 import { BOSS_TURN, bossTurnLines } from '../../engine/boss-turn'
 
@@ -14,7 +15,7 @@ export interface BossTurnInfo {
 
 export const bossTurnSpeech = ({ worldId, said, turn }: BossTurnInfo): string => {
   const { boss } = worldById(worldId)
-  return `${boss.name} säger: ${bossTurnLines(boss.id, turn).intro} ${said}. ${BOSS_TURN.ask}`
+  return `${says(boss.name)} ${bossTurnLines(boss.id, turn).intro} ${said}. ${BOSS_TURN.ask}`
 }
 
 export function BossTurn({ turn, outcome }: { turn: BossTurnInfo; outcome?: 'right' | 'shown' }) {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { blunderFor } from '../../domain/boss-blunders'
 import { momentById } from '../../domain/curriculum'
+import { says } from '../../domain/spoken-lines'
 import { worldById } from '../../domain/worlds'
 import { speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { Icon } from './Icon'
@@ -18,7 +19,7 @@ export function BlunderCard({ momentId, day, youngest }: { momentId: string; day
   const blunder = blunderFor(momentId, blunderDay(day))
   if (!blunder) return null
   const { boss } = worldById(momentById(momentId).worldId)
-  const read = (): void => speak(open ? blunder.answer : `${boss.name} säger: ${blunder.said} ${blunder.ask}`)
+  const read = (): void => speak(open ? blunder.answer : `${says(boss.name)} ${blunder.said} ${blunder.ask}`)
   return (
     <section className="blunder" aria-label={`${boss.name} har räknat fel`}>
       <img className="blunder__boss" src={`${import.meta.env.BASE_URL}art/boss/${boss.id}.webp`} alt="" />

@@ -79,6 +79,8 @@ const LINES: Readonly<Record<string, { intro: string[]; right: string[] }>> = {
   },
 }
 
+export const bossTurnIntros = (bossId: string): readonly string[] => LINES[bossId]?.intro ?? []
+
 export const bossTurnLines = (bossId: string, turn: number): { intro: string; right: string } => {
   const l = LINES[bossId] ?? LINES.vaxlartrollet
   return { intro: l.intro[turn % l.intro.length], right: l.right[turn % l.right.length] }

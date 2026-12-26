@@ -26,9 +26,9 @@ const run = (cmd, args, input) => new Promise((ok, no) => {
 })
 const xml = (t) => t.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
-let forReading
+let forReading, phonemes
 async function record(text, file) {
-  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='sv-SE'><voice name='${VOICE}'><prosody rate='${RATE}'>${xml(forReading(text))}</prosody></voice></speak>`
+  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='sv-SE'><voice name='${VOICE}'><prosody rate='${RATE}'>${phonemes(xml(forReading(text)))}</prosody></voice></speak>`
   const wav = join(tmp, `${file.replace(/\W/g, '_')}.wav`)
   const key = process.env.AZURE_SPEECH_KEY
   const code = String(await run('curl', ['-s', '-m', '60', '--retry', '4', '--retry-delay', '3', '-o', wav, '-w', '%{http_code}', '-X', 'POST',
@@ -44,10 +44,11 @@ async function record(text, file) {
 
 try {
   const bundle = join(tmp, 'texter.mjs')
-  await build({ stdin: { contents: "export { voiceTexts, forReading } from './src/voice-texts'; export { voicePath } from './src/domain/lesson-voice'", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'esm', outfile: bundle, logLevel: 'error' })
+  await build({ stdin: { contents: "export { voiceTexts, forReading, phonemes } from './src/voice-texts'; export { voicePath } from './src/domain/lesson-voice'", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'esm', outfile: bundle, logLevel: 'error' })
   const all = await import(pathToFileURL(bundle).href)
   const { voicePath } = all
   forReading = all.forReading
+  phonemes = all.phonemes
   const texts = all.voiceTexts()
   const missing = texts.filter((t) => !existsSync(join('public', voicePath(t))))
   console.log(`${texts.length} texter, ${missing.length} saknar ljud (${missing.join('').length} tecken).`)

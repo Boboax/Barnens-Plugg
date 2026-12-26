@@ -98,6 +98,12 @@ const GUARDIAN: Record<SchoolYear, BattleLines> = {
   },
 }
 
+/** Alla repliker för en boss eller väktare (src/voice-texts.ts). */
+export const allBattleLines = (foe: { boss?: string; year?: SchoolYear }): string[] => {
+  const l = foe.year ? GUARDIAN[foe.year] : BOSS[foe.boss ?? '']
+  return l ? [...l.hit, ...l.miss, l.half, l.last] : []
+}
+
 /** Repliken efter ett svar. `left` = sköldar kvar, `n` = hur många gånger
     samma sak hänt, så att raderna kommer i tur och ordning. */
 export function battleLine(foe: { boss?: string; year?: SchoolYear }, event: 'hit' | 'miss', n: number, left: number, needed: number): string {

@@ -14,6 +14,15 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
+    date: '2026-12-26c',
+    title: 'Samma röst hos bossarna och i berättelsen',
+    lines: [
+      'Bossarna, väktarna, berättelsen och Pis rader på kartan läses nu av samma datorgjorda röst som filmerna och ledtrådarna.',
+      'Kvar hos rösten du valt är uppgifterna från årskurs 1, som har nya tal varje gång, och allt med ett namn som ditt barn har skrivit.',
+      'Ska ni vara utan internet: Föräldraläge → Barn & tid → Uppläsningsröst → Spara.',
+    ],
+  },
+  {
     date: '2026-12-26b',
     title: 'Samma röst i ledtrådar och förskoleklassens uppgifter',
     lines: [
