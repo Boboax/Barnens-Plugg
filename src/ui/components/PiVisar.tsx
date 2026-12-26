@@ -1,11 +1,10 @@
 import { grantWork, WORK_WATCH_S } from '../workPulse'
 import { useEffect, useMemo, useState } from 'react'
-import type { DifficultyLevel, Task } from '../../domain/types'
+import type { Task } from '../../domain/types'
 import { momentById } from '../../domain/curriculum'
 import { momentIntro } from '../../domain/intros'
 import { NEW_ADVENTURE } from '../../domain/spoken-lines'
-import { generateTask } from '../../generators'
-import { freshSeed } from '../../generators/rng'
+import { exampleTasks } from '../../engine/examples'
 import { prewarmSpeak, speak, stopSpeaking, ttsAvailable } from '../../tts'
 import { useStore } from '../store'
 import { useReadAloud } from '../useReadAloud'
@@ -51,22 +50,11 @@ export function PiVisar({ momentId, onDone, onSkip = onDone }: { momentId: strin
   const intro = momentIntro(momentId)
   const lesson = hasLesson(momentId)
 
-  // Exempel + "vi gör"-uppgift: låg nivå (2–3) och olika uppgifter — det
-  // ska vara enkelt och tydligt, inte en prövning.
-  const tasks = useMemo<Task[]>(() => {
-    if (!moment.generatorId) return []
-    const out: Task[] = []
-    const seen = new Set<string>()
-    for (let i = 0; i < 20 && out.length < EXAMPLE_COUNT + 1; i++) {
-      const task = generateTask(moment.generatorId, (2 + (out.length % 2)) as DifficultyLevel, freshSeed())
-      if (!seen.has(task.prompt)) {
-        seen.add(task.prompt)
-        out.push(task)
-      }
-    }
-    return out
+  const tasks = useMemo<Task[]>(
+    () => (moment.generatorId ? exampleTasks(moment.generatorId, EXAMPLE_COUNT + 1) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [momentId])
+    [momentId],
+  )
   const examples = tasks.slice(0, EXAMPLE_COUNT)
   const together = tasks[EXAMPLE_COUNT]
 
@@ -114,7 +102,7 @@ export function PiVisar({ momentId, onDone, onSkip = onDone }: { momentId: strin
     : stage === 'idea'
     ? <>Nytt äventyr: <strong>{moment.title}</strong>! Först berättar jag vad det handlar om.</>
     : stage === 'examples'
-      ? <>{step === 0 ? 'Nu visar jag två exempel' : 'Ett exempel till'} — titta hur jag tänker.</>
+      ? <>{step > 0 ? 'Ett exempel till' : examples.length > 1 ? 'Nu visar jag två exempel' : 'Nu visar jag ett exempel'} — titta hur jag tänker.</>
       : <>Nu gör vi en <strong>tillsammans</strong>. Du svarar — jag hjälper dig om det behövs!</>
 
   const skip = canSkip && stage !== 'together' && (

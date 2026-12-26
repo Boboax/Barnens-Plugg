@@ -14,6 +14,15 @@ export interface NewsItem {
 
 export const NEWS: readonly NewsItem[] = [
   {
+    date: '2026-12-26d',
+    title: 'Blixtpasset läses upp för de yngsta',
+    lines: [
+      'Blixtpassets rutor och rutan när dagens tid är slut läses nu upp för barn i förskoleklass och årskurs 1.',
+      'Har barnet under hälften rätt i ett blixtpass, en kunskapskoll eller en strid står ingen siffra på slutkortet, bara uppmuntran och vägen vidare.',
+      'Kladdytan bredvid uppgiften tar mindre plats på mindre plattor, så att knappsatsen alltid syns.',
+    ],
+  },
+  {
     date: '2026-12-26c',
     title: 'Samma röst hos bossarna och i berättelsen',
     lines: [

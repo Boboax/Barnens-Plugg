@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { MOMENTS } from './domain/curriculum'
 import { BOSS_BLUNDERS } from './domain/boss-blunders'
 import { LESSON_VOICE, voicePath } from './domain/lesson-voice'
-import { BATTLE, CAMP, END, END_TITLES, says } from './domain/spoken-lines'
+import { BATTLE, BLIXT, blixtScore, CAMP, END, END_TITLES, lostLine, says, TIME_UP } from './domain/spoken-lines'
+import { BLIXT_DEFAULT_TARGET, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from './engine/blixt'
 import { recordedParts, toSpoken } from './domain/spoken-text'
 import type { DifficultyLevel } from './domain/types'
 import { WORLDS } from './domain/worlds'
@@ -75,6 +76,31 @@ describe('uppläsningen väljer inläst ljud', () => {
       expect(recordingOf(answer), answer).toHaveLength(1)
     }
     expect(recordingOf(`${BATTLE.almost} ${BATTLE.lost(4, 8, 6)} ${BATTLE.checkAgain}`)).not.toBeNull()
+    // Under hälften rätt står ingen siffra, och kortet är ändå inläst.
+    expect(lostLine(4, 8, 6)).toBe(`${BATTLE.lost(4, 8, 6)} `)
+    expect(lostLine(3, 8, 6)).toBe('')
+    expect(lostLine(0, 14, 11)).toBe('')
+    expect(recordingOf(`${END_TITLES.brave} ${lostLine(0, 8, 6)}${BATTLE.checkAgain}`)).not.toBeNull()
+  })
+
+  it('blixtpassets rutor och tidsslutet är inlästa, och säger ingen siffra under hälften rätt', () => {
+    expect(recordingOf(BLIXT.introTimed)).toHaveLength(1)
+    expect(recordingOf(BLIXT.introUntimed(BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS))).toHaveLength(1)
+    expect(blixtScore(7, 15)).toBe(END_TITLES.brave)
+    expect(blixtScore(0, 0)).toBe(END_TITLES.brave)
+    expect(blixtScore(8, 15)).toBe('8 av 15 rätt!')
+    for (let c = 0; c <= BLIXT_UNTIMED_COUNT; c++) {
+      const title = blixtScore(c, BLIXT_UNTIMED_COUNT)
+      expect(recordingOf(`${title} ${BATTLE.almost} ${BLIXT.near(BLIXT_UNTIMED_PASS)}`), title).not.toBeNull()
+      expect(recordingOf(`${title} ${BLIXT.opened}`), title).not.toBeNull()
+    }
+    for (let c = 0; c <= 30; c++) {
+      expect(recordingOf(`${BLIXT.minute(c)} ${BLIXT.again}`)).toHaveLength(2)
+      if (c > 0) expect(recordingOf(`${BLIXT.record(c)} ${BLIXT.opened}`)).toHaveLength(2)
+      if (c < BLIXT_DEFAULT_TARGET) expect(recordingOf(`${BLIXT.minute(c)} ${BLIXT.left(BLIXT_DEFAULT_TARGET - c, BLIXT_DEFAULT_TARGET)}`)).toHaveLength(3)
+    }
+    expect(recordingOf(`${TIME_UP.title} ${TIME_UP.text} ${TIME_UP.bye}`)).toHaveLength(3)
+    expect(recordingOf(`${TIME_UP.title} ${TIME_UP.text} ${TIME_UP.bye} ${TIME_UP.ask} ${TIME_UP.more}`)).toHaveLength(5)
   })
 
   it('bossens tur i förskoleklass är inläst tillsammans med frågan', () => {
