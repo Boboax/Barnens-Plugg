@@ -1,12 +1,13 @@
-/* Läser in filmscener som saknar ljud (src/domain/lesson-voice.ts).
+/* Läser in texter som saknar ljud: filmerna, ledtrådarna, Pis rutor och
+   förskoleklassens uppgifter (listan: src/voice-texts.ts).
 
    node scripts/las-in-filmer.mjs            läser in det som saknas
    node scripts/las-in-filmer.mjs --torr     visar bara vad som saknas
 
    Kräver ffmpeg och en nyckel till Azure Speech, prisnivå S0 (gratisnivån ger
    inte rätt att använda ljudet i appen). Nyckeln står i AZURE_SPEECH_KEY eller
-   läggs på av nätverksproxyn; den får aldrig skrivas in här. Bara filmernas
-   fasta texter skickas. */
+   läggs på av nätverksproxyn; den får aldrig skrivas in här. Bara appens
+   fasta texter skickas, aldrig något om barnen. */
 import { build } from 'esbuild'
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -20,13 +21,14 @@ const RATE = '-12%' // barntempo, cirka 11 tecken i sekunden
 
 const tmp = mkdtempSync(join(tmpdir(), 'las-in-'))
 const run = (cmd, args, input) => new Promise((ok, no) => {
-  const p = execFile(cmd, args, { encoding: 'buffer', maxBuffer: 64e6 }, (e, out, err) => (e ? no(new Error(`${cmd}: ${err}`)) : ok(out)))
+  const p = execFile(cmd, args, { encoding: 'buffer', maxBuffer: 64e6, timeout: 90_000 }, (e, out, err) => (e ? no(new Error(`${cmd}: ${err}`)) : ok(out)))
   p.stdin.end(input)
 })
 const xml = (t) => t.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
+let forReading
 async function record(text, file) {
-  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='sv-SE'><voice name='${VOICE}'><prosody rate='${RATE}'>${xml(text)}</prosody></voice></speak>`
+  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='sv-SE'><voice name='${VOICE}'><prosody rate='${RATE}'>${xml(forReading(text))}</prosody></voice></speak>`
   const wav = join(tmp, `${file.replace(/\W/g, '_')}.wav`)
   const key = process.env.AZURE_SPEECH_KEY
   const code = String(await run('curl', ['-s', '-m', '60', '--retry', '4', '--retry-delay', '3', '-o', wav, '-w', '%{http_code}', '-X', 'POST',
@@ -42,9 +44,11 @@ async function record(text, file) {
 
 try {
   const bundle = join(tmp, 'texter.mjs')
-  await build({ stdin: { contents: "export { LESSONS, sceneSpoken } from './src/domain/lessons'; export { voicePath } from './src/domain/lesson-voice'", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'esm', outfile: bundle, logLevel: 'error' })
-  const { LESSONS, sceneSpoken, voicePath } = await import(pathToFileURL(bundle).href)
-  const texts = [...new Set(Object.values(LESSONS).flatMap((l) => l.scenes.map(sceneSpoken)))]
+  await build({ stdin: { contents: "export { voiceTexts, forReading } from './src/voice-texts'; export { voicePath } from './src/domain/lesson-voice'", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'esm', outfile: bundle, logLevel: 'error' })
+  const all = await import(pathToFileURL(bundle).href)
+  const { voicePath } = all
+  forReading = all.forReading
+  const texts = all.voiceTexts()
   const missing = texts.filter((t) => !existsSync(join('public', voicePath(t))))
   console.log(`${texts.length} texter, ${missing.length} saknar ljud (${missing.join('').length} tecken).`)
   if (process.argv.includes('--torr')) missing.forEach((t) => console.log(' -', t))

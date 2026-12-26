@@ -1,18 +1,19 @@
 /* ============================================================
-   Filmernas inlästa röst (förälderns val, dec 2026).
+   Appens inlästa röst (förälderns val, dec 2026).
 
-   Alla filmscener är inlästa en gång med Microsofts röst Sofie och följer
-   med appen som ljudfiler. Då låter filmerna lika för alla familjer, utan
-   AI-nyckel och utan att någon text lämnar plattan. Uppgifterna har nya tal
-   varje gång och läses fortfarande av enhetens röst.
+   Filmerna, ledtrådarna, Pis rutor och förskoleklassens uppgifter är inlästa
+   en gång med Microsofts röst Sofie och följer med appen som ljudfiler. Då
+   låter de lika för alla familjer, utan AI-nyckel och utan att någon text
+   lämnar plattan. Från årskurs 1 har uppgifterna nya tal varje gång och läses
+   av enhetens röst. Vad som är inläst: src/voice-texts.ts.
 
    Harper, en flerspråkig röst, provades först men uttalade ”nio” och ”hundra”
    konstigt. Taligenkänning märker inte sådant: låt en människa lyssna på
    räkneorden innan en ny röst väljs.
 
-   Filen heter efter texten. Ändras en scen saknas alltså dess ljud, testet
+   Filen heter efter texten. Ändras en text saknas alltså dess ljud, testet
    (src/lesson-voice.test.ts) säger till, och scripts/las-in-filmer.mjs läser
-   in just den scenen. Byts röst eller tempo: höj LESSON_VOICE, annars spelar
+   in just den. Byts röst eller tempo: höj LESSON_VOICE, annars spelar
    plattorna sina sparade gamla filer.
    ============================================================ */
 

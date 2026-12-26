@@ -143,6 +143,24 @@ const BY_QUESTION: Record<string, readonly [RegExp, string][]> = {
   ],
 }
 
+/** Raderna som svarar på just det svar barnet gav (givenHint, tagHint). */
+const GIVEN = {
+  klockaHel: 'Halv är när den långa visaren pekar rakt ner på sexan. Var pekar den nu?',
+  klockaTimme: 'Den långa pekar på tolvan, så det är en hel timme. Vilken siffra pekar den korta på?',
+  klockaHalv: 'Den långa visaren pekar rakt ner på sexan. Vad säger man när det har gått en halv timme?',
+  timmeMot: 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme är den på väg MOT?',
+  timmeNyss: 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme har den nyss passerat?',
+  omkastat: 'Du är nära! Säg ditt svar högt. Kan siffrorna ha bytt plats?',
+  helaTalet: 'Du skrev hela talet. Frågan är bara: hur många hela tior ryms i det?',
+  entalen: 'Det där är entalen, de lösa. Vilken siffra säger hur många tior det är?',
+  siffran: 'Det är siffran. Men den står på tiotalens plats: hur mycket är så många tior?',
+  stavarna: 'Räkna de långa stavarna. Varje stav är ett tiotal.',
+  bytPlats: 'Rätt siffror, men de har bytt plats. Var ska tiotalen stå?',
+  ihopSiffror: 'Du la ihop siffrorna. Varje tiotal är värt tio, hur mycket är de värda tillsammans?',
+  barHalva: 'En bra början! Nu ska både tiotalen och entalen vara med i talet.',
+  ytan: 'Du räknade ytan inuti. Gå runt kanten med fingret: vilka sidor passerar du?',
+} as const
+
 /**
  * Ledtråd som svarar på just DET fel barnet gjorde. "Positionsfel" är en
  * tagg för flera olika fel: på "hur många tiotal finns i 86" betyder 6 att
@@ -154,10 +172,10 @@ export function givenHint(generatorId: string, prompt: string, given: number | s
     const half = given.startsWith('halv ')
     if (visual.minutes === 0) {
       return half
-        ? 'Halv är när den långa visaren pekar rakt ner på sexan. Var pekar den nu?'
-        : 'Den långa pekar på tolvan, så det är en hel timme. Vilken siffra pekar den korta på?'
+        ? GIVEN.klockaHel
+        : GIVEN.klockaTimme
     }
-    if (visual.minutes === 30 && !half) return 'Den långa visaren pekar rakt ner på sexan. Vad säger man när det har gått en halv timme?'
+    if (visual.minutes === 30 && !half) return GIVEN.klockaHalv
   }
   // Rätt sorts tid men fel timme: "kvart i nio" i stället för "kvart i åtta".
   // Den långa visaren är redan rätt läst — hjälpen ska gälla den korta.
@@ -165,8 +183,8 @@ export function givenHint(generatorId: string, prompt: string, given: number | s
     const cut = (s: string): string => s.split(' ').slice(0, -1).join(' ')
     if (given !== correct && cut(given) === cut(correct)) {
       return visual.minutes >= 25
-        ? 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme är den på väg MOT?'
-        : 'Den långa visaren har du läst rätt! Titta på den korta: vilken timme har den nyss passerat?'
+        ? GIVEN.timmeMot
+        : GIVEN.timmeNyss
     }
   }
   // "Vilken siffra står på tiotalsplatsen i 5 354?": säg var barnets siffra står.
@@ -189,25 +207,25 @@ export function givenHint(generatorId: string, prompt: string, given: number | s
   if (typeof given === 'number' && typeof correct === 'number' && generatorId !== 'gen.positionssystem-100'
     && correct >= 12 && correct <= 98 && given >= 12 && given !== correct
     && Math.floor(given / 10) === correct % 10 && given % 10 === Math.floor(correct / 10)) {
-    return 'Du är nära! Säg ditt svar högt. Kan siffrorna ha bytt plats?'
+    return GIVEN.omkastat
   }
   if (generatorId !== 'gen.positionssystem-100' || typeof given !== 'number') return undefined
   const how = /^Hur många tiotal finns i talet (\d+)/.exec(prompt)
   if (how) {
     const n = Number(how[1])
-    if (given === n) return 'Du skrev hela talet. Frågan är bara: hur många hela tior ryms i det?'
-    if (given === n % 10) return 'Det där är entalen, de lösa. Vilken siffra säger hur många tior det är?'
+    if (given === n) return GIVEN.helaTalet
+    if (given === n % 10) return GIVEN.entalen
   }
   const worth = /^Hur mycket är siffran (\d) värd/.exec(prompt)
-  if (worth && given === Number(worth[1])) return 'Det är siffran. Men den står på tiotalens plats: hur mycket är så många tior?'
+  if (worth && given === Number(worth[1])) return GIVEN.siffran
   // Ligger stavarna framme är det enklaste att räkna dem.
-  if (how && visual?.kind === 'tiobas') return 'Räkna de långa stavarna. Varje stav är ett tiotal.'
+  if (how && visual?.kind === 'tiobas') return GIVEN.stavarna
   const build = /^Vilket tal är (\d+) tiotal och (\d+) ental/.exec(prompt)
   if (build) {
     const [tens, ones] = [Number(build[1]), Number(build[2])]
-    if (given === ones * 10 + tens && tens !== ones) return 'Rätt siffror, men de har bytt plats. Var ska tiotalen stå?'
-    if (given === tens + ones) return 'Du la ihop siffrorna. Varje tiotal är värt tio, hur mycket är de värda tillsammans?'
-    if (given === tens || given === ones) return 'En bra början! Nu ska både tiotalen och entalen vara med i talet.'
+    if (given === ones * 10 + tens && tens !== ones) return GIVEN.bytPlats
+    if (given === tens + ones) return GIVEN.ihopSiffror
+    if (given === tens || given === ones) return GIVEN.barHalva
   }
   return undefined
 }
@@ -230,8 +248,14 @@ const PLUS_MINUS = /^gen\.(antal|talrad|dela-upp|talkamrater|addition|subtraktio
  */
 export function tagHint(tag: MisconceptionTag, generatorId: string, prompt: string): string | undefined {
   if (tag === 'area-omkrets' && generatorId === 'gen.omkrets') {
-    return 'Du räknade ytan inuti. Gå runt kanten med fingret: vilka sidor passerar du?'
+    return GIVEN.ytan
   }
   if (tag === 'fel-raknesatt' && !PLUS_MINUS.test(generatorId)) return processHint(generatorId, prompt)
   return undefined
 }
+
+/** Alla fasta ledtrådar: de läses in (src/voice-texts.ts). Raderna med barnets
+    egna siffror i är inte med. */
+export const fixedHints = (): string[] => [
+  ...Object.values(HINTS), ...Object.values(BY_QUESTION).flatMap((q) => q.map(([, line]) => line)), ...Object.values(GIVEN),
+]

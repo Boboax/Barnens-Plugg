@@ -17,6 +17,7 @@ import { Icon, type IconName, BelongIcon, isBelongIcon } from '../components/Ico
 import { Pi } from '../components/Pi'
 import { RealmMap } from '../components/RealmMap'
 import { newMapChanges } from '../../domain/map-changes'
+import { GUIDE, MAP_BUTTON, MAP_INTRO } from '../../domain/spoken-lines'
 import { Ambience } from '../components/Ambience'
 import { SoundToggle } from '../components/SoundToggle'
 import { TestPanel } from '../testlage/TestPanel'
@@ -201,16 +202,16 @@ function HomeInner({ child }: { child: ChildProfile }) {
     ? `${hasStarted ? 'Vi fortsätter med' : 'Nästa'}: ${currentMoment.title}${currentWorld ? ` i ${currentWorld.name}` : ''}. Tryck på knappen så tar jag dig dit!`
     : 'Tryck på knappen så börjar vi träna tillsammans!'
   const guideShort = guardianIsNextStep && guardian
-    ? `Möt väktaren! ⚔ Tryck här!`
+    ? GUIDE.guardian
     : blixtIsNextStep
-    ? `Dags för blixten! ⚡ Tryck här!`
+    ? GUIDE.blixt
     : checkIsNextStep
-    ? `Visa Pi vad du kan! ⭐ Tryck här!`
+    ? GUIDE.check
     : currentMoment && traveling && currentWorld
-    ? `Framme i ${currentWorld.name}! 🧭 Tryck här!`
+    ? GUIDE.arrived(currentWorld.name)
     : currentMoment
-    ? `Nästa: ${currentMoment.title}! 🚩 Tryck här!`
-    : `Tryck här så börjar vi! ▶`
+    ? GUIDE.next(currentMoment.title)
+    : GUIDE.start
   const guideSpoken = isFK ? guideShort : guideFull
   // Avbryt uppläsning när skärmen lämnas (mönster: TaskRunner).
   useEffect(() => () => stopSpeaking(), [])
@@ -966,8 +967,7 @@ function HomeInner({ child }: { child: ChildProfile }) {
    igång: blixtpass, årsväktare och årskurser förklarar sig själva när de
    dyker upp. Fem regler på rad före första trycket läste ingen (dec 2026). */
 function MapIntro({ readAloud, onDone }: { readAloud: boolean; onDone(): void }) {
-  const spoken = 'Så funkar äventyret! Tryck på den stora knappen, så börjar nästa äventyr. Klara Pis koll så öppnas nästa plats på vägen!'
-  useReadAloud(spoken, readAloud)
+  useReadAloud(MAP_INTRO, readAloud)
   useEffect(() => () => stopSpeaking(), [])
   return (
     <div style={{
@@ -979,7 +979,7 @@ function MapIntro({ readAloud, onDone }: { readAloud: boolean; onDone(): void })
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <h2 className="display" style={{ fontSize: 22, fontWeight: 900, margin: 0, color: 'var(--ink)' }}>Så funkar äventyret!</h2>
           {ttsAvailable() && (
-            <button className="chip" onClick={() => speak(spoken)} aria-label="Läs upp" style={{ flexShrink: 0 }}>
+            <button className="chip" onClick={() => speak(MAP_INTRO)} aria-label="Läs upp" style={{ flexShrink: 0 }}>
               <Icon name="ljud" size={18} />
             </button>
           )}
@@ -1000,7 +1000,7 @@ function MapIntro({ readAloud, onDone }: { readAloud: boolean; onDone(): void })
    Firas en gång per värld (markWorldSeen). */
 function WorldArrival({ world, first = false, readAloud, onDone }: { world: World; first?: boolean; readAloud: boolean; onDone(): void }) {
   const text = world.chapters[0]
-  const spoken = `${world.name}. ${text}${first ? ' Ser du den stora knappen på kartan? Den startar äventyret!' : ''}`
+  const spoken = `${world.name}. ${text}${first ? ` ${MAP_BUTTON}` : ''}`
   useReadAloud(spoken, readAloud, 1400) // efter fanfaren
   useEffect(() => {
     sfx.varldUpp()

@@ -164,11 +164,17 @@ publikt för Pages på gratisplanen.
   (`src/tts-audio.ts`), annars sprakar det när texten är uppläst. Röststilen
   skickas i `speechMetadata.style`, aldrig i texten (då läses den upp).
   Ändras stilen: höj `TTS_RECORDING`, gamla inspelningar blir reserv.
-- **Filmernas inlästa röst** (dec 2026, `domain/lesson-voice.ts`): alla 348
-  filmscener är inlästa med Microsofts röst Sofie HD (`public/rost`, cirka 11 MB,
-  utanför installationen; `ui/lessonVoice.ts` hämtar och sparar). Ändras en
-  scens text faller `src/lesson-voice.test.ts`: kör `scripts/las-in-filmer.mjs`
-  och ta bort den gamla filen. Lyssna alltid av nya tagningar, särskilt tal.
+- **Den inlästa rösten** (dec 2026, `domain/lesson-voice.ts`): filmerna,
+  ledtrådarna, Pis rutor för de yngsta och förskoleklassens frågor och
+  förklaringar är inlästa med Microsofts röst Sofie HD (`public/rost`,
+  utanför installationen; `recorded-voice.ts` hämtar och sparar). Listan är
+  `src/voice-texts.ts`; Pis fasta rader bor i `domain/spoken-lines.ts`. `speak`
+  väljer själv: är hela texten inläst (även som flera bitar, `recordedParts`)
+  hörs Sofie, annars rösten föräldern valt. Aldrig halva med var sin röst.
+  Ändras en text eller en generator för förskoleklass faller
+  `src/lesson-voice.test.ts`: kör `scripts/las-in-filmer.mjs` och ta bort den
+  gamla filen. Texter med namn läses aldrig in. Lyssna alltid av nya
+  tagningar, särskilt tal; uttal rättas i `forReading`, inte i texten.
   Villkoren: prisnivå S0, och föräldern ska få veta att rösten är datorgjord
   (raden under Uppläsningsröst och guiden) — ta aldrig bort det.
 - **En enda ljudmotor** (dec 2026, `sound.ts`): sång, effekter och uppläsning

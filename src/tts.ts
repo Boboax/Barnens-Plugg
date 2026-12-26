@@ -13,6 +13,8 @@
    per enhet (röster skiljer sig mellan enheter).
    ============================================================ */
 
+import { toSpoken } from './domain/spoken-text'
+import { prewarmRecording, recordedAudio, recordingOf } from './recorded-voice'
 import { extractPcm, toSamples } from './tts-audio'
 import { musicBack, quietMusic, voiceContext } from './sound'
 
@@ -100,22 +102,6 @@ function pickVoice(): SpeechSynthesisVoice | null {
 
 export const ttsAvailable = (): boolean =>
   typeof window !== 'undefined' && 'speechSynthesis' in window
-
-/** Gör matematiska symboler uppläsbara. */
-const toSpoken = (text: string): string =>
-  text
-    .replaceAll('+', ' plus ')
-    .replaceAll('−', ' minus ')
-    .replaceAll('×', ' gånger ')
-    .replaceAll(' / ', ' delat med ')
-    .replaceAll('=', ' är lika med ')
-    .replaceAll('__', ' vad ')
-    .replaceAll('%', ' procent')
-    .replace(/(\d)\s?–\s?(\d)/g, '$1 till $2')
-    // Bilder och pilar i texten: annars läses "🔥" som "eld" mitt i meningen.
-    .replace(/[\p{Extended_Pictographic}\u{FE0F}▶→←✓]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
 
 /* ============================================================
    Moln-TTS via Gemini — mänsklig röstkvalitet.
@@ -372,9 +358,11 @@ function speakLocal(text: string, voiceURI?: string, onEnd?: () => void): void {
  * Förvärm molnrösten: hämta ljudet till cachen i bakgrunden redan när
  * uppgiften VISAS, så att uppläsningsknappen spelar direkt vid tryck.
  * (Molnljudet genereras i ett svep — utan förvärmning väntar barnet
- * hela genereringstiden efter knapptrycket.) Gör inget vid lokal röst.
+ * hela genereringstiden efter knapptrycket.) Inlästa texter hämtas på samma
+ * sätt. Gör inget vid lokal röst.
  */
 export function prewarmSpeak(text: string): void {
+  if (prewarmRecording(text)) return
   if (!wantsCloud(preferredVoiceURI() ?? undefined)) return
   const spoken = toSpoken(text)
   if (audioCache.has(spoken)) return
@@ -407,14 +395,14 @@ function playBuffer(buffer: AudioBuffer, done: () => void): void {
   }, 500)
 }
 
-/** En filmscen: den inlästa rösten (ui/lessonVoice.ts), alltid, oavsett
+/** En filmscen: den inlästa rösten (recorded-voice.ts), alltid, oavsett
     röstvalet. Saknas ljudet läser den vanliga rösten. */
 export function speakRecorded(text: string, load: () => Promise<ArrayBuffer>, onEnd: () => void): void {
   stopSpeaking()
   const token = ++speakToken
   const done = (): void => { if (token === speakToken) onEnd() }
   const ctx = ensureAudioCtx()
-  if (!ctx) { speak(text, undefined, onEnd); return }
+  if (!ctx) { speakLive(text, undefined, onEnd); return }
   void load()
     .then((bytes) => ctx.decodeAudioData(bytes))
     .then((buffer) => {
@@ -422,13 +410,49 @@ export function speakRecorded(text: string, load: () => Promise<ArrayBuffer>, on
       playBuffer(buffer, done)
       lastVoice = { kind: 'inspelad' }
     })
-    .catch(() => { if (token === speakToken) speak(text, undefined, onEnd) })
+    .catch(() => { if (token === speakToken) speakLive(text, undefined, onEnd) })
 }
 
-/** Läs upp en text på svenska — moln-röst om vald, annars lokal.
+/** Så länge väntar ett barn på den inlästa rösten vid segt nät. Hämtningen
+    fortsätter i bakgrunden, så nästa gång finns ljudet på enheten. */
+const RECORDED_WAIT_MS = 2500
+/** Andningspaus mellan två inlästa bitar: frågan och förklaringen. */
+const PART_GAP_S = 0.25
+
+/** Flera inlästa bitar efter varandra i ett enda ljud: då räcker ett stopp. */
+async function decodeParts(ctx: AudioContext, paths: string[]): Promise<AudioBuffer> {
+  const parts = await Promise.all(paths.map(async (p) => ctx.decodeAudioData(await recordedAudio(p))))
+  if (parts.length === 1) return parts[0]
+  const gap = Math.round(PART_GAP_S * parts[0].sampleRate)
+  const joined = ctx.createBuffer(1, parts.reduce((n, p) => n + p.length + gap, -gap), parts[0].sampleRate)
+  let at = 0
+  for (const p of parts) { joined.copyToChannel(p.getChannelData(0), 0, at); at += p.length + gap }
+  return joined
+}
+
+/** Läs upp en text på svenska. Är hela texten inläst (domain/lesson-voice.ts)
+    hörs alltid den rösten, som i filmerna. Annars molnrösten om den är vald,
+    och till sist enhetens egen.
     onEnd anropas när uppläsningen är klar (inte om den avbryts av
     stopSpeaking/ny uppläsning) — filmerna väntar in rösten med den. */
 export function speak(text: string, voiceURI?: string, onEnd?: () => void): void {
+  const paths = voiceURI === undefined ? recordingOf(text) : null // provlyssning: den valda rösten
+  const ctx = paths && ensureAudioCtx()
+  if (!paths || !ctx) { speakLive(text, voiceURI, onEnd); return }
+  stopSpeaking()
+  const token = ++speakToken
+  const late = new Promise<never>((_, no) => { window.setTimeout(() => no(new Error('segt nät')), RECORDED_WAIT_MS) })
+  void Promise.race([decodeParts(ctx, paths), late])
+    .then((buffer) => {
+      if (token !== speakToken) return // barnet gick vidare — släng
+      playBuffer(buffer, () => { if (token === speakToken) onEnd?.() })
+      lastVoice = { kind: 'inspelad' }
+    })
+    .catch(() => { if (token === speakToken) speakLive(text, undefined, onEnd) })
+}
+
+/** Texter som inte är inlästa: molnrösten eller enhetens röst. */
+function speakLive(text: string, voiceURI?: string, onEnd?: () => void): void {
   stopSpeaking()
   const spoken = toSpoken(text)
   const wanted = voiceURI ?? preferredVoiceURI() ?? undefined
