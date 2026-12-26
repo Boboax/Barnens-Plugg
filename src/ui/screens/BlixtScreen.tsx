@@ -13,6 +13,8 @@ import { Keypad } from '../components/Keypad'
 import { Pi } from '../components/Pi'
 import { Icon } from '../components/Icon'
 import { useStore } from '../store'
+import { BATTLE, BLIXT, blixtScore } from '../../domain/spoken-lines'
+import { needsReadAloud, useReadAloud } from '../useReadAloud'
 
 /* ============================================================
    Blixtpasset — flyt-träning, nu en KRAV-grind (måste klaras för
@@ -84,10 +86,27 @@ export function BlixtScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 
+  // Rutornas text, också i den form den läses upp för den som inte läser.
+  const target = kind ? blixtTarget(kind, store.household.blixtTargets) : 0
+  const cleared = timed ? correct >= target : correct >= BLIXT_UNTIMED_PASS
+  const newlyOpened = cleared && !clearedBefore.current
+  const introText = timed ? BLIXT.introTimed : BLIXT.introUntimed(BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS)
+  const doneTitle = timed
+    // Jämför mot rekordet FÖRE rundan — profilen är redan uppdaterad här.
+    ? correct > bestBefore.current ? BLIXT.record(correct) : BLIXT.minute(correct)
+    : blixtScore(correct, attempted)
+  const doneText = cleared
+    ? newlyOpened ? BLIXT.opened : BLIXT.again
+    : timed
+      ? BLIXT.left(Math.max(0, target - correct), target)
+      : `${correct * 2 >= BLIXT_UNTIMED_PASS ? `${BATTLE.almost} ` : ''}${BLIXT.near(BLIXT_UNTIMED_PASS)}`
+  const spoken = phase === 'intro' ? introText : phase === 'done' ? `${doneTitle} ${doneText}` : ''
+  // Slutrutan väntar in ljudet och konfettin.
+  useReadAloud(spoken, needsReadAloud(child?.schoolYear) && kind !== undefined && spoken !== '', phase === 'done' ? 1200 : 600)
+
   if (!child || !kind) return null
   const cfg = blixtConfig(kind)
   const worldId = momentById(cfg.unlockMomentId).worldId
-  const target = blixtTarget(kind, store.household.blixtTargets)
   const previousBest = child.blixt?.[kind]?.best ?? 0
   const alreadyCleared = child.blixt?.[kind]?.cleared ?? false
 
@@ -140,9 +159,7 @@ export function BlixtScreen() {
         <Icon name="blixt" size={54} />
         <h2 style={h2}>Blixtpass: {cfg.title}</h2>
         <p style={pStyle}>
-          {timed
-            ? 'En minut — så många rätt du hinner! Fel kostar ingenting, de räknas bara inte.'
-            : `Gör så snabbt du kan! ${BLIXT_UNTIMED_COUNT} frågor — klara ${BLIXT_UNTIMED_PASS} rätt så öppnas vägen vidare. Ingen klocka, fel gör inget.`}
+          {introText}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
           <span className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon name="pokal" size={14} /> Ditt rekord: {previousBest || '–'}</span>
@@ -158,26 +175,11 @@ export function BlixtScreen() {
   }
 
   if (phase === 'done') {
-    const cleared = timed ? correct >= target : correct >= BLIXT_UNTIMED_PASS
-    const newlyOpened = cleared && !clearedBefore.current
     return (
       <Center worldId={worldId}>
         <Pi mood="hejar" size={100} />
-        <h2 style={h2}>
-          {timed
-            // Jämför mot rekordet FÖRE rundan — profilen är redan uppdaterad här.
-            ? `${correct} rätt på en minut${correct > bestBefore.current ? ' — NYTT REKORD!' : '!'}`
-            : `${correct} av ${attempted} rätt!`}
-        </h2>
-        <p style={pStyle}>
-          {cleared
-            ? newlyOpened
-              ? 'Grymt — du klarade flyt-provet! Vägen vidare är öppen. ✓'
-              : 'Klarat igen — snyggt flyt! Vill du slå ditt rekord?'
-            : timed
-              ? `${Math.max(0, target - correct)} kvar till målet (${target}). Träna lite till och försök igen — du är på väg!`
-              : `Nästan! Klara ${BLIXT_UNTIMED_PASS} rätt så öppnas vägen. Försök igen när du vill — det gör inget att det tar tid.`}
-        </p>
+        <h2 style={h2}>{doneTitle}</h2>
+        <p style={pStyle}>{doneText}</p>
         <MissedList tasks={missed} />
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-quiet" onClick={() => store.go('home')}>Till kartan</button>

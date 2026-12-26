@@ -151,6 +151,9 @@ publikt för Pages på gratisplanen.
   iPadOS 15 saknar dessutom `color-mix` (former i SVG blev svarta: använd
   `ui/tints.ts`) och container queries (reserven sist i uppgiftens layout i
   `global.css`). Ändras uppgiftens layout: ändra reserven också.
+  Kladdytan bredvid uppgiften (`SIDE_PAD` i `TaskRunner.tsx`) lämnar alltid
+  650 px åt uppgiften: med 42 % hamnade knappsatsen under kanten på en 1024
+  bred platta.
 - **Bjud in** (dec 2026): fliken i föräldraläget (`InvitePanel.tsx`) skiljer
   på en annan familj, en egen platta till och ett barn till. En inbjudan är
   BARA appens adress (QR, dela, kopiera) — lägg aldrig till namn, kod eller
@@ -166,6 +169,8 @@ publikt för Pages på gratisplanen.
 - **Uppläsning av sig självt** (dec 2026, `ui/useReadAloud.ts`): förskoleklass
   hör allt; åk 1 hör rutor, ledtrådar och frågor med ord, men inte "7 + 5 = ?".
   Ny ruta som ett yngre barn möter: använd `useReadAloud` + `needsReadAloud`.
+  Blixtpassets rutor och tidsslutet läses också upp (`BLIXT`, `TIME_UP` i
+  `spoken-lines.ts`); barnets namn står bara på skärmen, aldrig i det upplästa.
 - **Molnröstens ljud** (dec 2026): Googles nyare röstmodeller svarar med en
   hel WAV-fil, med metadata EFTER ljudet. Allt ljud går genom `extractPcm`
   (`src/tts-audio.ts`), annars sprakar det när texten är uppläst. Röststilen
@@ -364,7 +369,9 @@ publikt för Pages på gratisplanen.
 - **Ledtråden ska utgå från barnets svar** när det går: exakta rader i
   `givenHint` (`engine/hints.ts`) går före missuppfattningens allmänna rad.
 - **Slutkortet säger aldrig siffran under hälften rätt** ("0 av 8 rätt!" till
-  en sexåring), och läses upp av sig självt för förskoleklass.
+  en sexåring), och läses upp av sig självt för förskoleklass. Det gäller
+  också förlorad koll, strid och väktare (`lostLine`) och blixten utan klocka
+  (`blixtScore`).
 - **Uppgiftens layout** styrs av container queries (`.task-scroll` i
   `global.css`). Ändras något ovanför svarsknapparna: mät att de syns utan
   att rulla i 768×1024, 1024×768 och 1180×820 för ALLA generatorer.

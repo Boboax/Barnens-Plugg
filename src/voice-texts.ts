@@ -5,14 +5,14 @@ import { MOMENTS, momentById } from './domain/curriculum'
 import { guardianForYear, yearLabel } from './domain/guardians'
 import { HERO_KINDS, HEROES } from './domain/heroes'
 import { LESSONS, sceneSpoken } from './domain/lessons'
-import { BATTLE, bossWakes, CAMP, DIAGNOSIS, END, END_TITLES, GUIDE, GUIDE_FULL, HERO_CHOICE, MAP_BUTTON, MAP_INTRO, NEW_ADVENTURE, PET_NAME_IDEAS, PLAIN_HINTS, says, STOP_TEXT, stopSpeech, type StopKind } from './domain/spoken-lines'
+import { BATTLE, BLIXT, blixtScore, bossWakes, CAMP, DIAGNOSIS, END, END_TITLES, GUIDE, GUIDE_FULL, HERO_CHOICE, MAP_BUTTON, MAP_INTRO, NEW_ADVENTURE, PET_NAME_IDEAS, PLAIN_HINTS, says, STOP_TEXT, stopSpeech, TIME_UP, type StopKind } from './domain/spoken-lines'
 import { MAP_CHANGES } from './domain/map-changes'
 import { PET_SPECIES, PET_STAGE_NAMES } from './domain/pet-home'
 import { sagaTexts } from './domain/saga'
 import { sentencesOf, toSpoken } from './domain/spoken-text'
 import type { DifficultyLevel, SchoolYear, Task } from './domain/types'
 import { WORLDS, worldById } from './domain/worlds'
-import { BLIXT_TESTS } from './engine/blixt'
+import { BLIXT_DEFAULT_TARGET, BLIXT_TESTS, BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS } from './engine/blixt'
 import { BOSS_TURN, bossAnswer, bossTurnIntros } from './engine/boss-turn'
 import { fixedHints } from './engine/hints'
 import { MISCONCEPTIONS } from './engine/misconceptions'
@@ -132,9 +132,22 @@ export function campTexts(): string[] {
   ]
 }
 
+/** Blixtpassets rutor och tidsslutet, för den som inte läser själv. Åk 1 har
+    klocka: där är resultaten inlästa upp till 30 rätt och för appens eget mål.
+    Har föräldern ändrat målet läser plattans röst hela rutan i stället. */
+export function blixtTexts(): string[] {
+  return [
+    BLIXT.introTimed, BLIXT.introUntimed(BLIXT_UNTIMED_COUNT, BLIXT_UNTIMED_PASS), BLIXT.opened, BLIXT.again, BLIXT.near(BLIXT_UNTIMED_PASS),
+    ...range(Math.ceil(BLIXT_UNTIMED_COUNT / 2), BLIXT_UNTIMED_COUNT).map((c) => blixtScore(c, BLIXT_UNTIMED_COUNT)),
+    ...range(0, 30).flatMap((c) => [BLIXT.minute(c), ...(c > 0 ? [BLIXT.record(c)] : [])]),
+    ...range(1, BLIXT_DEFAULT_TARGET).flatMap((left) => sentencesOf(BLIXT.left(left, BLIXT_DEFAULT_TARGET))),
+    TIME_UP.title, TIME_UP.text, TIME_UP.bye, TIME_UP.ask, TIME_UP.more,
+  ]
+}
+
 /** Allt utom filmerna, i den form det läses upp. */
 export const spokenTexts = (): string[] =>
-  [...new Set([...hintTexts(), ...piTexts(), ...firstYearTexts(), ...bossTexts(), ...storyTexts(), ...campTexts()].map(toSpoken))]
+  [...new Set([...hintTexts(), ...piTexts(), ...firstYearTexts(), ...bossTexts(), ...storyTexts(), ...campTexts(), ...blixtTexts()].map(toSpoken))]
 
 /** Allt som ska ha en ljudfil. */
 export const voiceTexts = (): string[] => [...new Set([...filmTexts(), ...spokenTexts()])]

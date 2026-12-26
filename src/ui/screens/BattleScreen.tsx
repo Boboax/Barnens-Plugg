@@ -1,4 +1,4 @@
-import { BATTLE, END_TITLES, says } from '../../domain/spoken-lines'
+import { BATTLE, END_TITLES, lostLine, says } from '../../domain/spoken-lines'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { speak, ttsAvailable } from '../../tts'
 import type { Boss, Moment, Task } from '../../domain/types'
@@ -243,7 +243,7 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
   }
 
   if (finished) {
-    const lost = BATTLE.lost(correct, total, needed)
+    const lost = lostLine(correct, total, needed)
     // Det moment som missades flest gånger blir förslaget.
     const weakest = [...new Set(missed)].sort((x, y) => missed.filter((m) => m === y).length - missed.filter((m) => m === x).length)[0]
     const afterLoss = weakest
@@ -261,13 +261,13 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
         ? <CheckWin moment={moment!} missed={missedTasks} onDiamond={() => store.startBattle(momentId!, 'star')} onHome={() => store.go('home')} />
         // Två vägar efter förlust — barnet väljer själv (och orden krockar
         // aldrig med knapparna): direkt omförsök eller ett fokuserat pass.
-        : <EndCard title={correct * 2 >= needed ? BATTLE.almost : END_TITLES.brave} text={`${lost} ${BATTLE.checkAgain}`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} extra={<MissedList tasks={missedTasks} />} />
+        : <EndCard title={correct * 2 >= needed ? BATTLE.almost : END_TITLES.brave} text={`${lost}${BATTLE.checkAgain}`} onDone={retry} buttonText="Försök igen ▶" secondaryText="Träna lite till" onSecondary={() => store.startSession(momentId!, true)} exitText="Till kartan" onExit={() => store.go('home')} extra={<MissedList tasks={missedTasks} />} />
     }
     if (kind === 'guardian' && guardian && year) {
       // Årsväktaren är Expeditionens KLIMAX — vinsten öppnar nästa årskurs.
       return won
         ? <EndCard guest={guardianImage(guardian, '-bugar')} title={BATTLE.bows(guardian.name)} text={`"${guardian.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${yearLabel(year).toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub={year === '6' ? 'Hela Matteriket är ditt. Du är en mästare!' : 'Nästa årskurs har öppnat sig. Resan fortsätter!'} extra={<MissedList tasks={missedTasks} />} />
-        : <EndCard title={BATTLE.stands(guardian.name)} text={`${lost} ${BATTLE.guardianAgain}`} {...afterLoss} />
+        : <EndCard title={BATTLE.stands(guardian.name)} text={`${lost}${BATTLE.guardianAgain}`} {...afterLoss} />
     }
     if (kind === 'boss' && boss && world) {
       // Bossreliken: en unik, kosmetisk trofé (lägret och kartan) — sparas
@@ -286,11 +286,11 @@ export function BattleScreen({ kind }: { kind: 'check' | 'boss' | 'star' | 'guar
       // Världsbossen är trofé-klimaxen när HELA världen är klar.
       return won
         ? <EndCard title={BATTLE.beaten(boss.name)} text={`"${boss.defeatLine}"`} onDone={goOnward} buttonText={onward} celebrate grand grandBanner={`⚔ ${world.name.toUpperCase()} ÄR ERÖVRAD ⚔`} grandSub="Hela världen är din — vilken bedrift!" extra={<MissedList tasks={missedTasks} />} />
-        : <EndCard title={BATTLE.stands(boss.name)} text={`${lost} ${BATTLE.bossAgain}`} {...afterLoss} />
+        : <EndCard title={BATTLE.stands(boss.name)} text={`${lost}${BATTLE.bossAgain}`} {...afterLoss} />
     }
     return won
       ? <EndCard title={BATTLE.diamond} text={BATTLE.diamondWon(moment!.title)} onDone={() => store.go('home')} celebrate />
-      : <EndCard title={BATTLE.diamondNear} text={`${lost} ${BATTLE.diamondAgain}`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" extra={<MissedList tasks={missedTasks} />} />
+      : <EndCard title={BATTLE.diamondNear} text={`${lost}${BATTLE.diamondAgain}`} onDone={() => store.go('home')} buttonText="Tillbaka till kartan" extra={<MissedList tasks={missedTasks} />} />
   }
 
   const filled = Math.min(correct, needed)

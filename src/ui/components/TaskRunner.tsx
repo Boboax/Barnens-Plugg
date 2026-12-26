@@ -99,6 +99,12 @@ const pick = (pool: string[]): string => pool[Math.floor(Math.random() * pool.le
 
 /** Fast rad längst ner: Kladda till vänster, Nästa/Försök igen i mitten. */
 const ACTION_ROW_PX = 56
+/** Kladdytans bredd bredvid uppgiften. På en 1024 bred iPad tog 42 % så
+    mycket att bild och knappsats hamnade under varandra, och knappsatsen
+    trycktes ner under kanten (upp till 260 px vid diagram). Ytan lämnar därför
+    alltid 650 px åt uppgiften, så att den får plats bredvid sin bild; på
+    bredare plattor är den 42 % som förut. */
+const SIDE_PAD = 'min(42%, max(32%, 100% - 665px))'
 /** Efter ett rätt svar går passet vidare själv — ett extra tryck per uppgift
     bröt rytmen. Ett skämt från Pi får stå kvar så det hinner läsas. */
 const AUTO_NEXT_MS = 1600
@@ -372,7 +378,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       // och täckte raderaknappen på små telefoner. Rullytan slutar ovanför
       // raden, så inget kan hamna under knappen hur man än rullar.
       ...(withScratch || mode === 'ovning' ? { paddingBottom: ACTION_ROW_PX } : {}),
-      ...(side && scratchOpen ? { paddingRight: 'calc(42% + 14px)' } : {}),
+      ...(side && scratchOpen ? { paddingRight: `calc(${SIDE_PAD} + 14px)` } : {}),
     }}>
       {/* Kolumnen äger sin egen scroll: höga uppgifter (stort diagram + knapp-
           sats på iPad) ska kunna rullas ner till svarsknappen — body scrollar
@@ -596,7 +602,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
       {(phase === 'retry' || inFeedback) && (
         <div style={{
           position: 'absolute', bottom: drawer && scratchOpen ? 'calc(46% + 6px)' : 0, zIndex: 22,
-          left: side && scratchOpen ? '29%' : '50%', transform: 'translateX(-50%)',
+          left: side && scratchOpen ? `calc((100% - ${SIDE_PAD}) / 2)` : '50%', transform: 'translateX(-50%)',
         }}>
           {phase === 'retry'
             ? <button className="btn btn-primary" onClick={goRetry}>Försök igen! ▶</button>
@@ -613,7 +619,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
             }
           // Samma storlek öppen som stängd: en ändrad yta ritar om kladden.
           : {
-              position: 'absolute', right: 0, top: 0, bottom: ACTION_ROW_PX, width: '42%',
+              position: 'absolute', right: 0, top: 0, bottom: ACTION_ROW_PX, width: SIDE_PAD,
               visibility: scratchOpen ? 'visible' : 'hidden', pointerEvents: scratchOpen ? 'auto' : 'none',
             }}>
           <ScratchPad onReady={(h) => { scratchRef.current = h; onScratchHandle?.(h) }} onDraw={onScratchDraw} />

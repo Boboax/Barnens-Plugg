@@ -116,6 +116,40 @@ export const BATTLE = {
   diamondAgain: 'Diamanten väntar — prova igen när du vill!',
 } as const
 
+/** Blixtpassets rutor. Talen kommer från engine/blixt: den här filen känner
+    inte motorn. Rutorna läses upp för den som inte läser själv. */
+export const BLIXT = {
+  introTimed: 'En minut — så många rätt du hinner! Fel kostar ingenting, de räknas bara inte.',
+  introUntimed: (count: number, pass: number): string => `Gör så snabbt du kan! ${count} frågor — klara ${pass} rätt så öppnas vägen vidare. Ingen klocka, fel gör inget.`,
+  minute: (correct: number): string => `${correct} rätt på en minut!`,
+  record: (correct: number): string => `${correct} rätt på en minut — NYTT REKORD!`,
+  opened: 'Grymt — du klarade flyt-provet! Vägen vidare är öppen. ✓',
+  again: 'Klarat igen — snyggt flyt! Vill du slå ditt rekord?',
+  left: (left: number, target: number): string => `${left} kvar till målet (${target}). Träna lite till och försök igen — du är på väg!`,
+  near: (pass: number): string => `Klara ${pass} rätt så öppnas vägen. Försök igen när du vill — det gör inget att det tar tid.`,
+} as const
+
+/** Rubriken efter en blixt utan klocka (förskoleklass). Under hälften rätt
+    sägs ingen siffra, som på passets slutkort. */
+export const blixtScore = (correct: number, attempted: number): string =>
+  attempted > 0 && correct * 2 >= attempted ? `${END.score(correct, attempted)}!` : END_TITLES.brave
+
+/** Tidsslutskärmen. Barnets namn står bara på skärmen, aldrig i det upplästa. */
+export const TIME_UP = {
+  title: 'Bra jobbat idag!',
+  text: 'Dagens mattetid är slut — hjärnan lär sig som bäst när den får vila emellan. Vi ses i morgon, då väntar äventyret igen!',
+  more: 'Bara om du har lust. Det ger inga extra mynt.',
+  /** Det upplästa säger också vad knapparna gör: den som inte läser ser bara två knappar. */
+  bye: 'Tryck på den översta knappen och säg hejdå.',
+  ask: 'Vill du räkna lite till? Då trycker du på knappen under.',
+} as const
+
+/** Resultatraden efter en förlorad strid eller koll, med blanksteg efter.
+    Under hälften rätt sägs ingen siffra ("0 av 14 rätt" till en sexåring),
+    precis som på passets slutkort: då står bara uppmuntran och vägen vidare. */
+export const lostLine = (correct: number, total: number, needed: number): string =>
+  correct * 2 >= total ? `${BATTLE.lost(correct, total, needed)} ` : ''
+
 /** Kartans rad när en hel värld är klar men bossen kvar. */
 export const bossWakes = (world: string, boss: string): string => `Alla moment i ${world} är klara — ${boss} vaknar! Dags att möta bossen.`
 

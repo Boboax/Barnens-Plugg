@@ -5,6 +5,8 @@ import { useStore } from '../store'
 import { useDocumentBackground } from '../useDocumentBackground'
 import { homeSecondsLeft } from '../../engine/pet-home'
 import { SELF_EXTRA_STEP_MINUTES, selfExtraLeftMinutes } from '../../engine/selftime'
+import { TIME_UP } from '../../domain/spoken-lines'
+import { needsReadAloud, useReadAloud } from '../useReadAloud'
 
 /* Tiden är slut — vänligt och bestämt. Sköts av appens kod, inte av AI.
    Barnet kan själv ta "lite till" upp till ett tak som föräldern satt
@@ -22,6 +24,10 @@ export function TimeUp() {
   useDocumentBackground('#14132A')
 
   const selfLeft = child ? selfExtraLeftMinutes(child, new Date().toISOString().slice(0, 10)) : 0
+  // Den som inte läser hör rutan, och vad de två knapparna gör. PIN-rutan
+  // är förälderns: när den är öppen är plattan inte längre barnets.
+  const spoken = `${TIME_UP.title} ${TIME_UP.text} ${TIME_UP.bye}${selfLeft > 0 ? ` ${TIME_UP.ask} ${TIME_UP.more}` : ''}`
+  useReadAloud(spoken, needsReadAloud(child?.schoolYear) && !showParent)
 
   const grant = async (minutes: number): Promise<void> => {
     if (!child || checking) return
@@ -55,10 +61,9 @@ export function TimeUp() {
       })}
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <Pi mood="sover" size={110} />
-      <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0, color: '#FFF4D6' }}>Bra jobbat idag{child ? `, ${child.name}` : ''}!</h2>
+      <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0, color: '#FFF4D6' }}>{child ? `${TIME_UP.title.slice(0, -1)}, ${child.name}!` : TIME_UP.title}</h2>
       <p style={{ color: 'var(--muted)', fontWeight: 700, maxWidth: 420, margin: 0 }}>
-        Dagens mattetid är slut — hjärnan lär sig som bäst när den får vila emellan.
-        Vi ses i morgon, då väntar äventyret igen!
+        {TIME_UP.text}
       </p>
       <button className="btn btn-primary" onClick={store.leaveChild}>Hejdå Pi!</button>
       {selfLeft > 0 && (
@@ -67,7 +72,7 @@ export function TimeUp() {
             Jag vill räkna lite till ({Math.min(SELF_EXTRA_STEP_MINUTES, selfLeft)} min)
           </button>
           <p style={{ color: 'var(--muted)', fontWeight: 700, fontSize: 13.5, maxWidth: 380, margin: 0 }}>
-            Bara om du har lust. Det ger inga extra mynt.
+            {TIME_UP.more}
           </p>
         </>
       )}
