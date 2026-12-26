@@ -1,5 +1,6 @@
 import { recordedParts } from './domain/spoken-text'
 import { voicePath } from './domain/lesson-voice'
+import { timeoutSignal } from './timeout-signal'
 
 /* Hämtar de inlästa ljuden (domain/lesson-voice.ts) och sparar dem på enheten.
    Ljudet följer INTE med installationen (tillsammans drygt 92 MB): en fil
@@ -46,7 +47,7 @@ async function load(path: string): Promise<ArrayBuffer> {
   const cache = await openCache()
   const saved = await cache?.match(url(path))
   if (saved) return saved.arrayBuffer()
-  const res = await fetch(url(path), { signal: AbortSignal.timeout(8000) })
+  const res = await fetch(url(path), { signal: timeoutSignal(8000) })
   // En värd kan svara med appens startsida i stället för 404.
   if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('audio/')) throw new Error(`inläst ljud: ${res.status}`)
   await cache?.put(url(path), res.clone()).catch(() => { /* fullt: spela ändå */ })

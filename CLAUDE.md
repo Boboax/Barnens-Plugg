@@ -144,6 +144,10 @@ publikt för Pages på gratisplanen.
   figurerna. Det är ett medvetet val att SÄGA det (inbjudan, `InstallFirst`,
   guiden) i stället för att bygga om vyerna. Bygg ingen telefonlayout utan
   att föräldern ber om det.
+- **Äldre iPads** (dec 2026): Safari följer iPadOS, och inbjudna familjer har
+  gamla plattor. Ett mönster med `(?<=` kraschade appen vid första uppgiften
+  före iPadOS 16.4 utan att bygge, tester eller Chromium märkte något.
+  `src/old-ipad.test.ts` listar det som inte får användas; fyll på den.
 - **Bjud in** (dec 2026): fliken i föräldraläget (`InvitePanel.tsx`) skiljer
   på en annan familj, en egen platta till och ett barn till. En inbjudan är
   BARA appens adress (QR, dela, kopiera) — lägg aldrig till namn, kod eller

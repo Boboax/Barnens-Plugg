@@ -1,3 +1,5 @@
+import { timeoutSignal } from '../timeout-signal'
+
 /* ============================================================
    Synpunkter till Bobo (förälderns beslut, dec 2026).
 
@@ -27,7 +29,7 @@ export async function sendFeedback(feedback: Feedback, post: typeof fetch = fetc
   try {
     const res = await post(FEEDBACK_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(feedback),
-      credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12_000),
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: timeoutSignal(12_000),
     })
     return res.ok
   } catch { return false }
