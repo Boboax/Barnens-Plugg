@@ -14,6 +14,7 @@ const NEWER: readonly [what: string, RegExp][] = [
   ['toSorted/toReversed/toSpliced (16)', /\.(toSorted|toReversed|toSpliced)\(/],
   ['Object.groupBy (17.4)', /\b(Object|Map)\.groupBy\(/],
   ['Promise.withResolvers (17.4)', /withResolvers\(/],
+  ['color-mix (16.2): använd mix/sheer i ui/tints', /color-mix\(/],
 ]
 /** Körs bara vid inläsningen på datorn, aldrig i appen. */
 const NOT_IN_APP = ['voice-texts.ts', 'timeout-signal.ts']

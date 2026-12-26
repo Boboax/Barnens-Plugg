@@ -671,6 +671,22 @@ button.chip { min-height: 44px; }
 /* Smalt: ett högt diagram får inte tränga knappsatsen (cirka 470 px med
    fråga och svarsruta) under kanten. */
 @container (max-width: 749px) and (min-height: 701px) { .task-body > .task-visual > svg { max-height: max(110px, calc(100cqh - 530px)); } }
+/* iPadOS 15 saknar container queries. Utan reserven låg bild och knappsats
+   alltid under varandra, och i liggande läge hamnade knappsatsens sista rad
+   under kanten. Här får skärmen stå för uppgiftens yta; bilden släpper ner
+   svaret av sig själv (flex-wrap) där ytan är smal. Nyare plattor läser
+   aldrig det här. */
+@supports not (container-type: size) {
+  @media (orientation: landscape) and (min-width: 900px) {
+    .task-q { font-size: 21px; padding: 6px 16px; }
+    .task-q--long { font-size: 17px; }
+    .task-body:not(.task-body--stack) { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; column-gap: 22px; }
+    .task-body:not(.task-body--stack) > .task-answer { flex: 1 1 300px; }
+    .task-body:not(.task-body--stack) > .task-visual { max-width: max(calc(100% - 322px), 340px); }
+    .upp { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; column-gap: 26px; }
+    .upp__keys { width: auto; min-width: 300px; }
+  }
+}
 /* Räkna med bilden efter ett fel: en sak i taget lyfter. */
 .count-item { animation: count-lift .45s ease-in-out both; }
 @keyframes count-lift { 0%, 100% { transform: none; filter: none; } 40% { transform: scale(1.28); filter: drop-shadow(0 0 7px #F3B52E); } }

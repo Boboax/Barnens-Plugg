@@ -148,6 +148,9 @@ publikt för Pages på gratisplanen.
   gamla plattor. Ett mönster med `(?<=` kraschade appen vid första uppgiften
   före iPadOS 16.4 utan att bygge, tester eller Chromium märkte något.
   `src/old-ipad.test.ts` listar det som inte får användas; fyll på den.
+  iPadOS 15 saknar dessutom `color-mix` (former i SVG blev svarta: använd
+  `ui/tints.ts`) och container queries (reserven sist i uppgiftens layout i
+  `global.css`). Ändras uppgiftens layout: ändra reserven också.
 - **Bjud in** (dec 2026): fliken i föräldraläget (`InvitePanel.tsx`) skiljer
   på en annan familj, en egen platta till och ett barn till. En inbjudan är
   BARA appens adress (QR, dela, kopiera) — lägg aldrig till namn, kod eller

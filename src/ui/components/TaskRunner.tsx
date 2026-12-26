@@ -1,4 +1,5 @@
 import { givenHint, processHint, tagHint } from '../../engine/hints'
+import { mix } from '../tints'
 import { BossTurn, bossTurnSpeech, type BossTurnInfo } from './BossTurn'
 import { sv } from '../../generators/helpers'
 import { grantWork, WORK_ANSWER_S } from '../workPulse'
@@ -489,7 +490,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
                     onClick={() => finish(choice.correct, choice.text)}
                     disabled={answered || spent || phase !== 'svara'}
                     style={{
-                      background: reveal ? 'color-mix(in srgb, var(--mint) 22%, var(--card))' : 'var(--card)',
+                      background: reveal ? mix('mint', 22, 'card') : 'var(--card)',
                       border: `2.5px solid ${reveal ? 'var(--mint)' : 'var(--line)'}`, borderRadius: 14,
                       padding: phase !== 'svara' ? '8px 10px' : roomy ? '24px 12px' : '13px 10px', fontSize: roomy ? 23 : 18, fontWeight: 900, boxShadow: '0 3px 0 var(--line)',
                       fontFamily: 'inherit', color: ON_CARD_INK,
@@ -519,7 +520,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
             när den skulle användas (specialpedagogens granskning dec 2026). */}
         {(phase === 'retry' || (attempt > 1 && phase === 'svara' && !!hintLine && !layout)) && (
           <div className="pop" style={{
-            background: 'color-mix(in srgb, var(--sun) 18%, var(--card))',
+            background: mix('sun', 18, 'card'),
             border: '2px solid var(--sun)', borderRadius: 16, padding: '12px 18px',
             maxWidth: 520, textAlign: 'center', color: ON_CARD_INK,
           }}>
@@ -544,7 +545,7 @@ export function TaskRunner({ task, mode, withScratch = true, onComplete, onNext,
 
         {inFeedback && lastResult && (
           <div className={lastResult.correct ? 'pop' : 'shake'} style={{
-            background: lastResult.correct ? 'color-mix(in srgb, var(--mint) 16%, var(--card))' : 'color-mix(in srgb, var(--coral) 14%, var(--card))',
+            background: lastResult.correct ? mix('mint', 16, 'card') : mix('coral', 14, 'card'),
             border: `2px solid ${lastResult.correct ? 'var(--mint)' : 'var(--coral)'}`,
             borderRadius: 16, padding: '12px 18px', maxWidth: 520, textAlign: 'center', color: ON_CARD_INK,
           }}>
